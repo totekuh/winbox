@@ -88,5 +88,7 @@ from winbox.mcp import _resources  # noqa: E402, F401
 from winbox.mcp._resources import *  # noqa: E402, F401, F403
 from winbox.mcp import _perf  # noqa: E402, F401
 from winbox.mcp._perf import *  # noqa: E402, F401, F403
+from winbox.mcp import _proxy  # noqa: E402, F401
+from winbox.mcp._proxy import *  # noqa: E402, F401, F403
 from winbox.mcp import _tunnel  # noqa: E402, F401
 from winbox.mcp._tunnel import *  # noqa: E402, F401, F403
