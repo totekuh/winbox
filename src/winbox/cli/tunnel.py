@@ -322,36 +322,81 @@ def tunnel_route() -> None:
     pass
 
 
+def _parse_subnets(subnet: str | None, file: str | None) -> list[str]:
+    """Collect subnets from argument and/or file, validate CIDR format."""
+    import ipaddress
+    subnets = []
+    if subnet:
+        subnets.append(subnet)
+    if file:
+        from pathlib import Path
+        path = Path(file)
+        if not path.exists():
+            raise click.BadParameter(f"file not found: {file}")
+        for lineno, line in enumerate(path.read_text().splitlines(), 1):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            subnets.append(line)
+    if not subnets:
+        raise click.UsageError("specify a SUBNET argument or --file")
+    for s in subnets:
+        try:
+            ipaddress.ip_network(s, strict=False)
+        except ValueError as e:
+            raise click.BadParameter(f"invalid CIDR: {s} ({e})")
+    return subnets
+
+
 @tunnel_route.command("add")
-@click.argument("subnet")
+@click.argument("subnet", required=False, default=None)
+@click.option("--file", "-f", "file", default=None, help="File with one subnet per line.")
 @click.option("--interface", "-i", default="ligolo")
 @click.pass_context
-def route_add(ctx: click.Context, subnet: str, interface: str) -> None:
-    """Add a subnet route."""
+def route_add(ctx: click.Context, subnet: str | None, file: str | None, interface: str) -> None:
+    """Add subnet route(s). Pass a SUBNET or --file with one per line."""
+    try:
+        subnets = _parse_subnets(subnet, file)
+    except (click.BadParameter, click.UsageError) as e:
+        console.print(f"[red][-][/] {e}")
+        raise SystemExit(1)
+
     mode = _resolve_mode(ctx, None)
     cfg: Config = ctx.obj["cfg"]
+    failed = 0
 
-    if mode == "kvm":
-        from winbox.tunnel import kvm
-        vm = VM(cfg)
-        vm_ip = vm.ip()
-        if not vm_ip:
-            console.print("[red][-][/] Cannot detect VM IP")
-            raise SystemExit(1)
-        try:
-            kvm.add_host_route(subnet, vm_ip)
-            console.print(f"[green][+][/] Route added: {subnet} via {vm_ip}")
-        except kvm.KvmRoutingError as e:
-            console.print(f"[red][-][/] {e}")
-            raise SystemExit(1)
-    else:
-        from winbox.tunnel import api, proxy
-        if not proxy.is_running(cfg):
-            console.print("[red][-][/] Proxy not running")
-            raise SystemExit(1)
-        token = api.auth(cfg)
-        api.add_routes(cfg, token, interface, [subnet])
-        console.print(f"[green][+][/] Route added: {subnet}")
+    for s in subnets:
+        if mode == "kvm":
+            _route_add_kvm(cfg, s)
+        else:
+            _route_add_ligolo(cfg, s, interface)
+
+    console.print(f"[green][+][/] {len(subnets)} route(s) added")
+
+
+def _route_add_kvm(cfg: Config, subnet: str) -> None:
+    from winbox.tunnel import kvm
+    vm = VM(cfg)
+    vm_ip = vm.ip()
+    if not vm_ip:
+        console.print("[red][-][/] Cannot detect VM IP")
+        raise SystemExit(1)
+    try:
+        kvm.add_host_route(subnet, vm_ip)
+        console.print(f"  {subnet} via {vm_ip}")
+    except kvm.KvmRoutingError as e:
+        console.print(f"[red][-][/] {e}")
+        raise SystemExit(1)
+
+
+def _route_add_ligolo(cfg: Config, subnet: str, interface: str) -> None:
+    from winbox.tunnel import api, proxy
+    if not proxy.is_running(cfg):
+        console.print("[red][-][/] Proxy not running")
+        raise SystemExit(1)
+    token = api.auth(cfg)
+    api.add_routes(cfg, token, interface, [subnet])
+    console.print(f"  {subnet}")
 
 
 @tunnel_route.command("rm")

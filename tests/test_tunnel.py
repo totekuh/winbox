@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch, mock_open, call
 
+import click
 import pytest
 
 from winbox.config import Config
@@ -31,6 +32,60 @@ def cfg(tmp_path):
 
 
 # ─── config ──────────────────────────────────────────────────────────────
+
+
+class TestParseSubnets:
+    def test_single_subnet(self):
+        from winbox.cli.tunnel import _parse_subnets
+        assert _parse_subnets("10.0.0.0/8", None) == ["10.0.0.0/8"]
+
+    def test_from_file(self, tmp_path):
+        from winbox.cli.tunnel import _parse_subnets
+        f = tmp_path / "routes.txt"
+        f.write_text("10.0.0.0/8\n172.16.0.0/12\n# comment\n\n192.168.100.0/24\n")
+        result = _parse_subnets(None, str(f))
+        assert result == ["10.0.0.0/8", "172.16.0.0/12", "192.168.100.0/24"]
+
+    def test_subnet_plus_file(self, tmp_path):
+        from winbox.cli.tunnel import _parse_subnets
+        f = tmp_path / "routes.txt"
+        f.write_text("172.16.0.0/12\n")
+        result = _parse_subnets("10.0.0.0/8", str(f))
+        assert result == ["10.0.0.0/8", "172.16.0.0/12"]
+
+    def test_no_input(self):
+        from winbox.cli.tunnel import _parse_subnets
+        with pytest.raises(click.UsageError, match="specify"):
+            _parse_subnets(None, None)
+
+    def test_invalid_cidr(self):
+        from winbox.cli.tunnel import _parse_subnets
+        with pytest.raises(click.BadParameter, match="invalid CIDR"):
+            _parse_subnets("not-a-cidr", None)
+
+    def test_invalid_in_file(self, tmp_path):
+        from winbox.cli.tunnel import _parse_subnets
+        f = tmp_path / "bad.txt"
+        f.write_text("10.0.0.0/8\ngarbage\n")
+        with pytest.raises(click.BadParameter, match="invalid CIDR.*garbage"):
+            _parse_subnets(None, str(f))
+
+    def test_file_not_found(self):
+        from winbox.cli.tunnel import _parse_subnets
+        with pytest.raises(click.BadParameter, match="file not found"):
+            _parse_subnets(None, "/nonexistent/routes.txt")
+
+    def test_comments_and_blanks_skipped(self, tmp_path):
+        from winbox.cli.tunnel import _parse_subnets
+        f = tmp_path / "routes.txt"
+        f.write_text("# header\n\n  # indented comment\n10.0.0.0/8\n  \n")
+        result = _parse_subnets(None, str(f))
+        assert result == ["10.0.0.0/8"]
+
+    def test_strict_false_allows_host_bits(self):
+        from winbox.cli.tunnel import _parse_subnets
+        result = _parse_subnets("10.0.0.1/8", None)
+        assert result == ["10.0.0.1/8"]
 
 
 class TestActiveModeState:
