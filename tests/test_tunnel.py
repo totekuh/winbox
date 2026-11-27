@@ -33,6 +33,26 @@ def cfg(tmp_path):
 # ─── config ──────────────────────────────────────────────────────────────
 
 
+class TestActiveModeState:
+    def test_save_and_load(self, cfg):
+        from winbox.tunnel import save_active_mode, load_active_mode
+        assert load_active_mode(cfg) is None
+        save_active_mode(cfg, "ligolo")
+        assert load_active_mode(cfg) == "ligolo"
+        save_active_mode(cfg, "kvm")
+        assert load_active_mode(cfg) == "kvm"
+
+    def test_clear(self, cfg):
+        from winbox.tunnel import save_active_mode, load_active_mode, clear_active_mode
+        save_active_mode(cfg, "ligolo")
+        clear_active_mode(cfg)
+        assert load_active_mode(cfg) is None
+
+    def test_clear_when_absent(self, cfg):
+        from winbox.tunnel import clear_active_mode
+        clear_active_mode(cfg)
+
+
 class TestConfigTunnelMode:
     def test_default_mode_is_kvm(self):
         cfg = Config()
@@ -123,7 +143,7 @@ class TestKvmHostRoutes:
             mock_run.return_value = MagicMock(returncode=0)
             add_host_route("10.0.0.0/8", "192.168.122.169")
         mock_run.assert_called_once_with(
-            ["ip", "route", "add", "10.0.0.0/8", "via", "192.168.122.169"],
+            ["sudo", "ip", "route", "add", "10.0.0.0/8", "via", "192.168.122.169"],
             capture_output=True, text=True,
         )
 
@@ -146,7 +166,7 @@ class TestKvmHostRoutes:
             mock_run.return_value = MagicMock(returncode=0)
             remove_host_route("10.0.0.0/8")
         mock_run.assert_called_once_with(
-            ["ip", "route", "del", "10.0.0.0/8"],
+            ["sudo", "ip", "route", "del", "10.0.0.0/8"],
             capture_output=True, text=True,
         )
 
@@ -271,8 +291,9 @@ class TestMcpTunnelRoutesKvm:
         vm = MagicMock()
         vm.ip.return_value = "192.168.122.169"
         with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, vm, MagicMock())), \
-             patch("winbox.tunnel.kvm.list_host_routes", return_value=["10.0.0.0/8", "172.16.0.0/12"]):
-            result = json.loads(tunnel_routes(mode="kvm"))
+             patch("winbox.tunnel.kvm.list_host_routes", return_value=["10.0.0.0/8", "172.16.0.0/12"]), \
+             patch("winbox.tunnel.load_active_mode", return_value="kvm"):
+            result = json.loads(tunnel_routes())
         assert result["mode"] == "kvm"
         assert len(result["routes"]) == 2
         assert result["routes"][0]["destination"] == "10.0.0.0/8"
@@ -281,8 +302,9 @@ class TestMcpTunnelRoutesKvm:
         from winbox.mcp._tunnel import tunnel_routes
         vm = MagicMock()
         vm.ip.return_value = None
-        with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, vm, MagicMock())):
-            result = json.loads(tunnel_routes(mode="kvm"))
+        with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, vm, MagicMock())), \
+             patch("winbox.tunnel.load_active_mode", return_value="kvm"):
+            result = json.loads(tunnel_routes())
         assert result["routes"] == []
         assert "error" in result
 
@@ -296,8 +318,9 @@ class TestMcpTunnelRouteKvm:
         vm = MagicMock()
         vm.ip.return_value = "192.168.122.169"
         with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, vm, MagicMock())), \
-             patch("winbox.tunnel.kvm.add_host_route"):
-            result = json.loads(tunnel_route(add="10.0.0.0/8", mode="kvm"))
+             patch("winbox.tunnel.kvm.add_host_route"), \
+             patch("winbox.tunnel.load_active_mode", return_value="kvm"):
+            result = json.loads(tunnel_route(add="10.0.0.0/8"))
         assert result["status"] == "ok"
         assert result["mode"] == "kvm"
 
@@ -306,16 +329,18 @@ class TestMcpTunnelRouteKvm:
         vm = MagicMock()
         vm.ip.return_value = "192.168.122.169"
         with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, vm, MagicMock())), \
-             patch("winbox.tunnel.kvm.remove_host_route"):
-            result = json.loads(tunnel_route(remove="10.0.0.0/8", mode="kvm"))
+             patch("winbox.tunnel.kvm.remove_host_route"), \
+             patch("winbox.tunnel.load_active_mode", return_value="kvm"):
+            result = json.loads(tunnel_route(remove="10.0.0.0/8"))
         assert result["status"] == "ok"
 
     def test_kvm_route_no_vm_ip(self, cfg):
         from winbox.mcp._tunnel import tunnel_route
         vm = MagicMock()
         vm.ip.return_value = None
-        with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, vm, MagicMock())):
-            result = tunnel_route(add="10.0.0.0/8", mode="kvm")
+        with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, vm, MagicMock())), \
+             patch("winbox.tunnel.load_active_mode", return_value="kvm"):
+            result = tunnel_route(add="10.0.0.0/8")
         assert "error" in result
         assert "VM IP" in result
 
@@ -518,8 +543,9 @@ class TestMcpTunnelRoutesLigolo:
     def test_routes_proxy_not_running(self, cfg):
         from winbox.mcp._tunnel import tunnel_routes
         with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, MagicMock(), MagicMock())), \
-             patch("winbox.tunnel.proxy.is_running", return_value=None):
-            result = tunnel_routes(mode="ligolo")
+             patch("winbox.tunnel.proxy.is_running", return_value=None), \
+             patch("winbox.tunnel.load_active_mode", return_value="ligolo"):
+            result = tunnel_routes()
             assert "error" in result
             assert "proxy not running" in result
 
@@ -528,8 +554,9 @@ class TestMcpTunnelRoutesLigolo:
         with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, MagicMock(), MagicMock())), \
              patch("winbox.tunnel.proxy.is_running", return_value=12345), \
              patch("winbox.tunnel.api.auth", return_value="tok"), \
-             patch("winbox.tunnel.api.list_interfaces", return_value={}):
-            result = json.loads(tunnel_routes(mode="ligolo"))
+             patch("winbox.tunnel.api.list_interfaces", return_value={}), \
+             patch("winbox.tunnel.load_active_mode", return_value="ligolo"):
+            result = json.loads(tunnel_routes())
             assert result["routes"] == []
             assert "not found" in result.get("error", "")
 
@@ -547,8 +574,9 @@ class TestMcpTunnelRoutesLigolo:
         with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, MagicMock(), MagicMock())), \
              patch("winbox.tunnel.proxy.is_running", return_value=12345), \
              patch("winbox.tunnel.api.auth", return_value="tok"), \
-             patch("winbox.tunnel.api.list_interfaces", return_value=mock_interfaces):
-            result = json.loads(tunnel_routes(mode="ligolo"))
+             patch("winbox.tunnel.api.list_interfaces", return_value=mock_interfaces), \
+             patch("winbox.tunnel.load_active_mode", return_value="ligolo"):
+            result = json.loads(tunnel_routes())
             assert len(result["routes"]) == 2
             assert result["routes"][0]["Destination"] == "10.0.0.0/8"
 

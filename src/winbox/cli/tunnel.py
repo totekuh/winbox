@@ -18,8 +18,15 @@ from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 
 
 def _resolve_mode(ctx: click.Context, mode: str | None) -> str:
+    """Resolve tunnel mode: explicit flag > active state file > config default."""
+    from winbox.tunnel import load_active_mode
     cfg: Config = ctx.obj["cfg"]
-    return mode or cfg.tunnel_mode
+    if mode:
+        return mode
+    active = load_active_mode(cfg)
+    if active:
+        return active
+    return cfg.tunnel_mode
 
 
 @click.group("tunnel")
@@ -50,10 +57,14 @@ def tunnel_up(ctx: click.Context, mode: str | None, interface: str) -> None:
         console.print(f"[red][-][/] VM not running (state: {vm.state().value})")
         raise SystemExit(1)
 
+    from winbox.tunnel import save_active_mode
+
     if mode == "kvm":
         _up_kvm(cfg, vm, ga)
     else:
         _up_ligolo(cfg, ga, interface)
+
+    save_active_mode(cfg, mode)
 
 
 def _up_kvm(cfg: Config, vm: VM, ga: GuestAgent) -> None:
@@ -172,10 +183,14 @@ def tunnel_down(ctx: click.Context, mode: str | None) -> None:
     mode = _resolve_mode(ctx, mode)
     cfg: Config = ctx.obj["cfg"]
 
+    from winbox.tunnel import clear_active_mode
+
     if mode == "kvm":
         _down_kvm(cfg)
     else:
         _down_ligolo(cfg)
+
+    clear_active_mode(cfg)
 
 
 def _down_kvm(cfg: Config) -> None:
@@ -309,12 +324,11 @@ def tunnel_route() -> None:
 
 @tunnel_route.command("add")
 @click.argument("subnet")
-@click.option("--mode", "-m", type=click.Choice(TUNNEL_MODES), default=None)
 @click.option("--interface", "-i", default="ligolo")
 @click.pass_context
-def route_add(ctx: click.Context, subnet: str, mode: str | None, interface: str) -> None:
+def route_add(ctx: click.Context, subnet: str, interface: str) -> None:
     """Add a subnet route."""
-    mode = _resolve_mode(ctx, mode)
+    mode = _resolve_mode(ctx, None)
     cfg: Config = ctx.obj["cfg"]
 
     if mode == "kvm":
@@ -342,12 +356,11 @@ def route_add(ctx: click.Context, subnet: str, mode: str | None, interface: str)
 
 @tunnel_route.command("rm")
 @click.argument("subnet")
-@click.option("--mode", "-m", type=click.Choice(TUNNEL_MODES), default=None)
 @click.option("--interface", "-i", default="ligolo")
 @click.pass_context
-def route_rm(ctx: click.Context, subnet: str, mode: str | None, interface: str) -> None:
+def route_rm(ctx: click.Context, subnet: str, interface: str) -> None:
     """Remove a subnet route."""
-    mode = _resolve_mode(ctx, mode)
+    mode = _resolve_mode(ctx, None)
     cfg: Config = ctx.obj["cfg"]
 
     if mode == "kvm":
@@ -369,12 +382,11 @@ def route_rm(ctx: click.Context, subnet: str, mode: str | None, interface: str) 
 
 
 @tunnel_route.command("ls")
-@click.option("--mode", "-m", type=click.Choice(TUNNEL_MODES), default=None)
 @click.option("--interface", "-i", default="ligolo")
 @click.pass_context
-def route_ls(ctx: click.Context, mode: str | None, interface: str) -> None:
+def route_ls(ctx: click.Context, interface: str) -> None:
     """List active routes."""
-    mode = _resolve_mode(ctx, mode)
+    mode = _resolve_mode(ctx, None)
     cfg: Config = ctx.obj["cfg"]
 
     if mode == "kvm":

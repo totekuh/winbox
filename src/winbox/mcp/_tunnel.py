@@ -29,9 +29,17 @@ def tunnel_up(mode: str = "kvm", interface: str = TUN_INTERFACE) -> str:
         mode: Tunnel mode — "kvm" or "ligolo".
         interface: TUN interface name on the host (ligolo mode only, default "ligolo").
     """
+    from winbox.tunnel import save_active_mode
+
     if mode == "kvm":
-        return _up_kvm()
-    return _up_ligolo(interface)
+        result = _up_kvm()
+    else:
+        result = _up_ligolo(interface)
+
+    if not result.startswith("error"):
+        cfg, _, _ = _get_state()
+        save_active_mode(cfg, mode)
+    return result
 
 
 def _up_kvm() -> str:
@@ -150,15 +158,28 @@ def _up_ligolo(interface: str) -> str:
 
 
 @mcp.tool()
-def tunnel_down(mode: str = "kvm") -> str:
+def tunnel_down(mode: str | None = None) -> str:
     """Stop the tunnel — remove routes and clean up.
 
+    Mode is auto-detected from the active tunnel state. Pass mode
+    explicitly only to override.
+
     Args:
-        mode: Tunnel mode to tear down — "kvm" or "ligolo".
+        mode: Tunnel mode to tear down — "kvm" or "ligolo" (auto-detected if omitted).
     """
+    from winbox.tunnel import load_active_mode, clear_active_mode
+
+    cfg, _, _ = _get_state()
+    if mode is None:
+        mode = load_active_mode(cfg) or cfg.tunnel_mode
+
     if mode == "kvm":
-        return _down_kvm()
-    return _down_ligolo()
+        result = _down_kvm()
+    else:
+        result = _down_ligolo()
+
+    clear_active_mode(cfg)
+    return result
 
 
 def _down_kvm() -> str:
@@ -237,17 +258,23 @@ def _down_ligolo() -> str:
 
 @mcp.tool()
 def tunnel_route(add: str | None = None, remove: str | None = None,
-                 mode: str = "kvm", interface: str = TUN_INTERFACE) -> str:
+                 interface: str = TUN_INTERFACE) -> str:
     """Add or remove a subnet route on a running tunnel.
+
+    Mode is auto-detected from the active tunnel state.
 
     Args:
         add: Subnet to add, e.g. "172.16.0.0/12".
         remove: Subnet to remove, e.g. "172.16.0.0/12".
-        mode: Tunnel mode — "kvm" or "ligolo".
         interface: TUN interface name (ligolo mode only, default "ligolo").
     """
+    from winbox.tunnel import load_active_mode
+
     if not add and not remove:
         return "error: specify add or remove (or both)"
+
+    cfg, _, _ = _get_state()
+    mode = load_active_mode(cfg) or cfg.tunnel_mode
 
     if mode == "kvm":
         return _route_kvm(add, remove)
@@ -312,13 +339,19 @@ def _route_ligolo(add: str | None, remove: str | None, interface: str) -> str:
 
 
 @mcp.tool()
-def tunnel_routes(mode: str = "kvm", interface: str = TUN_INTERFACE) -> str:
+def tunnel_routes(interface: str = TUN_INTERFACE) -> str:
     """List active routes on the tunnel.
 
+    Mode is auto-detected from the active tunnel state.
+
     Args:
-        mode: Tunnel mode — "kvm" or "ligolo".
         interface: TUN interface name (ligolo mode only, default "ligolo").
     """
+    from winbox.tunnel import load_active_mode
+
+    cfg, _, _ = _get_state()
+    mode = load_active_mode(cfg) or cfg.tunnel_mode
+
     if mode == "kvm":
         return _routes_kvm()
     return _routes_ligolo(interface)

@@ -92,7 +92,7 @@ def check_routing(ga: GuestAgent) -> dict:
 def add_host_route(subnet: str, gateway: str) -> None:
     """Add a Linux kernel route: subnet via gateway."""
     result = subprocess.run(
-        ["ip", "route", "add", subnet, "via", gateway],
+        ["sudo", "ip", "route", "add", subnet, "via", gateway],
         capture_output=True, text=True,
     )
     if result.returncode != 0:
@@ -106,7 +106,7 @@ def add_host_route(subnet: str, gateway: str) -> None:
 def remove_host_route(subnet: str) -> None:
     """Remove a Linux kernel route for subnet."""
     result = subprocess.run(
-        ["ip", "route", "del", subnet],
+        ["sudo", "ip", "route", "del", subnet],
         capture_output=True, text=True,
     )
     if result.returncode != 0:
