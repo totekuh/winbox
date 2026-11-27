@@ -31,7 +31,7 @@ def _resolve_mode(ctx: click.Context, mode: str | None) -> str:
 
 @click.group("tunnel")
 def tunnel() -> None:
-    """Route host traffic through the VM's VPN/Zscaler (kvm or ligolo mode)."""
+    """Route host traffic through the VM's VPN (kvm or ligolo mode)."""
     pass
 
 

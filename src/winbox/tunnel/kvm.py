@@ -2,7 +2,7 @@
 
 Instead of a userland tunnel (ligolo-ng), this enables Windows IP routing on
 the guest and adds kernel routes on the Linux host so traffic for target
-subnets flows: Kali → virbr0 → Windows VM → Zscaler/VPN → internal network.
+subnets flows: host → virbr0 → Windows VM → VPN → internal network.
 """
 
 from __future__ import annotations
