@@ -1,4 +1,9 @@
-"""Ligolo-ng tunnel integration — route Linux traffic through the Windows VM."""
+"""Tunnel integration — route Linux traffic through the Windows VM.
+
+Supports two modes:
+- **kvm**: IP forwarding on the Windows guest + host kernel routes (default).
+- **ligolo**: Ligolo-ng userland tunnel with TUN interface.
+"""
 
 from __future__ import annotations
 
