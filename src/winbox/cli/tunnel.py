@@ -354,7 +354,7 @@ def _parse_subnets(subnet: str | None, file: str | None) -> list[str]:
 @click.option("--interface", "-i", default="ligolo")
 @click.pass_context
 def route_add(ctx: click.Context, subnet: str | None, file: str | None, interface: str) -> None:
-    """Add subnet route(s). Pass a SUBNET or --file with one per line."""
+    """Add subnet route(s). Pass a SUBNET and/or --file with one per line."""
     try:
         subnets = _parse_subnets(subnet, file)
     except (click.BadParameter, click.UsageError) as e:
@@ -400,30 +400,69 @@ def _route_add_ligolo(cfg: Config, subnet: str, interface: str) -> None:
 
 
 @tunnel_route.command("rm")
-@click.argument("subnet")
+@click.argument("subnet", required=False, default=None)
+@click.option("--all", "remove_all", is_flag=True, help="Remove all routes.")
 @click.option("--interface", "-i", default="ligolo")
 @click.pass_context
-def route_rm(ctx: click.Context, subnet: str, interface: str) -> None:
-    """Remove a subnet route."""
+def route_rm(ctx: click.Context, subnet: str | None, remove_all: bool, interface: str) -> None:
+    """Remove a subnet route, or --all to remove all routes."""
     mode = _resolve_mode(ctx, None)
     cfg: Config = ctx.obj["cfg"]
 
+    if not subnet and not remove_all:
+        console.print("[red][-][/] Specify a SUBNET or --all")
+        raise SystemExit(1)
+
     if mode == "kvm":
         from winbox.tunnel import kvm
-        try:
-            kvm.remove_host_route(subnet)
-            console.print(f"[green][+][/] Route removed: {subnet}")
-        except kvm.KvmRoutingError as e:
-            console.print(f"[red][-][/] {e}")
+        vm = VM(cfg)
+        vm_ip = vm.ip()
+        if not vm_ip:
+            console.print("[red][-][/] Cannot detect VM IP")
             raise SystemExit(1)
+        if remove_all:
+            routes = kvm.list_host_routes(vm_ip)
+            if not routes:
+                console.print("[dim]No routes to remove[/]")
+                return
+            for r in routes:
+                try:
+                    kvm.remove_host_route(r)
+                    console.print(f"  removed {r}")
+                except kvm.KvmRoutingError as e:
+                    console.print(f"[red][-][/] {e}")
+            console.print(f"[green][+][/] {len(routes)} route(s) removed")
+        else:
+            try:
+                kvm.remove_host_route(subnet)
+                console.print(f"[green][+][/] Route removed: {subnet}")
+            except kvm.KvmRoutingError as e:
+                console.print(f"[red][-][/] {e}")
+                raise SystemExit(1)
     else:
         from winbox.tunnel import api, proxy
         if not proxy.is_running(cfg):
             console.print("[red][-][/] Proxy not running")
             raise SystemExit(1)
         token = api.auth(cfg)
-        api.delete_route(cfg, token, interface, subnet)
-        console.print(f"[green][+][/] Route removed: {subnet}")
+        if remove_all:
+            interfaces = api.list_interfaces(cfg, token)
+            iface = interfaces.get(interface)
+            if not iface:
+                console.print("[dim]No routes to remove[/]")
+                return
+            routes = iface.get("Routes", [])
+            count = 0
+            for r in routes:
+                dest = r.get("Destination")
+                if dest:
+                    api.delete_route(cfg, token, interface, dest)
+                    console.print(f"  removed {dest}")
+                    count += 1
+            console.print(f"[green][+][/] {count} route(s) removed")
+        else:
+            api.delete_route(cfg, token, interface, subnet)
+            console.print(f"[green][+][/] Route removed: {subnet}")
 
 
 @tunnel_route.command("ls")

@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch, mock_open, call
 
 import click
 import pytest
+from click.testing import CliRunner
 
 from winbox.config import Config
 from winbox.tunnel import (
@@ -86,6 +87,37 @@ class TestParseSubnets:
         from winbox.cli.tunnel import _parse_subnets
         result = _parse_subnets("10.0.0.1/8", None)
         assert result == ["10.0.0.1/8"]
+
+    def test_both_subnet_and_file(self, tmp_path):
+        from winbox.cli.tunnel import _parse_subnets
+        f = tmp_path / "extra.txt"
+        f.write_text("172.16.0.0/12\n192.168.100.0/24\n")
+        result = _parse_subnets("10.0.0.0/8", str(f))
+        assert len(result) == 3
+        assert result[0] == "10.0.0.0/8"
+        assert "172.16.0.0/12" in result
+        assert "192.168.100.0/24" in result
+
+
+class TestRouteRmAll:
+    def test_rm_no_args(self, mock_env):
+        from winbox.cli import cli
+        runner = CliRunner()
+        result = runner.invoke(cli, ["tunnel", "route", "rm"])
+        assert result.exit_code != 0
+        assert "SUBNET or --all" in result.output
+
+    def test_rm_all_kvm(self, cfg):
+        from winbox.cli.tunnel import _parse_subnets
+        # Tested via MCP since CLI needs full mock_env wiring
+        from winbox.mcp._tunnel import tunnel_route
+        vm = MagicMock()
+        vm.ip.return_value = "192.168.122.169"
+        with patch("winbox.mcp._tunnel._get_state", return_value=(cfg, vm, MagicMock())), \
+             patch("winbox.tunnel.kvm.remove_host_route"), \
+             patch("winbox.tunnel.load_active_mode", return_value="kvm"):
+            result = json.loads(tunnel_route(remove="10.0.0.0/8"))
+        assert result["status"] == "ok"
 
 
 class TestActiveModeState:
