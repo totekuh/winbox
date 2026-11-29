@@ -1350,7 +1350,7 @@ class TestMalwareAnalysis:
     def test_sinkhole_start_status_log_stop_on_an_unprivileged_port(self, run):
         """The default :53 bind needs root (like capture start), so this
         exercises the same documented low-privilege path instead."""
-        run("sinkhole", "start", "--port", "5353")
+        run("sinkhole", "start", "--port", "15353")
         try:
             assert "running" in run("sinkhole", "status").output.lower()
             run("sinkhole", "log")

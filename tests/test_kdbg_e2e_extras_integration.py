@@ -445,16 +445,16 @@ class TestSinkholeResolution:
         return data
 
     def test_sinkhole_resolves_dns_query(self, cfg):
-        """Start sinkhole on 5353, send raw UDP DNS query from host, verify response."""
+        """Start sinkhole on 15353, send raw UDP DNS query from host, verify response."""
         import struct
 
         host_ip = cfg.host_ip
-        _run("sinkhole", "start", "--port", "5353")
+        _run("sinkhole", "start", "--port", "15353")
         try:
             data = None
             for attempt in range(3):
                 try:
-                    data = self._dns_query(host_ip, 5353, "winbox-test.example.com")
+                    data = self._dns_query(host_ip, 15353, "winbox-test.example.com")
                     break
                 except TimeoutError:
                     if attempt == 2:
@@ -477,9 +477,9 @@ class TestSinkholeResolution:
 
     def test_sinkhole_start_idempotent(self):
         _run("sinkhole", "stop", expect_ok=False)
-        _run("sinkhole", "start", "--port", "5353")
+        _run("sinkhole", "start", "--port", "15353")
         try:
-            result = _run("sinkhole", "start", "--port", "5353", expect_ok=False)
+            result = _run("sinkhole", "start", "--port", "15353", expect_ok=False)
             assert result.exit_code == 0 or "already" in result.output.lower()
         finally:
             _run("sinkhole", "stop")
