@@ -156,7 +156,6 @@ def _up_ligolo(interface: str) -> str:
             "proxy_pid": pid,
             "agent_id": agent_id,
             "interface": interface,
-            "subnets": subnets,
         }
     )
 

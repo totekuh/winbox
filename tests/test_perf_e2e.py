@@ -78,3 +78,31 @@ class TestPerfStatusReturnsData:
         info = _parse_status(result.stdout or "")
         assert "VisualFXSetting" in info
         assert "MenuShowDelay" in info
+
+
+class TestPerfIdempotency:
+    def test_disable_twice(self, cfg, ga):
+        from winbox.cli.perf import _DISABLE_PS, _STATUS_PS, _parse_status
+
+        r1 = ga.exec_powershell(_DISABLE_PS, timeout=30)
+        assert "OK" in (r1.stdout or "")
+        r2 = ga.exec_powershell(_DISABLE_PS, timeout=30)
+        assert "OK" in (r2.stdout or "")
+
+        status = ga.exec_powershell(_STATUS_PS, timeout=15)
+        info = _parse_status(status.stdout or "")
+        assert info.get("VisualFXSetting") == "2"
+        assert info.get("MenuShowDelay") == "0"
+
+    def test_enable_twice(self, cfg, ga):
+        from winbox.cli.perf import _ENABLE_PS, _STATUS_PS, _parse_status
+
+        r1 = ga.exec_powershell(_ENABLE_PS, timeout=30)
+        assert "OK" in (r1.stdout or "")
+        r2 = ga.exec_powershell(_ENABLE_PS, timeout=30)
+        assert "OK" in (r2.stdout or "")
+
+        status = ga.exec_powershell(_STATUS_PS, timeout=15)
+        info = _parse_status(status.stdout or "")
+        assert info.get("VisualFXSetting") == "1"
+        assert info.get("MenuShowDelay") == "400"

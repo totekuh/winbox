@@ -13,12 +13,14 @@ import shutil
 import socket
 import subprocess
 import time
+from unittest import mock
 
 import pytest
 
 from winbox.config import Config
 from winbox.vm import VM, GuestAgent, VMState
 from winbox.proxy import DEFAULT_PORT, DEFAULT_SOCKS_PORT
+from winbox.proxy.server import ChiselError, ChiselNotFound
 
 pytestmark = pytest.mark.integration
 
@@ -101,6 +103,35 @@ class TestServerStartStop:
         pid2 = server.start(cfg, DEFAULT_PORT)
         assert pid1 == pid2
         server.stop(cfg)
+
+
+class TestServerNegatives:
+    def test_start_port_conflict(self, cfg):
+        _skip_no_chisel()
+        from winbox.proxy import server
+
+        blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        blocker.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        blocker.bind(("0.0.0.0", DEFAULT_PORT))
+        blocker.listen(1)
+        try:
+            with pytest.raises(ChiselError):
+                server.start(cfg, DEFAULT_PORT)
+            assert server.is_running(cfg) is None
+        finally:
+            blocker.close()
+
+    def test_stop_when_not_running(self, cfg):
+        from winbox.proxy import server
+
+        assert server.stop(cfg) is False
+
+    def test_chisel_not_on_path(self, cfg):
+        from winbox.proxy import server
+
+        with mock.patch("winbox.proxy.server.shutil.which", return_value=None):
+            with pytest.raises(ChiselNotFound):
+                server.start(cfg, DEFAULT_PORT)
 
 
 class TestFullCycle:

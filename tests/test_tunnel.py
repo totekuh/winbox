@@ -222,6 +222,29 @@ class TestKvmEnableRouting:
         assert info["ip_forward"] is False
         assert info["rras_status"] == "Stopped"
 
+    def test_disable_routing_failure(self):
+        from winbox.tunnel.kvm import disable_routing, KvmRoutingError
+        ga = MagicMock()
+        ga.exec_powershell.return_value = MagicMock(exitcode=1, stderr="access denied")
+        with pytest.raises(KvmRoutingError, match="disable routing failed"):
+            disable_routing(ga)
+
+    def test_disable_routing_guest_agent_error(self):
+        from winbox.tunnel.kvm import disable_routing, KvmRoutingError
+        from winbox.vm.guest import GuestAgentError
+        ga = MagicMock()
+        ga.exec_powershell.side_effect = GuestAgentError("timeout")
+        with pytest.raises(KvmRoutingError, match="disable routing"):
+            disable_routing(ga)
+
+    def test_check_routing_guest_agent_error(self):
+        from winbox.tunnel.kvm import check_routing, KvmRoutingError
+        from winbox.vm.guest import GuestAgentError
+        ga = MagicMock()
+        ga.exec_powershell.side_effect = GuestAgentError("vm unreachable")
+        with pytest.raises(KvmRoutingError, match="check routing"):
+            check_routing(ga)
+
 
 class TestKvmHostRoutes:
     def test_add_host_route_success(self):

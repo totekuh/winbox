@@ -11,6 +11,7 @@ from click.testing import CliRunner
 
 from winbox.config import Config
 from winbox.proxy import server_pidfile
+from winbox.vm import GuestAgentError
 
 
 @pytest.fixture
@@ -207,3 +208,56 @@ class TestMcpProxyStatus:
              patch("winbox.proxy.server.is_running", return_value=None):
             result = json.loads(proxy_status())
         assert result["server_running"] is False
+
+
+# ─── CLI proxy down — negative ──────────────────────────────────────────
+
+
+class TestCliDownNotRunning:
+    def test_server_not_running(self, mock_env):
+        from winbox.cli import cli
+        runner = CliRunner()
+        with patch("winbox.proxy.server.stop", return_value=False):
+            result = runner.invoke(cli, ["proxy", "down"])
+        assert result.exit_code == 0
+        assert "not running" in result.output.lower()
+
+
+# ─── MCP proxy_down — negative ──────────────────────────────────────────
+
+
+class TestMcpProxyDownNotRunning:
+    def test_server_not_running(self, cfg):
+        from winbox.mcp._proxy import proxy_down
+        ga = MagicMock()
+        ga.exec.side_effect = GuestAgentError("VM unreachable")
+        with patch("winbox.mcp._proxy._get_state", return_value=(cfg, MagicMock(), ga)), \
+             patch("winbox.proxy.server.stop", return_value=False):
+            result = json.loads(proxy_down())
+        assert result["status"] == "proxy_down"
+        assert "not running" in result["details"][1].lower() or "not running" in str(result["details"]).lower()
+        assert any("not running" in d or "unreachable" in d for d in result["details"])
+
+
+# ─── _find_chisel_exe ───────────────────────────────────────────────────
+
+
+class TestFindChiselExe:
+    def test_found_at_candidate(self):
+        from winbox.cli.proxy import _find_chisel_exe
+        from pathlib import Path
+        # Mock Path.exists to return True for the first candidate (/tmp/chisel.exe)
+        orig_exists = Path.exists
+        def patched_exists(self):
+            if str(self) == "/tmp/chisel.exe":
+                return True
+            return False
+        with patch.object(Path, "exists", patched_exists):
+            result = _find_chisel_exe()
+        assert result == Path("/tmp/chisel.exe")
+
+    def test_not_found(self):
+        from winbox.cli.proxy import _find_chisel_exe
+        from pathlib import Path
+        with patch.object(Path, "exists", return_value=False):
+            assert _find_chisel_exe() is None

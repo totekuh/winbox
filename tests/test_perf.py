@@ -182,3 +182,40 @@ class TestScriptContent:
         assert "Value 1" in _ENABLE_PS  # VisualFXSetting
         assert '"400"' in _ENABLE_PS  # MenuShowDelay
         assert "0x9E" in _ENABLE_PS  # UserPreferencesMask first byte
+
+
+# ─── CLI enable negative ────────────────────────────────────────────────
+
+
+class TestCliEnableNegative:
+    def test_guest_error(self, mock_env):
+        from winbox.cli import cli
+        runner = CliRunner()
+        mock_env.exec_powershell.side_effect = GuestAgentError("timeout")
+        result = runner.invoke(cli, ["perf", "enable"])
+        assert result.exit_code != 0
+
+
+# ─── CLI status negative ────────────────────────────────────────────────
+
+
+class TestCliStatusNegative:
+    def test_guest_error(self, mock_env):
+        from winbox.cli import cli
+        runner = CliRunner()
+        mock_env.exec_powershell.side_effect = GuestAgentError("unreachable")
+        result = runner.invoke(cli, ["perf", "status"])
+        assert result.exit_code != 0
+
+
+# ─── MCP enable negative ────────────────────────────────────────────────
+
+
+class TestMcpEnableNegative:
+    def test_guest_error(self, cfg):
+        from winbox.mcp._perf import perf_enable
+        ga = MagicMock()
+        ga.exec_powershell.side_effect = GuestAgentError("timeout")
+        with patch("winbox.mcp._perf._ensure_vm_ready", return_value=(cfg, MagicMock(), ga)):
+            result = perf_enable()
+        assert "error" in result
