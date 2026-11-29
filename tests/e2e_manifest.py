@@ -43,7 +43,11 @@ CLI_COVERAGE: dict[str, tuple[str, str]] = {
     "kdbg": (GROUP, ""),
     "net": (GROUP, ""),
     "sinkhole": (GROUP, ""),
+    "perf": (GROUP, ""),
+    "proxy": (GROUP, ""),
+    "resources": (GROUP, ""),
     "tunnel": (GROUP, ""),
+    "tunnel listener": (GROUP, ""),
     "tunnel route": (GROUP, ""),
     "tools": (GROUP, ""),
 
@@ -278,6 +282,26 @@ CLI_COVERAGE: dict[str, tuple[str, str]] = {
     "kdbg cont-cancel": (EXCLUDED, "paired with cont-start; socket-integrated"),
     "kdbg step": (EXCLUDED, "single-steps a halted guest; see kdbg cont"),
     "kdbg interrupt": (EXCLUDED, "halts the guest CPU; see kdbg cont"),
+
+    # Perf tuning
+    "perf disable": (LIVE, ""),
+    "perf enable": (LIVE, ""),
+    "perf status": (LIVE, ""),
+
+    # Proxy (chisel SOCKS5)
+    "proxy up": (EXCLUDED, "requires chisel on PATH and a running VM"),
+    "proxy down": (LIVE, ""),
+    "proxy status": (LIVE, ""),
+
+    # VM resources
+    "resources set": (EXCLUDED, "requires VM shut off; covered by test_resources_e2e"),
+    "resources status": (LIVE, ""),
+
+    # Tunnel enhancements
+    "tunnel listener add": (EXCLUDED, "requires a running ligolo tunnel with agent"),
+    "tunnel listener ls": (EXCLUDED, "requires a running ligolo tunnel"),
+    "tunnel listener rm": (EXCLUDED, "requires a running ligolo tunnel with listener"),
+    "tunnel route ls": (LIVE, ""),
 }
 
 
@@ -323,6 +347,23 @@ MCP_COVERAGE: dict[str, tuple[str, str]] = {
     "tunnel_down": (EXCLUDED, "requires a running tunnel"),
     "tunnel_route": (EXCLUDED, "requires a running tunnel"),
     "tunnel_status": (EXCLUDED, "requires ligolo-proxy"),
+    "tunnel_routes": (EXCLUDED, "requires a running tunnel"),
+    "tunnel_listener": (EXCLUDED, "requires a running ligolo tunnel with agent"),
+    "tunnel_listeners": (EXCLUDED, "requires a running ligolo tunnel"),
+
+    # Perf tuning
+    "perf_disable": (LIVE, ""),
+    "perf_enable": (LIVE, ""),
+    "perf_status": (LIVE, ""),
+
+    # Proxy (chisel SOCKS5)
+    "proxy_up": (EXCLUDED, "requires chisel on PATH and a running VM"),
+    "proxy_down": (LIVE, ""),
+    "proxy_status": (LIVE, ""),
+
+    # VM resources
+    "vm_resources": (LIVE, ""),
+    "vm_resources_set": (EXCLUDED, "requires VM shut off; covered by test_resources_e2e"),
     "net_unplug": (LIVE, "including the persistent (next-boot) write"),
     "net_status": (LIVE, ""),
 
@@ -533,6 +574,11 @@ CLI_EXCLUSION_UNIT_TESTS: dict[str, str] = {
     "tunnel status": "tests/test_tunnel.py",
     "tunnel route add": "tests/test_tunnel.py",
     "tunnel route rm": "tests/test_tunnel.py",
+    "tunnel listener add": "tests/test_tunnel.py",
+    "tunnel listener ls": "tests/test_tunnel.py",
+    "tunnel listener rm": "tests/test_tunnel.py",
+    "proxy up": "tests/test_proxy.py",
+    "resources set": "tests/test_resources.py",
 }
 
 MCP_EXCLUSION_UNIT_TESTS: dict[str, str] = {
@@ -577,4 +623,9 @@ MCP_EXCLUSION_UNIT_TESTS: dict[str, str] = {
     "tunnel_down": "tests/test_tunnel.py",
     "tunnel_route": "tests/test_tunnel.py",
     "tunnel_status": "tests/test_tunnel.py",
+    "tunnel_routes": "tests/test_tunnel.py",
+    "tunnel_listener": "tests/test_tunnel.py",
+    "tunnel_listeners": "tests/test_tunnel.py",
+    "proxy_up": "tests/test_proxy.py",
+    "vm_resources_set": "tests/test_resources.py",
 }
