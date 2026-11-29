@@ -498,3 +498,84 @@ class TestADNegative:
     def test_dfs_delete_nonexistent_namespace(self, promoted_dc):
         result = _tool("ad_dfs_delete")(namespace="ghost-ns")
         assert "exit code" in result.lower() or "not found" in result.lower()
+
+    def test_edit_nonexistent_gpo(self, promoted_dc):
+        result = _tool("ad_gpo_edit")(
+            name="NoSuchGPO",
+            key=r"HKLM\SOFTWARE\Test",
+            value_name="V",
+            reg_type="DWord",
+            value="1",
+        )
+        assert "exit code" in result.lower() or "not found" in result.lower()
+
+    def test_create_duplicate_gpo(self, promoted_dc):
+        _tool("ad_gpo_create")(name="DupGPO")
+        try:
+            result = _tool("ad_gpo_create")(name="DupGPO")
+            assert "already exists" in result.lower() or "exit code" in result.lower()
+        finally:
+            _tool("ad_gpo_remove")(name="DupGPO")
+
+    def test_remove_nonexistent_gpo(self, promoted_dc):
+        result = _tool("ad_gpo_remove")(name="NoSuchGPO")
+        assert "exit code" in result.lower() or "not found" in result.lower()
+
+    def test_create_duplicate_dfs_namespace(self, promoted_dc):
+        _tool("share_create")(name="DupDFS")
+        try:
+            _tool("ad_dfs_create")(
+                namespace="dup-dfs", target=r"\\WINBOX\DupDFS", timeout=120,
+            )
+            try:
+                result = _tool("ad_dfs_create")(
+                    namespace="dup-dfs", target=r"\\WINBOX\DupDFS", timeout=120,
+                )
+                assert (
+                    "already exists" in result.lower()
+                    or "exit code" in result.lower()
+                )
+            finally:
+                _tool("ad_dfs_delete")(namespace="dup-dfs")
+        finally:
+            _tool("share_delete")(name="DupDFS", purge=True, confirm=True)
+
+    def test_dfs_add_target_invalid_unc(self, promoted_dc):
+        _tool("share_create")(name="UncTestDFS")
+        try:
+            _tool("ad_dfs_create")(
+                namespace="unc-test", target=r"\\WINBOX\UncTestDFS", timeout=120,
+            )
+            try:
+                result = _tool("ad_dfs_add_target")(
+                    namespace="unc-test",
+                    folder="bad",
+                    target=r"\\NONEXISTENT\NoShare",
+                )
+                assert "exit code" in result.lower() or "error" in result.lower()
+            finally:
+                _tool("ad_dfs_delete")(namespace="unc-test")
+        finally:
+            _tool("share_delete")(name="UncTestDFS", purge=True, confirm=True)
+
+    def test_delete_nonexistent_group(self, promoted_dc):
+        result = _tool("ad_group_delete")(name="NoSuchGroup")
+        assert "exit code" in result.lower() or "cannot find" in result.lower()
+
+    def test_remove_nonexistent_member(self, promoted_dc):
+        _tool("ad_group_create")(name="MemberTestGrp")
+        try:
+            result = _tool("ad_group_remove_member")(
+                group="MemberTestGrp", member="ghost",
+            )
+            assert "exit code" in result.lower() or "cannot find" in result.lower()
+        finally:
+            _tool("ad_group_delete")(name="MemberTestGrp")
+
+    def test_create_duplicate_ou(self, promoted_dc):
+        _tool("ad_ou_create")(name="DupOU")
+        try:
+            result = _tool("ad_ou_create")(name="DupOU")
+            assert "already exists" in result.lower() or "exit code" in result.lower()
+        finally:
+            _tool("ad_ou_delete")(dn="OU=DupOU,DC=TESTLAB,DC=LOCAL")
