@@ -46,8 +46,11 @@ from winbox.mcp import (
     _kdbg_user,  # noqa: E402, F401
     _kdbg_walk,  # noqa: E402, F401
     _network,  # noqa: E402, F401
+    _perf,  # noqa: E402, F401
     _pipes,  # noqa: E402, F401
+    _proxy,  # noqa: E402, F401
     _registry,  # noqa: E402, F401
+    _resources,  # noqa: E402, F401
     _shares,  # noqa: E402, F401
     _shares_io,  # noqa: E402, F401
     _transfer,  # noqa: E402, F401
@@ -87,9 +90,12 @@ from winbox.mcp._kdbg_triage import *  # noqa: E402, F401, F403
 from winbox.mcp._kdbg_user import *  # noqa: E402, F401, F403
 from winbox.mcp._kdbg_walk import *  # noqa: E402, F401, F403
 from winbox.mcp._network import *  # noqa: E402, F401, F403
+from winbox.mcp._perf import *  # noqa: E402, F401, F403
 from winbox.mcp._pipes import *  # noqa: E402, F401, F403
 from winbox.mcp._pipes import _is_broker_alive, _next_seq, _session_dir  # noqa: E402, F401
+from winbox.mcp._proxy import *  # noqa: E402, F401, F403
 from winbox.mcp._registry import *  # noqa: E402, F401, F403
+from winbox.mcp._resources import *  # noqa: E402, F401, F403
 from winbox.mcp._shares import *  # noqa: E402, F401, F403
 from winbox.mcp._shares_io import *  # noqa: E402, F401, F403
 from winbox.mcp._transfer import *  # noqa: E402, F401, F403

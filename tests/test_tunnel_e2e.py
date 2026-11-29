@@ -1,12 +1,13 @@
-"""Live end-to-end tests for the ligolo-ng tunnel integration.
+"""Live end-to-end tests for the tunnel integration (KVM routing + ligolo-ng).
 
 Run explicitly:
 
     pytest -m integration tests/test_tunnel_e2e.py -v
 
 Requires:
-  - ligolo-proxy on the host PATH (skips everything if missing)
+  - ligolo-proxy on the host PATH (ligolo tests skip if missing)
   - ~/tools/ligolo-ng/ligolo-agent built for Linux (agent tests skip if missing)
+  - Root for KVM route tests (adds/removes kernel routes)
 
 Most tests run proxy + Linux agent on the same host (loopback) —
 no VM needed. TUN creation + route manipulation need root; those
@@ -233,6 +234,59 @@ class TestAgentConnection:
             _wait_agent(cfg, token)
             interfaces = api.list_interfaces(cfg, token)
             assert isinstance(interfaces, dict)
+        finally:
+            agent_proc.kill()
+            agent_proc.wait()
+            proxy.stop(cfg)
+
+
+# ─── listeners (proxy + agent, no TUN) ─────────────────────────────────
+
+
+class TestListeners:
+    def test_create_list_delete_listener(self, cfg):
+        """Full CRUD cycle: create listener, verify in list, delete, verify gone."""
+        _skip_no_agent()
+        from winbox.tunnel import api, proxy
+
+        proxy.start(cfg)
+        agent_proc = _start_agent(cfg.tunnel_proxy_port)
+        try:
+            token = api.auth(cfg)
+            agent_id = _wait_agent(cfg, token)
+            assert agent_id is not None, "agent did not connect"
+
+            api.create_listener(cfg, token, agent_id, "0.0.0.0:4455", "127.0.0.1:4455")
+
+            listeners = api.list_listeners(cfg, token)
+            assert len(listeners) >= 1
+            created = [ln for ln in listeners if ln.get("ListenerAddr") == "0.0.0.0:4455"]
+            assert len(created) == 1
+            lid = created[0]["ListenerID"]
+
+            api.delete_listener(cfg, token, lid, agent_id)
+
+            listeners = api.list_listeners(cfg, token)
+            remaining = [ln for ln in listeners if ln.get("ListenerAddr") == "0.0.0.0:4455"]
+            assert len(remaining) == 0
+        finally:
+            agent_proc.kill()
+            agent_proc.wait()
+            proxy.stop(cfg)
+
+    def test_first_agent_id_helper(self, cfg):
+        """first_agent_id returns the connected agent's ID."""
+        _skip_no_agent()
+        from winbox.tunnel import api, proxy
+
+        proxy.start(cfg)
+        agent_proc = _start_agent(cfg.tunnel_proxy_port)
+        try:
+            token = api.auth(cfg)
+            _wait_agent(cfg, token)
+            aid = api.first_agent_id(cfg, token)
+            assert aid is not None
+            assert isinstance(aid, int)
         finally:
             agent_proc.kill()
             agent_proc.wait()
@@ -543,6 +597,65 @@ class TestMcpTools:
             result = json.loads(tunnel_down())
         assert result["status"] == "tunnel_down"
 
+    def test_tunnel_routes_no_proxy(self, cfg):
+        _skip_no_proxy()
+        from winbox.mcp._tunnel import tunnel_routes
+        with _patch_get_state(cfg):
+            result = tunnel_routes()
+        assert "proxy not running" in result
+
+    def test_tunnel_routes_with_routes(self, cfg):
+        _skip_no_agent()
+        _skip_no_tun()
+        from winbox.tunnel import api, proxy
+        from winbox.mcp._tunnel import tunnel_routes
+
+        proxy.start(cfg)
+        agent_proc = _start_agent(cfg.tunnel_proxy_port)
+        try:
+            token = api.auth(cfg)
+            agent_id = _wait_agent(cfg, token)
+            assert agent_id is not None
+
+            api.create_interface(cfg, token, "ligolo")
+            api.add_routes(cfg, token, "ligolo", [TEST_SUBNET])
+            api.start_tunnel(cfg, token, agent_id, "ligolo")
+            time.sleep(1)
+
+            with _patch_get_state(cfg):
+                result = json.loads(tunnel_routes())
+            assert len(result["routes"]) >= 1
+            destinations = [r["Destination"] for r in result["routes"]]
+            assert TEST_SUBNET in destinations
+        finally:
+            agent_proc.kill()
+            agent_proc.wait()
+            try:
+                api.delete_interface(cfg, token, "ligolo")
+            except Exception:
+                pass
+            proxy.stop(cfg)
+
+    def test_tunnel_listeners_empty(self, cfg):
+        _skip_no_proxy()
+        from winbox.tunnel import proxy
+        from winbox.mcp._tunnel import tunnel_listeners
+
+        proxy.start(cfg)
+        try:
+            with _patch_get_state(cfg):
+                result = json.loads(tunnel_listeners())
+            assert result["listeners"] == [] or result["listeners"] is None
+        finally:
+            proxy.stop(cfg)
+
+    def test_tunnel_listeners_no_proxy(self, cfg):
+        _skip_no_proxy()
+        from winbox.mcp._tunnel import tunnel_listeners
+        with _patch_get_state(cfg):
+            result = tunnel_listeners()
+        assert "proxy not running" in result
+
     def test_tunnel_status_shows_agent(self, cfg):
         _skip_no_agent()
         from winbox.tunnel import api, proxy
@@ -583,6 +696,187 @@ class TestCli:
         assert result.exit_code == 0
         output = result.output.lower()
         assert "not running" in output or "stopped" in output
+
+    def test_route_ls_no_proxy(self):
+        _skip_no_proxy()
+        runner = CliRunner()
+        result = runner.invoke(cli, ["tunnel", "route", "ls"])
+        assert result.exit_code != 0
+        assert "not running" in result.output.lower()
+
+    def test_route_ls_with_routes(self, cfg):
+        """route ls shows active routes after tunnel setup."""
+        _skip_no_agent()
+        _skip_no_tun()
+        from winbox.tunnel import api, proxy
+
+        proxy.start(cfg)
+        agent_proc = _start_agent(cfg.tunnel_proxy_port)
+        try:
+            token = api.auth(cfg)
+            agent_id = _wait_agent(cfg, token)
+            assert agent_id is not None
+
+            api.create_interface(cfg, token, "ligolo")
+            api.add_routes(cfg, token, "ligolo", [TEST_SUBNET, TEST_SUBNET_2])
+            api.start_tunnel(cfg, token, agent_id, "ligolo")
+            time.sleep(1)
+
+            runner = CliRunner()
+            result = runner.invoke(cli, ["tunnel", "route", "ls"])
+            assert result.exit_code == 0
+            assert TEST_SUBNET in result.output
+            assert TEST_SUBNET_2 in result.output
+            assert "active" in result.output.lower()
+        finally:
+            agent_proc.kill()
+            agent_proc.wait()
+            try:
+                api.delete_interface(cfg, token, "ligolo")
+            except Exception:
+                pass
+            proxy.stop(cfg)
+
+
+class TestStaleInterface:
+    """tunnel_up tolerates a pre-existing TUN interface (device busy error)."""
+
+    def test_create_interface_tolerates_busy(self, cfg):
+        """Create TUN, leave it, start proxy again — create_interface should
+        get 'busy' but tunnel_up should succeed anyway."""
+        _skip_no_agent()
+        _skip_no_tun()
+        from winbox.tunnel import api, proxy
+
+        # Round 1: create TUN + stop proxy (leaves kernel TUN device)
+        proxy.start(cfg)
+        try:
+            token = api.auth(cfg)
+            api.create_interface(cfg, token, "ligolo")
+        finally:
+            proxy.stop(cfg)
+
+        # TUN 'ligolo' still exists in kernel
+        result = subprocess.run(
+            ["ip", "link", "show", "ligolo"], capture_output=True, text=True,
+        )
+        assert result.returncode == 0, "TUN should survive proxy stop"
+
+        # Round 2: start fresh proxy + agent — create_interface will get 'busy'
+        proxy.start(cfg)
+        agent_proc = _start_agent(cfg.tunnel_proxy_port)
+        try:
+            token = api.auth(cfg)
+            agent_id = _wait_agent(cfg, token)
+            assert agent_id is not None
+
+            # This should NOT raise despite 'busy'
+            try:
+                api.create_interface(cfg, token, "ligolo")
+            except api.ApiError as e:
+                err = str(e).lower()
+                assert "busy" in err or "already" in err, f"unexpected error: {e}"
+
+            api.add_routes(cfg, token, "ligolo", [TEST_SUBNET])
+            api.start_tunnel(cfg, token, agent_id, "ligolo")
+            time.sleep(1)
+
+            # Verify route works
+            result = subprocess.run(
+                ["ip", "route", "get", "198.51.100.1"],
+                capture_output=True, text=True,
+            )
+            assert "ligolo" in result.stdout
+        finally:
+            agent_proc.kill()
+            agent_proc.wait()
+            try:
+                api.delete_interface(cfg, token, "ligolo")
+            except Exception:
+                pass
+            proxy.stop(cfg)
+
+
+# ─── KVM routing (host-side only, no VM needed) ───────────────────────
+
+
+def _skip_no_root():
+    if os.geteuid() != 0:
+        pytest.skip("KVM route tests need root")
+
+
+# RFC 5737 TEST-NET-3 — safe for ephemeral kernel routes, no real traffic
+_KVM_TEST_SUBNET = "203.0.113.0/24"
+_KVM_TEST_GW = "192.168.122.254"
+
+
+class TestKvmRouting:
+    """Test host-side route add/remove via the kvm module (needs root)."""
+
+    def test_add_and_remove_route(self):
+        _skip_no_root()
+        from winbox.tunnel.kvm import add_host_route, remove_host_route, list_host_routes
+
+        # Ensure gateway is reachable (virbr0 subnet)
+        result = subprocess.run(
+            ["ip", "route", "get", _KVM_TEST_GW],
+            capture_output=True, text=True,
+        )
+        if result.returncode != 0:
+            pytest.skip(f"gateway {_KVM_TEST_GW} not routable: {result.stderr.strip()}")
+
+        try:
+            add_host_route(_KVM_TEST_SUBNET, _KVM_TEST_GW)
+
+            # Verify route in kernel
+            result = subprocess.run(
+                ["ip", "route", "get", "203.0.113.1"],
+                capture_output=True, text=True,
+            )
+            assert _KVM_TEST_GW in result.stdout, f"route not via gateway: {result.stdout}"
+
+            # Verify list
+            routes = list_host_routes(_KVM_TEST_GW)
+            assert _KVM_TEST_SUBNET in routes
+
+            # Remove
+            remove_host_route(_KVM_TEST_SUBNET)
+
+            # Verify gone
+            routes = list_host_routes(_KVM_TEST_GW)
+            assert _KVM_TEST_SUBNET not in routes
+
+        finally:
+            # Cleanup in case test failed mid-way
+            subprocess.run(
+                ["ip", "route", "del", _KVM_TEST_SUBNET],
+                capture_output=True,
+            )
+
+    def test_add_route_idempotent(self):
+        _skip_no_root()
+        from winbox.tunnel.kvm import add_host_route, remove_host_route
+
+        result = subprocess.run(
+            ["ip", "route", "get", _KVM_TEST_GW],
+            capture_output=True, text=True,
+        )
+        if result.returncode != 0:
+            pytest.skip(f"gateway {_KVM_TEST_GW} not routable")
+
+        try:
+            add_host_route(_KVM_TEST_SUBNET, _KVM_TEST_GW)
+            add_host_route(_KVM_TEST_SUBNET, _KVM_TEST_GW)  # should not raise
+        finally:
+            subprocess.run(
+                ["ip", "route", "del", _KVM_TEST_SUBNET],
+                capture_output=True,
+            )
+
+    def test_remove_route_idempotent(self):
+        _skip_no_root()
+        from winbox.tunnel.kvm import remove_host_route
+        remove_host_route(_KVM_TEST_SUBNET)  # should not raise even if absent
 
 
 # ─── helpers ─────────────────────────────────────────────────────────────

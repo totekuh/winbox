@@ -69,6 +69,25 @@ class GuestAgent(GuestAgentBase):
         }
         return self._start_guest_exec(payload)
 
+    def exec_argv_detached(
+        self,
+        path: str,
+        args: list[str],
+    ) -> int:
+        """Launch a binary directly (no cmd.exe wrapper) and return immediately.
+
+        Returns the guest PID. The process runs independently of any shell.
+        """
+        payload = {
+            "execute": "guest-exec",
+            "arguments": {
+                "path": path,
+                "arg": args,
+                "capture-output": False,
+            },
+        }
+        return self._start_guest_exec(payload)
+
     def exec_background(
         self,
         command: str,

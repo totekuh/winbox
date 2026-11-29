@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 # Valid values for Config.display / the setup --display option.
 DISPLAY_MODES = ("vnc", "spice")
+TUNNEL_MODES = ("kvm", "ligolo")
+TUNNEL_MODES = ("kvm", "ligolo")
 
 
 @dataclass
@@ -40,6 +42,7 @@ class Config:
     # intra-subnet traffic.
     vm_subnet: str = "192.168.122.0"
     vm_subnet_mask: int = 24
+    tunnel_mode: str = "kvm"
     tunnel_proxy_port: int = 11601
     tunnel_api_port: int = 11602
     winbox_dir: Path = field(default_factory=lambda: Path.home() / ".winbox")
@@ -190,6 +193,7 @@ class Config:
             "WINBOX_DIR": "winbox_dir",
             "VIRTIO_ISO_URL": "virtio_iso_url",
             "KDBG_PAGEWALK": "kdbg_pagewalk",
+            "TUNNEL_MODE": "tunnel_mode",
             "TUNNEL_PROXY_PORT": "tunnel_proxy_port",
             "TUNNEL_API_PORT": "tunnel_api_port",
         }
@@ -270,6 +274,18 @@ class Config:
                         lineno,
                         key,
                         ", ".join(sorted(OS_PROFILES)),
+                        value,
+                    )
+                    continue
+                setattr(cfg, attr, value)
+            elif attr == "tunnel_mode":
+                if value not in TUNNEL_MODES:
+                    logger.warning(
+                        "%s:%d: %s must be one of %s (got %r) — keeping default",
+                        path,
+                        lineno,
+                        key,
+                        ", ".join(sorted(TUNNEL_MODES)),
                         value,
                     )
                     continue

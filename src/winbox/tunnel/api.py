@@ -129,3 +129,50 @@ def list_interfaces(cfg: Config, token: str) -> dict[str, Any]:
 def list_listeners(cfg: Config, token: str) -> list[dict]:
     resp = _request(cfg, "GET", "/api/v1/listeners", token=token)
     return resp or []
+
+
+def first_agent_id(cfg: Config, token: str) -> int | None:
+    """Return the ID of the first connected agent, or None."""
+    agent_list = agents(cfg, token)
+    if not agent_list:
+        return None
+    return agent_list[0].get("id") or agent_list[0].get("ID")
+
+
+def create_listener(
+    cfg: Config,
+    token: str,
+    agent_id: int,
+    listener_addr: str,
+    redirect_addr: str,
+    network: str = "tcp",
+) -> str:
+    resp = _request(
+        cfg,
+        "POST",
+        "/api/v1/listeners",
+        {
+            "AgentID": agent_id,
+            "ListenerAddr": listener_addr,
+            "RedirectAddr": redirect_addr,
+            "Network": network,
+        },
+        token=token,
+    )
+    return resp.get("message", "")
+
+
+def delete_listener(
+    cfg: Config,
+    token: str,
+    listener_id: int,
+    agent_id: int,
+) -> str:
+    resp = _request(
+        cfg,
+        "DELETE",
+        "/api/v1/listeners",
+        {"ListenerID": listener_id, "AgentID": agent_id},
+        token=token,
+    )
+    return resp.get("message", "")
