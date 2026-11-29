@@ -9,10 +9,15 @@ from pathlib import Path
 import click
 
 from winbox.cli import console, needs_vm
-from winbox.cli.share import share, _validate_share_name, _validate_relative_path, _guarded_path_script
+from winbox.cli.share import (
+    _guarded_path_script,
+    _validate_relative_path,
+    _validate_share_name,
+    share,
+)
 from winbox.config import Config
 from winbox.ps import ps_quote
-from winbox.vm import GuestAgent, VM
+from winbox.vm import VM, GuestAgent
 
 
 @share.command("ls")

@@ -7,11 +7,11 @@ import time
 from typing import Any
 
 from winbox.kdbg.debugger.daemon._types import (
+    MAX_CAPTURE_BYTES_PER_TRACE,
     Breakpoint,
     CR3RestoreError,
     _CandidateReadFailed,
     _MemoryReadNeeded,
-    MAX_CAPTURE_BYTES_PER_TRACE,
 )
 from winbox.kdbg.debugger.predicate import (
     CaptureRead,

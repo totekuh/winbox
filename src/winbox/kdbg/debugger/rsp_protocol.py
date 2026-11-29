@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from winbox.kdbg.debugger.rsp_types import RspError, StopReply
 from winbox.kdbg.debugger.rsp_transport import _RspTransport
+from winbox.kdbg.debugger.rsp_types import RspError, StopReply
 
 
 class _RspProtocol(_RspTransport):

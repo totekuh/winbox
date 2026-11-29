@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from winbox.config import Config
 from winbox.kdbg.decomp.cache import cache_inventory
 from winbox.kdbg.decomp.cache_fs import _DIGEST, _PROJECT, _safe_float
 from winbox.kdbg.decomp.client import (
@@ -16,8 +17,6 @@ from winbox.kdbg.decomp.client import (
     maintenance_lock,
 )
 from winbox.kdbg.decomp.docker import project_dir
-
-from winbox.config import Config
 
 
 def repair_cache(cfg: Config, *, sha256: str) -> dict[str, Any]:

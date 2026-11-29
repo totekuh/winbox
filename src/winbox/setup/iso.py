@@ -201,7 +201,7 @@ def download_iso(
                 while True:
                     try:
                         chunk = resp.read(chunk_size)
-                    except (socket.timeout, TimeoutError) as e:
+                    except TimeoutError as e:
                         raise RuntimeError(
                             f"Download stalled (no data for >{READ_TIMEOUT}s). "
                             f"Re-run to resume. {e}"

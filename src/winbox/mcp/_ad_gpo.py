@@ -5,8 +5,8 @@ from __future__ import annotations
 import json as _json
 
 from winbox.ad import require_server
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
     _format_exec_result,
     _guest_errors,

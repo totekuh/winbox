@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp._common import _research_ok, _research_error
-from winbox.mcp._kdbg_session import _kdbg_client, _kdbg_cfg_only
-
 from winbox.kdbg.debugger.client import ClientError as _ClientError
+from winbox.mcp import mcp
+from winbox.mcp._common import _research_error, _research_ok
+from winbox.mcp._kdbg_session import _kdbg_cfg_only, _kdbg_client
 
 
 @mcp.tool()
@@ -156,7 +155,9 @@ def kdbg_decomp_prepare(
     a debugger session or stop. Background mode returns a durable token.
     """
     from winbox.kdbg.decomp import (
-        DecompError, prepare_decomp, start_prepare_background,
+        DecompError,
+        prepare_decomp,
+        start_prepare_background,
     )
     from winbox.kdbg.decomp.service import _prepare_modules
     cfg = _kdbg_cfg_only()

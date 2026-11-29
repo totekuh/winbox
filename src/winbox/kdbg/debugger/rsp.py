@@ -26,6 +26,8 @@ honour the same on receive.
 
 from __future__ import annotations
 
+from winbox.kdbg.debugger.rsp_protocol import _RspProtocol
+from winbox.kdbg.debugger.rsp_transport import _RspTransport
 from winbox.kdbg.debugger.rsp_types import (  # noqa: F401 — re-exported
     RspError,
     StopReply,
@@ -33,8 +35,6 @@ from winbox.kdbg.debugger.rsp_types import (  # noqa: F401 — re-exported
     _escape,
     _unescape,
 )
-from winbox.kdbg.debugger.rsp_protocol import _RspProtocol
-from winbox.kdbg.debugger.rsp_transport import _RspTransport
 
 _DEFAULT_TIMEOUT = _RspTransport._DEFAULT_TIMEOUT
 

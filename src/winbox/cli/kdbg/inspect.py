@@ -7,14 +7,19 @@ from pathlib import Path
 import click
 
 from winbox.cli import console, needs_vm
-from winbox.cli.kdbg import kdbg, _get_store
+from winbox.cli.kdbg import _get_store, kdbg
 from winbox.config import Config
 from winbox.kdbg import (
-    SymbolLoadError, SymbolStore, SymbolStoreError, WalkCache,
-    load_nt, read_virt_cr3,
+    SymbolLoadError,
+    SymbolStore,
+    SymbolStoreError,
+    WalkCache,
+    load_nt,
+    read_virt_cr3,
 )
 from winbox.kdbg.debugger.reader import debug_snapshot
-from winbox.kdbg.format import format_struct as _format_struct, format_sym as _format_sym
+from winbox.kdbg.format import format_struct as _format_struct
+from winbox.kdbg.format import format_sym as _format_sym
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.walk import find_process, list_modules, list_processes
 from winbox.vm import VM, GuestAgent, VMState

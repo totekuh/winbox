@@ -13,8 +13,12 @@ from typing import Any, Iterator
 
 from winbox.config import Config
 from winbox.kdbg.vad_extract import (
-    SCHEMA, MAX_EXTRACT_BYTES, MAX_MANIFEST_BYTES, _NAME_RE,
-    VadExtractError, VadExtraction,
+    _NAME_RE,
+    MAX_EXTRACT_BYTES,
+    MAX_MANIFEST_BYTES,
+    SCHEMA,
+    VadExtractError,
+    VadExtraction,
 )
 
 

@@ -60,6 +60,7 @@ def tunnel_up(ctx: click.Context, subnets: tuple[str, ...], interface: str) -> N
         if "MISSING" in check.stdout:
             console.print("[blue][*][/] Uploading ligolo-agent.exe to VM...")
             import shutil
+
             from winbox.setup.installer.downloads import LIGOLO_AGENT_EXE
             cached = cfg.iso_dir / LIGOLO_AGENT_EXE
             if not cached.exists():

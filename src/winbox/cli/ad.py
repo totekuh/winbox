@@ -4,12 +4,18 @@ from __future__ import annotations
 
 import click
 
-from winbox.ad import encode_password, netbios_from_fqdn, require_server, wait_for_adws, wait_for_dfsr
+from winbox.ad import (
+    encode_password,
+    netbios_from_fqdn,
+    require_server,
+    wait_for_adws,
+    wait_for_dfsr,
+)
 from winbox.cli import console, needs_vm, reboot_and_wait
 from winbox.config import Config
 from winbox.ps import render_ps
 from winbox.validate import check_domain_fqdn
-from winbox.vm import GuestAgent, VM
+from winbox.vm import VM, GuestAgent
 
 
 def _require_server(cfg: Config) -> None:
@@ -164,12 +170,11 @@ def ad_status(cfg: Config, vm: VM, ga: GuestAgent) -> None:
 
 # Import subgroup modules — underscore prefix prevents auto-discovery,
 # they piggyback on this module's REGISTER.
+import winbox.cli._ad_computer as _ad_computer  # noqa: E402, F401
 import winbox.cli._ad_dfs as _ad_dfs  # noqa: E402, F401
-import winbox.cli._ad_user as _ad_user  # noqa: E402, F401
+import winbox.cli._ad_gpo as _ad_gpo  # noqa: E402, F401
 import winbox.cli._ad_group as _ad_group  # noqa: E402, F401
 import winbox.cli._ad_ou as _ad_ou  # noqa: E402, F401
-import winbox.cli._ad_gpo as _ad_gpo  # noqa: E402, F401
-import winbox.cli._ad_computer as _ad_computer  # noqa: E402, F401
-
+import winbox.cli._ad_user as _ad_user  # noqa: E402, F401
 
 REGISTER = ("Active Directory", [ad])

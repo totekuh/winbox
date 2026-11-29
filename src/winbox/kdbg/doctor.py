@@ -5,16 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 from winbox.config import Config
+from winbox.kdbg.capture import CaptureStore
 from winbox.kdbg.cet import CetSafetyError, format_status, query_status
-from winbox.kdbg.decomp.client import DecompClient, DecompError
 from winbox.kdbg.debugger.client import DaemonClient
 from winbox.kdbg.debugger.reader import reader_info
+from winbox.kdbg.decomp.client import DecompClient, DecompError
 from winbox.kdbg.hmp import probe_port
 from winbox.kdbg.provenance import runtime_provenance
 from winbox.kdbg.store import SymbolStore, SymbolStoreError
-from winbox.kdbg.capture import CaptureStore
 from winbox.kdbg.telemetry import summary as operation_summary
-from winbox.vm import GuestAgent, VM, VMState
+from winbox.vm import VM, GuestAgent, VMState
 
 
 def collect_doctor(

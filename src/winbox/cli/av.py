@@ -8,8 +8,7 @@ from winbox import defender
 from winbox.cli import console, needs_vm, reboot_and_wait
 from winbox.config import Config
 from winbox.defender import DefenderError
-from winbox.vm import GuestAgent, GuestAgentError
-from winbox.vm import VM
+from winbox.vm import VM, GuestAgent, GuestAgentError
 
 
 def _step(msg: str) -> None:

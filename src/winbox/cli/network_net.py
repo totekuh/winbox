@@ -7,10 +7,9 @@ import time
 import click
 
 from winbox import nwfilter
-from winbox.cli import console, _ensure_z_drive
+from winbox.cli import _ensure_z_drive, console
 from winbox.config import Config
-from winbox.vm import GuestAgent, GuestAgentError
-from winbox.vm import VM, VMState
+from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 
 
 @click.group()

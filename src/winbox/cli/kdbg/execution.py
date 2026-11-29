@@ -124,6 +124,7 @@ def kdbg_cont(ctx: click.Context, timeout: float) -> None:
 def kdbg_cont_start(ctx: click.Context, timeout: float) -> None:
     """Start a durable continue operation and return immediately as JSON."""
     import json as _json
+
     from winbox.kdbg.debugger.continue_job import ContinueJobError, start_continue
 
     try:
@@ -139,6 +140,7 @@ def kdbg_cont_start(ctx: click.Context, timeout: float) -> None:
 def kdbg_cont_poll(ctx: click.Context, token: str) -> None:
     """Poll the current durable continue operation as JSON."""
     import json as _json
+
     from winbox.kdbg.debugger.continue_job import ContinueJobError, poll_continue
 
     try:
@@ -154,6 +156,7 @@ def kdbg_cont_poll(ctx: click.Context, token: str) -> None:
 def kdbg_cont_cancel(ctx: click.Context, token: str) -> None:
     """Interrupt and cancel the current durable continue operation."""
     import json as _json
+
     from winbox.kdbg.debugger.continue_job import ContinueJobError, cancel_continue
 
     try:
@@ -235,6 +238,7 @@ def kdbg_search(
     ``--sha256`` to select one exact cached build after an ambiguity error.
     """
     import json as _json
+
     from winbox.kdbg.static_search import StaticSearchError, search_cached_module
 
     try:

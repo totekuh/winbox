@@ -12,7 +12,10 @@ import struct
 from typing import Callable
 
 from winbox.kdbg.unwind_types import (  # noqa: F401 — re-exported
-    RuntimeFunction, UnwindError, UnwindStep, _REGISTERS,
+    _REGISTERS,
+    RuntimeFunction,
+    UnwindError,
+    UnwindStep,
 )
 
 

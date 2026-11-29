@@ -6,7 +6,7 @@ import json as _json
 import time
 
 from winbox.mcp import mcp
-from winbox.mcp._common import _ensure_vm_ready, _get_state, GuestAgentError
+from winbox.mcp._common import GuestAgentError, _ensure_vm_ready, _get_state
 from winbox.tunnel import AGENT_VM_PATH, TUN_INTERFACE
 
 
@@ -51,10 +51,11 @@ def tunnel_up(subnets: list[str], interface: str = TUN_INTERFACE) -> str:
     try:
         check = ga.exec(f'if exist "{AGENT_VM_PATH}" (echo OK) else (echo MISSING)', timeout=10)
         if "MISSING" in check.stdout:
-            from winbox.tunnel import tunnel_dir
             import shutil
             from pathlib import Path
+
             from winbox.setup.installer.downloads import LIGOLO_AGENT_EXE
+            from winbox.tunnel import tunnel_dir
             cached = cfg.iso_dir / LIGOLO_AGENT_EXE
             if not cached.exists():
                 return (

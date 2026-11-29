@@ -14,19 +14,19 @@ from typing import Any
 from winbox.config import Config
 from winbox.kdbg.admission import active_admission
 from winbox.kdbg.debugger.protocol import ProtocolError, decode, encode, read_line
-from winbox.kdbg.debugger.rsp import RspClient
+from winbox.kdbg.debugger.reader.local import _LocalRspSnapshot
 from winbox.kdbg.debugger.reader.types import (
+    _MAX_READ,
     ReaderError,
     SnapshotBudget,
     SnapshotBudgetError,
-    _MAX_READ,
     _reply_err,
     _reply_ok,
     _runtime_dir,
     lock_path,
     session_path,
 )
-from winbox.kdbg.debugger.reader.local import _LocalRspSnapshot
+from winbox.kdbg.debugger.rsp import RspClient
 
 
 class _ReaderBroker:

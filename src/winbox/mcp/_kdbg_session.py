@@ -4,23 +4,23 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp import _common as _mcp_common
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
 )
-from winbox.kdbg.debugger.client import DaemonClient as _DaemonClient
 from winbox.kdbg.debugger.client import ClientError as _ClientError
+from winbox.kdbg.debugger.client import DaemonClient as _DaemonClient
 from winbox.kdbg.debugger.daemon import DaemonError as _DaemonError
 from winbox.kdbg.debugger.daemon import fork_daemon as _fork_daemon
 from winbox.kdbg.debugger.reader import stop_reader as _kdbg_stop_reader
 from winbox.kdbg.hmp import HmpError as _KdbgHmpError
-from winbox.vm import VMState
-
+from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
 from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.vm import VMState
 
 
 def _kdbg_client(cfg) -> "_DaemonClient":
@@ -91,7 +91,11 @@ def kdbg_attach(
 
     from winbox.kdbg.staging import (
         StagingError as _KdbgStagingError,
+    )
+    from winbox.kdbg.staging import (
         preflight_user_module_staging as _kdbg_preflight_staging,
+    )
+    from winbox.kdbg.staging import (
         prepare_user_module_manifest as _kdbg_prepare_manifest,
     )
     try:

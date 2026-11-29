@@ -33,6 +33,7 @@ def kdbg_bp_intent_add(
 ) -> None:
     """Save a detached module+offset breakpoint intent without touching the VM."""
     import json as _json
+
     from winbox.kdbg.breakpoint_intent import (
         BreakpointIntentError,
         BreakpointIntentStore,
@@ -59,6 +60,7 @@ def kdbg_bp_intent_add(
 def kdbg_bp_intents(ctx: click.Context, as_json: bool) -> None:
     """List durable breakpoint intents; this never touches the VM."""
     import json as _json
+
     from winbox.kdbg.breakpoint_intent import (
         BreakpointIntentError,
         BreakpointIntentStore,
@@ -87,6 +89,7 @@ def kdbg_bp_intents(ctx: click.Context, as_json: bool) -> None:
 def kdbg_bp_intent_rm(ctx: click.Context, intent_id: int, as_json: bool) -> None:
     """Remove one durable breakpoint intent without touching the VM."""
     import json as _json
+
     from winbox.kdbg.breakpoint_intent import (
         BreakpointIntentError,
         BreakpointIntentStore,

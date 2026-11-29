@@ -14,8 +14,7 @@ from winbox.kdbg.decomp.bounded import _bounded_command
 from winbox.kdbg.decomp.client import DecompError, cache_dir
 from winbox.kdbg.pdb import load_section_headers
 from winbox.kdbg.store import SymbolStore, SymbolStoreError
-from winbox.kdbg.symbols import SymbolLoadError, cached_pdb_path, _sha256
-
+from winbox.kdbg.symbols import SymbolLoadError, _sha256, cached_pdb_path
 
 ENRICHMENT_SCHEMA = "winbox.pdb-enrichment/1"
 ENRICHMENT_REVISION = 2

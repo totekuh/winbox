@@ -4,23 +4,31 @@ from __future__ import annotations
 
 import click
 
+from winbox import __version__
 from winbox.cli import console, needs_vm
-from winbox.cli.kdbg import kdbg, _hmp, _cheat_sheet
+from winbox.cli.kdbg import _cheat_sheet, _hmp, kdbg
 from winbox.config import Config
-from winbox.vm import VM, GuestAgent, VMState
-from winbox.kdbg.debugger import DaemonClient
-from winbox.kdbg.debugger.reader import reader_info, stop_reader
-from winbox.kdbg.hmp import probe_port
+from winbox.kdbg.catalog import MCP_CATALOG_REVISION, MCP_TOOL_COUNT
 from winbox.kdbg.cet import (
     CetSafetyError,
+)
+from winbox.kdbg.cet import (
     format_status as format_cet_status,
+)
+from winbox.kdbg.cet import (
     prepare as prepare_cet,
+)
+from winbox.kdbg.cet import (
     query_status as query_cet_status,
+)
+from winbox.kdbg.cet import (
     restore as restore_cet_policy,
 )
+from winbox.kdbg.debugger import DaemonClient
+from winbox.kdbg.debugger.reader import reader_info, stop_reader
 from winbox.kdbg.doctor import collect_doctor
-from winbox import __version__
-from winbox.kdbg.catalog import MCP_CATALOG_REVISION, MCP_TOOL_COUNT
+from winbox.kdbg.hmp import probe_port
+from winbox.vm import VM, GuestAgent, VMState
 
 
 @kdbg.command("start")

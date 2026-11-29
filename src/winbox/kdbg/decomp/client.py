@@ -14,15 +14,30 @@ from typing import Any
 
 from winbox.config import Config
 from winbox.kdbg.admission import OperationBusyError, admit_operation
-from winbox.kdbg.errors import parse_error_info
-from winbox.kdbg.decomp.client_paths import (  # noqa: F401 — re-exported
-    DecompError, MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, WORKER_API,
-    open_program_limit, protocol_family, runtime_dir, socket_path,
-    lock_path, session_path, cache_dir, log_path, maintenance_lock_path,
-    maintenance_lock, operation_admission, project_dir, backend,
-    discover_pyghidra_python, _read_line, _sha256,
-)
 from winbox.kdbg.decomp.client_lifecycle import _DecompLifecycleMixin
+from winbox.kdbg.decomp.client_paths import (  # noqa: F401 — re-exported
+    MAX_REQUEST_BYTES,
+    MAX_RESPONSE_BYTES,
+    WORKER_API,
+    DecompError,
+    _read_line,
+    _sha256,
+    backend,
+    cache_dir,
+    discover_pyghidra_python,
+    lock_path,
+    log_path,
+    maintenance_lock,
+    maintenance_lock_path,
+    open_program_limit,
+    operation_admission,
+    project_dir,
+    protocol_family,
+    runtime_dir,
+    session_path,
+    socket_path,
+)
+from winbox.kdbg.errors import parse_error_info
 
 
 class DecompClient(_DecompLifecycleMixin):
@@ -76,7 +91,8 @@ class DecompClient(_DecompLifecycleMixin):
     def status(self, *, quick: bool = False) -> dict[str, Any]:
         selected = backend()
         if selected == "docker":
-            from winbox.kdbg.decomp.docker import DockerManager, project_dir as docker_projects
+            from winbox.kdbg.decomp.docker import DockerManager
+            from winbox.kdbg.decomp.docker import project_dir as docker_projects
 
             manager = DockerManager(self.cfg)
             result = manager.status(timeout=2.0 if quick else 15.0)

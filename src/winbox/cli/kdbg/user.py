@@ -5,7 +5,7 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console, needs_vm
-from winbox.cli.kdbg import kdbg, _get_store
+from winbox.cli.kdbg import _get_store, kdbg
 from winbox.config import Config
 from winbox.kdbg import (
     SymbolLoadError,

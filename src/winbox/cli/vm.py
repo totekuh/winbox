@@ -11,8 +11,7 @@ from rich.markup import escape
 
 from winbox.cli import console, ensure_running, needs_vm
 from winbox.config import Config
-from winbox.vm import GuestAgent, GuestAgentError
-from winbox.vm import VM, VMState
+from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 
 
 def _graceful_shutdown(vm: VM, ga: GuestAgent, *, timeout: int = 60) -> None:

@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 import capstone
-from capstone import x86
 import pefile
+from capstone import x86
 
 
 class Wow64TransitionError(RuntimeError):
@@ -46,8 +46,10 @@ class Wow64X86Context:
 
 
 from winbox.kdbg.wow64_native_trap import (  # noqa: F401 — re-exported
-    NativeTrapLayout, Wow64NativeContext,
-    derive_native_trap_layout, recover_native_trap_context,
+    NativeTrapLayout,
+    Wow64NativeContext,
+    derive_native_trap_layout,
+    recover_native_trap_context,
 )
 
 

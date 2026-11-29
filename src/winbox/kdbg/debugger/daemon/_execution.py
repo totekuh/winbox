@@ -7,10 +7,10 @@ import time
 from contextlib import suppress
 from typing import Any
 
+from winbox.kdbg.debugger.daemon._helpers import _decode_regs
 from winbox.kdbg.debugger.install import _CR3_OFFSET_IN_G
 from winbox.kdbg.debugger.predicate import PredicateRuntimeError
 from winbox.kdbg.debugger.rsp import RspError
-from winbox.kdbg.debugger.daemon._helpers import _decode_regs
 
 
 class _ExecutionMixin:

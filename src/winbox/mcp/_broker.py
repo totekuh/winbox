@@ -6,14 +6,12 @@ import json as _json
 import textwrap
 from typing import Any
 
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
-
-
+    GuestAgentError,
     _format_exec_result,
     _get_state,
-    GuestAgentError,
 )
 from winbox.mcp._pipes import _is_broker_alive, _session_dir
 

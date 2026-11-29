@@ -5,15 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from winbox.config import Config
+from winbox.kdbg.debugger.client import ClientError, DaemonClient
 from winbox.kdbg.decomp.client import DecompClient, DecompError
 from winbox.kdbg.decomp.identity import IdentityError, parse_live_pe, static_bytes_at_rva
-from winbox.kdbg.debugger.client import ClientError, DaemonClient
-from winbox.kdbg.format import symbolicate_va
-from winbox.kdbg.store import SymbolStore, SymbolStoreError
+from winbox.kdbg.decomp.service.format import _format_result
 from winbox.kdbg.decomp.service.lifecycle import _wrapped_decomp_error
 from winbox.kdbg.decomp.service.resolve import (
-    MAX_LIVE_READ,
     MAX_LINE_BATCH,
+    MAX_LIVE_READ,
     _annotate_flow_symbols,
     _assembly_mode,
     _bounded_int,
@@ -24,7 +23,8 @@ from winbox.kdbg.decomp.service.resolve import (
     _nearest_symbol_hint,
     _resolve_verified_binary,
 )
-from winbox.kdbg.decomp.service.format import _format_result
+from winbox.kdbg.format import symbolicate_va
+from winbox.kdbg.store import SymbolStore, SymbolStoreError
 
 
 def query_decomp(

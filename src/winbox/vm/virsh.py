@@ -7,7 +7,6 @@ import subprocess
 import xml.etree.ElementTree as ET
 from enum import Enum
 
-
 _GUEST_AGENT_CHANNEL = "org.qemu.guest_agent.0"
 
 _MAC_RE = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")

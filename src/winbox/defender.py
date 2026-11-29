@@ -295,8 +295,14 @@ def set_disable_regkeys(ga: "GuestAgent", *, progress: ProgressFn = _noop) -> No
 
 
 from winbox.defender_offline import (  # noqa: F401 — re-exported
-    DEFENDER_OFF_SYSTEM_REG, DEFENDER_ON_SYSTEM_REG, TAMPER_OFF_SOFTWARE_REG,
-    _DEFENDER_DEFAULT_START, _DEFENDER_SERVICES, _system_services_reg,
-    clear_tamper_protection_offline, disable_offline, enable_offline,
+    _DEFENDER_DEFAULT_START,
+    _DEFENDER_SERVICES,
+    DEFENDER_OFF_SYSTEM_REG,
+    DEFENDER_ON_SYSTEM_REG,
+    TAMPER_OFF_SOFTWARE_REG,
+    _system_services_reg,
+    clear_tamper_protection_offline,
+    disable_offline,
+    enable_offline,
     start_types_unwritten,
 )

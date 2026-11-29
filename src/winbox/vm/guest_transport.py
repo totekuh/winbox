@@ -8,7 +8,6 @@ import subprocess
 import time
 from typing import TYPE_CHECKING
 
-from winbox.vm.lifecycle import agent_channel_connected
 from winbox.vm.guest_types import (
     _LAUNCH_RETRIES,
     _LAUNCH_RETRY_DELAY,
@@ -24,6 +23,7 @@ from winbox.vm.guest_types import (
     _is_unreachable,
     _normalized_runex_exitcode,
 )
+from winbox.vm.lifecycle import agent_channel_connected
 
 logger = logging.getLogger(__name__)
 

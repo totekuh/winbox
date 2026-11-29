@@ -179,6 +179,7 @@ class _ContextMixin:
     def _live_modules(self, kind: str):
         """Return one fresh loader inventory while preserving RSP state."""
         from types import SimpleNamespace
+
         from winbox.kdbg.debugger.reader import use_local_rsp
         from winbox.kdbg.memory import WalkCache
         from winbox.kdbg.walk import ProcessRecord, list_modules, list_user_modules
@@ -216,6 +217,7 @@ class _ContextMixin:
     def _probe_target_liveness(self) -> dict[str, Any]:
         """Classify the originally captured EPROCESS without PID rebinding."""
         from types import SimpleNamespace
+
         from winbox.kdbg.debugger.reader import use_local_rsp
         from winbox.kdbg.memory import WalkCache
         from winbox.kdbg.walk import find_process, read_process_identity

@@ -8,18 +8,17 @@ from winbox.kdbg.debugger.reader import snapshot_operation
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.memory import PageWalkError, WalkCache, read_virt_cr3
 from winbox.kdbg.store import SymbolStoreError
-
+from winbox.kdbg.walk import _layout
 from winbox.kdbg.walk._records import (
+    _KTHREAD_STATES,
+    _KWAIT_REASONS,
     MAX_THREADS_PER_PROCESS,
     ProcessRecord,
     ThreadFilterError,
     ThreadRecord,
     ThreadWalkResult,
     ThreadWalkTruncation,
-    _KTHREAD_STATES,
-    _KWAIT_REASONS,
 )
-from winbox.kdbg.walk import _layout
 
 if TYPE_CHECKING:
     from winbox.kdbg.store import SymbolStore

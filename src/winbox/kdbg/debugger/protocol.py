@@ -28,7 +28,6 @@ from typing import Any
 
 from winbox.kdbg.errors import make_error_info
 
-
 # Single source of truth for valid operations. The daemon validates
 # requests against this set before dispatching, and the CLI uses these
 # constants directly.

@@ -14,8 +14,15 @@ from rich.console import Console
 
 from winbox import data as _data
 from winbox.setup.installer.downloads import (
-    LIGOLO_AGENT_EXE, OPENSSH_ZIP, PYTHON_EMBED_ZIP, PYTHON_EXE, RUNEX_EXE,
-    SPICE_TOOLS_EXE, VIRTIOFS_EXE, WINFSP_MSI, X64DBG_ZIP,
+    LIGOLO_AGENT_EXE,
+    OPENSSH_ZIP,
+    PYTHON_EMBED_ZIP,
+    PYTHON_EXE,
+    RUNEX_EXE,
+    SPICE_TOOLS_EXE,
+    VIRTIOFS_EXE,
+    WINFSP_MSI,
+    X64DBG_ZIP,
     _virtiofs_cache_path,
 )
 from winbox.vm import VM, GuestAgent, GuestAgentError

@@ -8,16 +8,15 @@ from typing import TYPE_CHECKING, Iterator
 from winbox.kdbg.debugger.reader import snapshot_operation
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.memory import PageWalkError, WalkCache, read_virt_cr3
-
+from winbox.kdbg.walk import _layout
 from winbox.kdbg.walk._records import (
     MAX_PROCESSES,
     ProcessRecord,
     ProcessWalkResult,
     ProcessWalkTruncation,
     _ProcessLayout,
+    _ProcessSpan,
 )
-from winbox.kdbg.walk import _layout
-from winbox.kdbg.walk._records import _ProcessSpan
 
 if TYPE_CHECKING:
     from winbox.kdbg.store import SymbolStore

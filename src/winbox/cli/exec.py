@@ -9,9 +9,8 @@ import click
 
 from winbox.cli import console, needs_vm
 from winbox.config import Config
-from winbox.exec import run_command, run_command_bg
-from winbox.vm import GuestAgent, GuestAgentError, VM, VMState
-from winbox.exec import open_shell
+from winbox.exec import open_shell, run_command, run_command_bg
+from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 
 
 @click.command("exec", context_settings=dict(
@@ -173,6 +172,7 @@ def powershell_cmd(
 
     if bg:
         import uuid
+
         from winbox.jobs import Job, JobMode, JobStore
 
         store = JobStore(cfg)

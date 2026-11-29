@@ -7,7 +7,6 @@ from typing import Any
 
 from winbox.kdbg.hmp import HmpError
 
-
 MAX_PROCESSES = 4096
 MAX_MODULES = 1024
 MAX_USER_MODULES = 1024

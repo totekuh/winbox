@@ -510,7 +510,7 @@ class TestWaitTimeoutAccuracy:
         vm = VM.__new__(VM)
         vm.name = "test"
 
-        vm.state = MagicMock(side_effect=[VMState.RUNNING, VMState.RUNNING, VMState.RUNNING])
+        vm.is_off = MagicMock(side_effect=[False, False, False])
 
         with (
             patch("time.monotonic", side_effect=[0.0, 0.5, 1.5]),

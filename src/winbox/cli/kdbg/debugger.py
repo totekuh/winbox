@@ -111,9 +111,11 @@ def kdbg_attach(
     ga = GuestAgent(cfg)
     try:
         import json as _json
+
         from winbox.kdbg.breakpoint_intent import BreakpointIntentStore
         from winbox.kdbg.staging import (
-            preflight_user_module_staging, prepare_user_module_manifest,
+            preflight_user_module_staging,
+            prepare_user_module_manifest,
         )
         store = SymbolStore(cfg.symbols_dir)
         intent_snapshot = (

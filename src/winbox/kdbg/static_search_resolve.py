@@ -12,8 +12,6 @@ from typing import Any
 from winbox.config import Config
 from winbox.kdbg.decomp.client import cache_dir
 from winbox.kdbg.decomp.identity import PeIdentity, parse_static_pe
-from winbox.kdbg.store import SymbolStore, SymbolStoreError
-
 from winbox.kdbg.static_search_types import (
     MAX_CACHE_METADATA_BYTES,
     MAX_CACHE_METADATA_RECORDS,
@@ -21,6 +19,7 @@ from winbox.kdbg.static_search_types import (
     StaticSearchError,
     _validate_sha256,
 )
+from winbox.kdbg.store import SymbolStore, SymbolStoreError
 
 
 def _aliases(store_name: str, record: dict[str, Any]) -> set[str]:

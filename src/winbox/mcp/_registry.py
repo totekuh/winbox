@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import textwrap
 
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import _format_exec_result
-
 
 # ─── Registry helpers (shared across reg_query / reg_set / reg_delete) ────
 

@@ -26,7 +26,6 @@ from winbox.config import Config
 from winbox.kdbg.debugger.client import ClientError, DaemonClient
 from winbox.kdbg.debugger.daemon import sock_path
 
-
 SCHEMA = "winbox.kdbg-cont/1"
 MAX_TIMEOUT = 24 * 60 * 60
 MAX_STATE_BYTES = 256 * 1024

@@ -12,13 +12,12 @@ import struct
 import sys
 import termios
 import tty
-from winbox import data as _data
 from typing import TYPE_CHECKING
 
+import click
 from rich.console import Console
 
-import click
-
+from winbox import data as _data
 from winbox.exec.shell_editor import LineEditor, _relay_pipe  # noqa: F401
 from winbox.vm.guest import GuestAgent
 from winbox.vm.lifecycle import VM
@@ -115,7 +114,7 @@ def open_shell(
     server.settimeout(30)
     try:
         client, addr = server.accept()
-    except socket.timeout:
+    except TimeoutError:
         # Probe the launched PowerShell to surface its stderr/exitcode
         # instead of the opaque "timed out" the user used to see. If the
         # in-guest script crashed (Z: not mounted, ConPTY module missing,

@@ -22,7 +22,6 @@ from winbox.kdbg.decomp.client import (
     protocol_family,
 )
 
-
 GHIDRA_VERSION = "12.1.3"
 PYGHIDRA_VERSION = "3.1.0"
 PLATFORM = "linux/amd64"

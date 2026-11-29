@@ -28,8 +28,8 @@ an LLM context would be ruinous.
 
 from __future__ import annotations
 
-import json
 import fcntl
+import json
 import os
 import tempfile
 from dataclasses import dataclass

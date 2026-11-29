@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from winbox.kdbg.walk._records import (
+    _KTHREAD_STATES,
+    _KWAIT_REASONS,
     ThreadFilterError,
     ThreadRecord,
     ThreadSelection,
-    _KTHREAD_STATES,
-    _KWAIT_REASONS,
 )
-
 
 _THREAD_SORTS = {
     "tid", "state", "wait", "priority", "context-switches", "start",

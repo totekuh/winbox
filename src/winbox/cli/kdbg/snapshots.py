@@ -5,18 +5,25 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console
-from winbox.cli.kdbg import kdbg, _get_store
+from winbox.cli.kdbg import _get_store, kdbg
 from winbox.config import Config
 from winbox.kdbg import SymbolStoreError
 from winbox.kdbg.capture import CaptureError, CaptureStore, capture_live
 from winbox.kdbg.capture_diff import diff_captures
 from winbox.kdbg.debugger.reader import (
-    ReaderError, debug_snapshot, snapshot_metadata as _snapshot_metadata,
+    ReaderError,
+    debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.objects import ObjectEvidenceError
 from winbox.kdbg.thread_baseline import (
-    ThreadBaselineError, ThreadBaselineStore,
+    ThreadBaselineError,
+    ThreadBaselineStore,
+)
+from winbox.kdbg.thread_baseline import (
     capture_threads as capture_thread_baseline,
 )
 from winbox.kdbg.vad import VadError

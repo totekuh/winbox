@@ -10,7 +10,7 @@ from rich.table import Table
 from winbox.cli import console, ensure_running
 from winbox.config import Config
 from winbox.jobs import Job, JobMode, JobStatus, JobStore
-from winbox.vm import GuestAgent, GuestAgentError, VM
+from winbox.vm import VM, GuestAgent, GuestAgentError
 
 
 def _poll_job_status(ga: GuestAgent, pid: int, *, attempts: int = 3) -> dict:

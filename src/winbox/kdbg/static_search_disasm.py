@@ -6,8 +6,8 @@ import struct
 from typing import Any
 
 import capstone
-from capstone import x86
 import pefile
+from capstone import x86
 
 from winbox.kdbg.decomp.identity import PeIdentity
 from winbox.kdbg.static_search_types import (
@@ -15,10 +15,10 @@ from winbox.kdbg.static_search_types import (
     MAX_PDATA_ENTRIES,
     MAX_STRING_MATCHES,
     StaticSearchError,
-    _FunctionIndex,
-    _RuntimeFunction,
     _bounded_text,
+    _FunctionIndex,
     _hex,
+    _RuntimeFunction,
 )
 
 

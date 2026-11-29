@@ -16,13 +16,13 @@ import traceback
 from pathlib import Path
 
 from winbox.kdbg.decomp.worker._common import (
+    _PHASE_PROGRESS,
+    _TOTAL_PHASES,
     ANALYSIS_PROFILE,
     HEARTBEAT_INTERVAL,
     MAX_REQUEST,
     WORKER_API,
     WorkerError,
-    _PHASE_PROGRESS,
-    _TOTAL_PHASES,
     _error_info,
     _safe_binary_name,
 )

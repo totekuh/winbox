@@ -5,21 +5,33 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console
-from winbox.cli.kdbg import kdbg, _get_store
+from winbox.cli.kdbg import _get_store, kdbg
 from winbox.config import Config
 from winbox.kdbg import (
-    SymbolLoadError, SymbolStoreError, WalkCache, ensure_types_loaded,
+    SymbolLoadError,
+    SymbolStoreError,
+    WalkCache,
+    ensure_types_loaded,
 )
 from winbox.kdbg.debugger.reader import (
-    ReaderError, debug_snapshot, snapshot_metadata as _snapshot_metadata,
+    ReaderError,
+    debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.presentation import filetime_utc, thread_presentation_fields
 from winbox.kdbg.vad import VadError, ensure_vad_layouts
 from winbox.kdbg.walk import (
-    ThreadWalkIncomplete, find_process, list_current_vcpu_threads,
-    list_threads, resolve_thread_start_addresses,
-    resolve_thread_wait_objects, select_threads, thread_walk_truncation,
+    ThreadWalkIncomplete,
+    find_process,
+    list_current_vcpu_threads,
+    list_threads,
+    resolve_thread_start_addresses,
+    resolve_thread_wait_objects,
+    select_threads,
+    thread_walk_truncation,
 )
 from winbox.vm import VM, VMState
 

@@ -16,7 +16,6 @@ from typing import Any, Iterator
 
 from winbox.kdbg.errors import bounded_details
 
-
 _STATE_MAX_BYTES = 16 * 1024
 _registry_guard = threading.Lock()
 _process_locks: dict[str, threading.Lock] = {}

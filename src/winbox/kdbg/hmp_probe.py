@@ -50,7 +50,7 @@ def _listening_sockets() -> set[tuple[str, int]] | None:
     found_any = False
     for proc_file, is_v4 in (("/proc/net/tcp", True), ("/proc/net/tcp6", False)):
         try:
-            with open(proc_file, "r") as fh:
+            with open(proc_file) as fh:
                 lines = fh.readlines()[1:]
         except OSError:
             continue
@@ -83,7 +83,7 @@ def gdbstub_has_client(port: int) -> bool:
     established = "01"
     for proc_file, is_v4 in (("/proc/net/tcp", True), ("/proc/net/tcp6", False)):
         try:
-            with open(proc_file, "r") as fh:
+            with open(proc_file) as fh:
                 lines = fh.readlines()[1:]
         except OSError:
             continue
@@ -132,5 +132,5 @@ def probe_port(host: str, port: int, timeout: float = 0.5) -> bool:
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
-    except (OSError, socket.timeout):
+    except (TimeoutError, OSError):
         return False

@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp._common import _research_ok, _research_error
-from winbox.mcp._kdbg_session import _kdbg_client, _kdbg_cfg_only
-from winbox.mcp._kdbg_infra import _kdbg_get_store
-
 from winbox.kdbg.debugger.client import ClientError as _ClientError
+from winbox.mcp import mcp
+from winbox.mcp._common import _research_error, _research_ok
+from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.mcp._kdbg_session import _kdbg_cfg_only, _kdbg_client
 
 
 @mcp.tool()
@@ -227,7 +226,10 @@ def kdbg_interrupt() -> dict[str, Any]:
     """
     cfg = _kdbg_cfg_only()
     from winbox.kdbg.debugger.continue_job import (
-        ACTIVE_STATES, ContinueJobError, cancel_continue, poll_continue,
+        ACTIVE_STATES,
+        ContinueJobError,
+        cancel_continue,
+        poll_continue,
     )
     try:
         job = poll_continue(cfg)

@@ -25,8 +25,12 @@ from typing import TYPE_CHECKING, Any
 
 from winbox.config import Config
 from winbox.kdbg.cet_domain import (
-    CetSafetyError, _define_domain, _inactive_domain, _insert_cpu,
-    _restore_domain_cpu, _stage_cet_ss_disable,
+    CetSafetyError,
+    _define_domain,
+    _inactive_domain,
+    _insert_cpu,
+    _restore_domain_cpu,
+    _stage_cet_ss_disable,
 )
 from winbox.vm import virsh_run
 

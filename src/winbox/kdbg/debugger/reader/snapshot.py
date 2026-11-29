@@ -7,18 +7,17 @@ from contextlib import ExitStack
 from typing import Any
 
 from winbox.config import Config
-from winbox.kdbg.admission import OperationBusyError, admit_operation
+from winbox.kdbg.admission import OperationBusyError, OperationLease, admit_operation
 from winbox.kdbg.debugger.reader.types import (
+    _MAX_READ,
     ReaderError,
     SnapshotBudget,
     SnapshotBudgetError,
-    _MAX_READ,
     _bounded_counter,
     _request,
     _runtime_dir,
     sock_path,
 )
-from winbox.kdbg.admission import OperationLease
 
 
 class DebugSnapshot:

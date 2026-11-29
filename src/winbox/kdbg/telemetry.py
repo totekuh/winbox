@@ -20,7 +20,6 @@ from typing import Any
 
 from winbox.config import Config
 
-
 SCHEMA = "winbox.kdbg-operation-history/1"
 MAX_RECORDS = 50
 MAX_RECORD_BYTES = 4096

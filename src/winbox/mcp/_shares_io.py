@@ -5,10 +5,9 @@ from __future__ import annotations
 import json as _json
 from pathlib import Path
 
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
-
     _format_exec_result,
     _guest_errors,
 )
@@ -127,6 +126,7 @@ def share_write(
     """
     import base64 as _b64
     import shutil
+
     from winbox.ps import ps_quote
 
     if content is None and source is None:

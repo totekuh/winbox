@@ -98,7 +98,7 @@ class _RspTransport:
         if not self._inbuf:
             try:
                 chunk = self._sock.recv(self._CHUNK)
-            except socket.timeout as e:
+            except TimeoutError as e:
                 raise RspError("read timed out") from e
             except OSError as e:
                 raise RspError(f"recv failed: {e}") from e

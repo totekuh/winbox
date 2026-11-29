@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import json as _json
 
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
-
+    GuestAgentError,
     _format_exec_result,
     _guest_errors,
-    GuestAgentError,
 )
 
 

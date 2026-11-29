@@ -207,7 +207,7 @@ def log(ctx: click.Context, n: int, follow: bool) -> None:
 
     if follow:
         import time as _time
-        with open(log_path, "r", errors="replace") as f:
+        with open(log_path, errors="replace") as f:
             f.seek(0, os.SEEK_END)
             try:
                 while True:

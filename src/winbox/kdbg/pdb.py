@@ -26,7 +26,6 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-
 _log = logging.getLogger(__name__)
 
 
@@ -159,10 +158,16 @@ def build_symbol_map(pdb_path: Path) -> dict[str, int]:
 
 # ── Re-exports from extracted modules ──────────────────────────────────
 
-from winbox.kdbg.pdb_types import (  # noqa: E402, F401
-    NT_DEFAULT_TYPES, StructField, StructLayout,
-    build_type_map, load_types, parse_types,
-)
 from winbox.kdbg.pdb_fpo import (  # noqa: E402, F401
-    FpoRecord, load_fpo, parse_fpo,
+    FpoRecord,
+    load_fpo,
+    parse_fpo,
+)
+from winbox.kdbg.pdb_types import (  # noqa: E402, F401
+    NT_DEFAULT_TYPES,
+    StructField,
+    StructLayout,
+    build_type_map,
+    load_types,
+    parse_types,
 )

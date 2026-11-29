@@ -6,7 +6,6 @@ import struct
 from dataclasses import dataclass
 from typing import Any, Callable
 
-
 # ── Errors ──────────────────────────────────────────────────────────────
 
 

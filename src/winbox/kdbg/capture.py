@@ -16,16 +16,22 @@ from winbox.config import Config
 from winbox.kdbg.debugger.reader import debug_snapshot, snapshot_metadata, snapshot_phase
 from winbox.kdbg.memory import WalkCache
 from winbox.kdbg.objects import (
-    ObjectEvidenceError, ensure_object_layouts, handle_table_status, token_evidence,
+    ObjectEvidenceError,
+    ensure_object_layouts,
+    handle_table_status,
+    token_evidence,
 )
 from winbox.kdbg.presentation import filetime_utc, thread_presentation_fields
 from winbox.kdbg.store import SymbolStore
 from winbox.kdbg.vad import VadError, ensure_vad_layouts, list_vads
 from winbox.kdbg.walk import (
-    ProcessRecord, find_process, list_modules, list_processes_detailed,
-    list_threads, list_user_modules,
+    ProcessRecord,
+    find_process,
+    list_modules,
+    list_processes_detailed,
+    list_threads,
+    list_user_modules,
 )
-
 
 SCHEMA = "winbox.kdbg-capture/1"
 _NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")

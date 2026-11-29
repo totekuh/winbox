@@ -9,13 +9,12 @@ from pathlib import Path
 
 import click
 
-from winbox.setup import installer
 from winbox.cli import console, ensure_running, needs_vm
-from winbox.config import Config, DISPLAY_MODES
+from winbox.config import DISPLAY_MODES, Config
 from winbox.osprofile import OS_PROFILES
-from winbox.vm import GuestAgent, GuestAgentError
+from winbox.setup import installer
 from winbox.setup.iso import download_iso
-from winbox.vm import VM
+from winbox.vm import VM, GuestAgent, GuestAgentError
 
 
 @click.command()

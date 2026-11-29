@@ -8,8 +8,7 @@ from winbox import applocker
 from winbox.applocker import AppLockerError
 from winbox.cli import console, needs_vm, reboot_and_wait
 from winbox.config import Config
-from winbox.vm import GuestAgent
-from winbox.vm import VM
+from winbox.vm import VM, GuestAgent
 
 
 @click.group()

@@ -21,7 +21,6 @@ from winbox.kdbg.decomp.service import (
     prepare_decomp,
 )
 
-
 _IDENTITY = re.compile(r"^[0-9a-f]{32}$")
 
 

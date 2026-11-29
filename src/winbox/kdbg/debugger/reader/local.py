@@ -8,13 +8,13 @@ from contextlib import contextmanager
 from typing import Any, Iterator
 
 from winbox.kdbg.debugger.install import _CR3_OFFSET_IN_G
-from winbox.kdbg.debugger.rsp import RspClient, StopReply
+from winbox.kdbg.debugger.reader.snapshot import DebugSnapshot
 from winbox.kdbg.debugger.reader.types import (
-    ReaderError,
     _SNAPSHOT_CACHE_MAX_BYTES,
+    ReaderError,
     _active_snapshot,
 )
-from winbox.kdbg.debugger.reader.snapshot import DebugSnapshot
+from winbox.kdbg.debugger.rsp import RspClient, StopReply
 
 
 class _LocalRspSnapshot(DebugSnapshot):
@@ -135,9 +135,14 @@ class _LocalRspSnapshot(DebugSnapshot):
 
     def _read_virtual_pagewalk(self, cr3: int, addr: int, length: int) -> bytes:
         from winbox.kdbg.memory import (
-            PAGE_SIZE, PAGE_MASK, PHYS_ADDR_MASK,
-            PTE_PRESENT, PTE_LARGE, _pte_index, _is_canonical_x64_4level,
+            PAGE_MASK,
+            PAGE_SIZE,
+            PHYS_ADDR_MASK,
+            PTE_LARGE,
+            PTE_PRESENT,
             PageWalkError,
+            _is_canonical_x64_4level,
+            _pte_index,
         )
         out = bytearray()
         remaining = length

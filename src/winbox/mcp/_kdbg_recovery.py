@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-from winbox.mcp._kdbg_session import _kdbg_client, _kdbg_cfg_only
-
 from winbox.kdbg.debugger.client import ClientError as _ClientError
 from winbox.kdbg.debugger.rsp import RspClient as _RspClient
 from winbox.kdbg.debugger.rsp import RspError as _RspError
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
+from winbox.mcp._kdbg_session import _kdbg_cfg_only, _kdbg_client
 from winbox.vm import VMState
 
 
@@ -27,7 +26,10 @@ def kdbg_detach() -> dict[str, Any]:
     if not client.session_alive():
         return _research_ok({"detached": False, "already_detached": True})
     from winbox.kdbg.debugger.continue_job import (
-        ACTIVE_STATES, ContinueJobError, cancel_continue, poll_continue,
+        ACTIVE_STATES,
+        ContinueJobError,
+        cancel_continue,
+        poll_continue,
         wait_continue,
     )
     try:
@@ -44,6 +46,7 @@ def kdbg_detach() -> dict[str, Any]:
     except _ClientError as exc:
         detach_error = exc
     import time as _time
+
     from winbox.kdbg.hmp import ensure_not_paused
 
     deadline = _time.monotonic() + 5.0
