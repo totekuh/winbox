@@ -40,13 +40,19 @@ def _cheat_sheet(port: int) -> None:
     """Print the gdb incantation so the user doesn't have to memorize it."""
     console.print()
     console.print("  Attach from Kali:")
-    console.print(f"    [bold]gdb -ex 'set architecture i386:x86-64' -ex 'target remote :{port}'[/]")
+    console.print(
+        f"    [bold]gdb -ex 'set architecture i386:x86-64' -ex 'target remote :{port}'[/]"
+    )
     console.print()
     console.print("  Useful commands once attached:")
     console.print("    [dim]info registers rip rsp cr3[/]   show kernel state")
     console.print("    [dim]x/20i $rip[/]                    disassemble at current RIP")
-    console.print("    [dim]hbreak *0xfffff80...[/]          hardware breakpoint (stealthy, 4 slots)")
-    console.print("    [dim]break  *0xfffff80...[/]          software breakpoint (writes 0xCC, EDR-visible)")
+    console.print(
+        "    [dim]hbreak *0xfffff80...[/]          hardware breakpoint (stealthy, 4 slots)"
+    )
+    console.print(
+        "    [dim]break  *0xfffff80...[/]          software breakpoint (writes 0xCC, EDR-visible)"
+    )
     console.print("    [dim]c[/]                              resume the VM")
     console.print("    [dim]detach[/]                         release the VM")
     console.print()
@@ -68,18 +74,19 @@ def _get_store(cfg: Config) -> SymbolStore:
 
 # Import submodules to trigger Click command registration.
 # Order matters: debugger defines _client/_print_stop used by later modules.
-from winbox.cli.kdbg import lifecycle  # noqa: E402, F401
-from winbox.cli.kdbg import inspect  # noqa: E402, F401
-from winbox.cli.kdbg import evidence  # noqa: E402, F401
-from winbox.cli.kdbg import threads  # noqa: E402, F401
-from winbox.cli.kdbg import triage  # noqa: E402, F401
-from winbox.cli.kdbg import snapshots  # noqa: E402, F401
-from winbox.cli.kdbg import debugger  # noqa: E402, F401
-from winbox.cli.kdbg import breakpoints  # noqa: E402, F401
-from winbox.cli.kdbg import execution  # noqa: E402, F401
-from winbox.cli.kdbg import user  # noqa: E402, F401
-from winbox.cli.kdbg import decomp  # noqa: E402, F401
-from winbox.cli.kdbg import session  # noqa: E402, F401
-
+from winbox.cli.kdbg import (
+    breakpoints,  # noqa: E402, F401
+    debugger,  # noqa: E402, F401
+    decomp,  # noqa: E402, F401
+    evidence,  # noqa: E402, F401
+    execution,  # noqa: E402, F401
+    inspect,  # noqa: E402, F401
+    lifecycle,  # noqa: E402, F401
+    session,  # noqa: E402, F401
+    snapshots,  # noqa: E402, F401
+    threads,  # noqa: E402, F401
+    triage,  # noqa: E402, F401
+    user,  # noqa: E402, F401
+)
 
 REGISTER = ("Integrations", [kdbg])

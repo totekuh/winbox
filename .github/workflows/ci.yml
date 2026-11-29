@@ -1,0 +1,89 @@
+name: winbox CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Install dependencies
+        run: uv pip install --system -e ".[dev,mcp]"
+
+      - name: Ruff lint
+        run: uvx ruff check src/winbox/
+
+      - name: Ruff format check
+        run: uvx ruff format --check src/winbox/
+
+      - name: Dependency vulnerability check
+        run: uvx pip-audit
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Install dependencies
+        run: uv pip install --system -e ".[dev,mcp]"
+
+      - name: Import smoke test
+        run: python -c "from winbox.cli import cli; from winbox.mcp import mcp; print('imports OK')"
+
+      - name: Run unit tests
+        run: pytest tests/ -v --tb=short --cov=winbox --cov-fail-under=70
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Build package
+        run: |
+          pip install build
+          python -m build
+
+      - name: Upload dist
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dist
+          path: dist/

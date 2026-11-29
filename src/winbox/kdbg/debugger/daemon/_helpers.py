@@ -9,9 +9,24 @@ from winbox.kdbg.debugger.daemon._types import DaemonError
 from winbox.kdbg.debugger.install import _CR3_OFFSET_IN_G
 from winbox.kdbg.debugger.rsp import RspClient, RspError
 
-
-_GPR_NAMES = ["rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp",
-              "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"]
+_GPR_NAMES = [
+    "rax",
+    "rbx",
+    "rcx",
+    "rdx",
+    "rsi",
+    "rdi",
+    "rbp",
+    "rsp",
+    "r8",
+    "r9",
+    "r10",
+    "r11",
+    "r12",
+    "r13",
+    "r14",
+    "r15",
+]
 
 
 def _validate_register_layout(blob: bytes) -> None:
@@ -36,7 +51,7 @@ def _validate_register_layout(blob: bytes) -> None:
             f"RIP 0x{rip:x} from g-packet offset 128 is not canonical — "
             "register layout may be wrong for this QEMU build"
         )
-    if cs not in (0x10, 0x33, 0x08, 0x23, 0x2b, 0x1b):
+    if cs not in (0x10, 0x33, 0x08, 0x23, 0x2B, 0x1B):
         raise DaemonError(
             f"CS 0x{cs:x} from g-packet offset 140 is not a recognized "
             "x86-64 selector — register layout may be wrong"
@@ -102,22 +117,20 @@ def _read_target_bytes(rsp: RspClient, target_dtb: int, va: int, length: int) ->
                 f"[kdbg-daemon] FATAL: CR3 restore raised {type(e).__name__}: "
                 f"{e} during base validation; vCPU still holds masqueraded "
                 f"CR3 0x{target_dtb:x} — DO NOT resume the guest",
-                file=sys.stderr, flush=True,
+                file=sys.stderr,
+                flush=True,
             )
-            raise DaemonError(
-                "CR3 restore failed during base validation; daemon poisoned"
-            ) from e
+            raise DaemonError("CR3 restore failed during base validation; daemon poisoned") from e
         else:
             if resp != b"OK":
                 print(
                     f"[kdbg-daemon] FATAL: CR3 restore G-packet rejected "
                     f"({resp!r}) during base validation; vCPU still holds "
                     f"masqueraded CR3 0x{target_dtb:x} — DO NOT resume",
-                    file=sys.stderr, flush=True,
+                    file=sys.stderr,
+                    flush=True,
                 )
-                raise DaemonError(
-                    "CR3 restore failed during base validation; daemon poisoned"
-                )
+                raise DaemonError("CR3 restore failed during base validation; daemon poisoned")
 
 
 def _normalize_module_name(name: str) -> str:

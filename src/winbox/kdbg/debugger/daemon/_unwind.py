@@ -61,10 +61,8 @@ class _UnwindMixin:
                 offset = va - page
                 take = min(length, 0x1000 - offset)
                 if page not in pages:
-                    pages[page] = bytes.fromhex(
-                        self.op_mem(page, 0x1000, **epoch)["bytes"]
-                    )
-                chunk = pages[page][offset:offset + take]
+                    pages[page] = bytes.fromhex(self.op_mem(page, 0x1000, **epoch)["bytes"])
+                chunk = pages[page][offset : offset + take]
                 if len(chunk) != take:
                     raise UnwindError(f"short live page at 0x{page:x}")
                 output.extend(chunk)
@@ -84,12 +82,11 @@ class _UnwindMixin:
 
             if self.module_manifest is not None:
                 manifest_entry = self.module_manifest.by_base(
-                    module.base, getattr(module, "architecture", "x64"),
+                    module.base,
+                    getattr(module, "architecture", "x64"),
                 )
                 if manifest_entry is None:
-                    raise UnwindError(
-                        f"{module.name} has no exact attach-manifest artifact"
-                    )
+                    raise UnwindError(f"{module.name} has no exact attach-manifest artifact")
                 raw_path = manifest_entry.pe_path
                 expected_sha = manifest_entry.pe_sha256
                 artifact_source = (
@@ -125,7 +122,9 @@ class _UnwindMixin:
                 live = parse_live_pe(live_read, module.base, include_pdb=False)
                 identity_warning = f"live CodeView unavailable: {exc}"
             confidence = validate_identity(
-                live, static, module_name=module.name,
+                live,
+                static,
+                module_name=module.name,
                 live_module_size=module.size,
             )
             first_section = min(
@@ -145,8 +144,11 @@ class _UnwindMixin:
                         data = handle.read(length)
                 else:
                     selected = next(
-                        (section for section in static.sections
-                         if section.file_offset(rva) is not None),
+                        (
+                            section
+                            for section in static.sections
+                            if section.file_offset(rva) is not None
+                        ),
                         None,
                     )
                     if selected is None:
@@ -167,17 +169,17 @@ class _UnwindMixin:
 
         try:
             kernel_modules = (
-                [] if x64_context is not None else [
-                    (module, "kernel") for module in self._live_modules("kernel")
-                ]
+                []
+                if x64_context is not None
+                else [(module, "kernel") for module in self._live_modules("kernel")]
             )
-            modules = kernel_modules + [
-                (module, "user") for module in self._unwind_user_modules()
-            ]
+            modules = kernel_modules + [(module, "user") for module in self._unwind_user_modules()]
         except Exception as exc:
             return {
-                "rsp": f"0x{rsp:x}", "method": "windows-x64-pdata",
-                "complete": False, "error": f"module inventory failed: {exc}",
+                "rsp": f"0x{rsp:x}",
+                "method": "windows-x64-pdata",
+                "complete": False,
+                "error": f"module inventory failed: {exc}",
                 "frames": [],
             }
 
@@ -196,7 +198,8 @@ class _UnwindMixin:
                 break
             visited.add(key)
             matches = [
-                (module, kind) for module, kind in modules
+                (module, kind)
+                for module, kind in modules
                 if module.base <= rip < module.base + module.size
             ]
             if not matches:
@@ -222,7 +225,9 @@ class _UnwindMixin:
                 if cached is None:
                     try:
                         unwinder = PeX64Unwinder(
-                            module.base, module.size, live_read,
+                            module.base,
+                            module.size,
+                            live_read,
                         )
                         metadata_source = "live-image"
                     except (UnwindError, RuntimeError) as live_exc:
@@ -230,11 +235,11 @@ class _UnwindMixin:
                             verified_static_reader(module)
                         )
                         unwinder = PeX64Unwinder(
-                            module.base, module.size, static_read,
+                            module.base,
+                            module.size,
+                            static_read,
                         )
-                        metadata_source = (
-                            f"verified-static:{confidence}:{artifact_source}"
-                        )
+                        metadata_source = f"verified-static:{confidence}:{artifact_source}"
                         frame["live_metadata_error"] = str(live_exc)
                         if identity_warning:
                             frame["identity_warning"] = identity_warning
@@ -265,12 +270,11 @@ class _UnwindMixin:
         }
         if error:
             result["error"] = error
-        if (
-            allow_transition and self.module_manifest is not None
-            and len(frames) < depth
-        ):
+        if allow_transition and self.module_manifest is not None and len(frames) < depth:
             self._stitch_wow64_x86(
-                result, depth=depth, live_read=live_read,
+                result,
+                depth=depth,
+                live_read=live_read,
             )
         return result
 
@@ -282,20 +286,23 @@ class _UnwindMixin:
         return cs == 0x23
 
     def _stitch_wow64_x86(
-        self, result: dict[str, Any], *, depth: int, live_read,
+        self,
+        result: dict[str, Any],
+        *,
+        depth: int,
+        live_read,
     ) -> None:
         """Append a validated saved x86 chain at an active native bridge stop."""
         frames = result.get("frames") or []
         if not any(
-            _normalize_module_name(str(frame.get("module", ""))) == "wow64cpu"
-            for frame in frames
+            _normalize_module_name(str(frame.get("module", ""))) == "wow64cpu" for frame in frames
         ):
             return
         assert self.module_manifest is not None
         bridge_entries = [
-            entry for entry in self.module_manifest.modules
-            if entry.architecture == "x64"
-            and _normalize_module_name(entry.name) == "wow64cpu"
+            entry
+            for entry in self.module_manifest.modules
+            if entry.architecture == "x64" and _normalize_module_name(entry.name) == "wow64cpu"
         ]
         if len(bridge_entries) != 1:
             result["transition_error"] = (
@@ -317,10 +324,7 @@ class _UnwindMixin:
             if not bridge.store_build:
                 raise Wow64TransitionError("exact wow64cpu PDB was not enriched")
             record = self.store.load_build(bridge.store_name, bridge.store_build)
-            if (
-                str(record.get("pe_sha256") or "").lower()
-                != bridge.pe_sha256.lower()
-            ):
+            if str(record.get("pe_sha256") or "").lower() != bridge.pe_sha256.lower():
                 raise Wow64TransitionError("wow64cpu PDB record is not bound to PE")
             layout = derive_transition_layout(path, record.get("symbols") or {})
             x86_ranges = [
@@ -329,13 +333,19 @@ class _UnwindMixin:
                 if entry.architecture == "x86"
             ]
             context = recover_x86_context(
-                layout, self._require_stop_epoch().raw_regs, live_read,
+                layout,
+                self._require_stop_epoch().raw_regs,
+                live_read,
                 lambda address: any(start <= address < end for start, end in x86_ranges),
             )
             remaining = depth - len(frames)
             x86_result = self._unwind_x86_context(
-                context.eip, context.esp, context.ebp, context.ebx,
-                remaining, live_read,
+                context.eip,
+                context.esp,
+                context.ebp,
+                context.ebx,
+                remaining,
+                live_read,
             )
             x86_frames = x86_result.get("frames") or []
             if not x86_frames:

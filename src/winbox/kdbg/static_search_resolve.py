@@ -12,8 +12,6 @@ from typing import Any
 from winbox.config import Config
 from winbox.kdbg.decomp.client import cache_dir
 from winbox.kdbg.decomp.identity import PeIdentity, parse_static_pe
-from winbox.kdbg.store import SymbolStore, SymbolStoreError
-
 from winbox.kdbg.static_search_types import (
     MAX_CACHE_METADATA_BYTES,
     MAX_CACHE_METADATA_RECORDS,
@@ -21,6 +19,7 @@ from winbox.kdbg.static_search_types import (
     StaticSearchError,
     _validate_sha256,
 )
+from winbox.kdbg.store import SymbolStore, SymbolStoreError
 
 
 def _aliases(store_name: str, record: dict[str, Any]) -> set[str]:
@@ -65,8 +64,12 @@ def _safe_cache_binary_name(value: object) -> str:
         return ""
     name = value.strip()
     if (
-        not name or len(name) > 260 or name != Path(name).name
-        or "/" in name or "\\" in name or "\0" in name
+        not name
+        or len(name) > 260
+        or name != Path(name).name
+        or "/" in name
+        or "\\" in name
+        or "\0" in name
     ):
         return ""
     return name
@@ -80,10 +83,7 @@ def _cache_binary_for_digest(root: Path, digest: str) -> Path | None:
         except OSError:
             continue
         for path in candidates:
-            if (
-                path.name.endswith((".lock", ".part"))
-                or path.is_symlink() or not path.is_file()
-            ):
+            if path.name.endswith((".lock", ".part")) or path.is_symlink() or not path.is_file():
                 continue
             return path
     return None
@@ -117,18 +117,26 @@ def _cache_metadata_records(cfg: Config) -> list[tuple[str, dict[str, Any]]]:
         binary = _cache_binary_for_digest(root, digest) if digest else None
         if not digest or not name or binary is None:
             continue
-        records.append((digest, {
-            "module": Path(name).stem,
-            "image": name,
-            "pe_path": str(binary),
-            "pe_sha256": digest,
-            "artifact_source": "decomp-cache",
-        }))
+        records.append(
+            (
+                digest,
+                {
+                    "module": Path(name).stem,
+                    "image": name,
+                    "pe_path": str(binary),
+                    "pe_sha256": digest,
+                    "artifact_source": "decomp-cache",
+                },
+            )
+        )
     return records
 
 
 def _select_cache_module(
-    cfg: Config, requested: str, *, sha256: str,
+    cfg: Config,
+    requested: str,
+    *,
+    sha256: str,
 ) -> tuple[str, dict[str, Any]]:
     root = cache_dir(cfg)
     if sha256:
@@ -216,7 +224,11 @@ def _read_bounded_regular_file(path: Path, *, label: str) -> bytes:
 
 
 def _load_exact_artifact(
-    cfg: Config, store: SymbolStore, module: str, *, sha256: str,
+    cfg: Config,
+    store: SymbolStore,
+    module: str,
+    *,
+    sha256: str,
 ) -> tuple[str, dict[str, Any], Path, PeIdentity, bytes]:
     if sha256:
         store_name, record = _select_cache_module(cfg, module, sha256=sha256)

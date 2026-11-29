@@ -9,18 +9,28 @@ while every consumer continues to fail closed on identity mismatches.
 
 from __future__ import annotations
 
-from pathlib import Path
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from winbox.kdbg.debugger.reader import debug_snapshot
 from winbox.kdbg.memory import WalkCache
 from winbox.kdbg.pe import PeError, read_pdb_ref
 from winbox.kdbg.staging_types import (  # noqa: F401 — re-exported
-    MAX_ERROR_CHARS, MAX_FAILURES, MAX_MANIFEST_MODULES, MAX_MODULE_FILE_SIZE,
-    MAX_MODULE_IMAGE_SIZE, MAX_PROGRESS_RECORDS, MAX_TOTAL_IMAGE_SIZE,
-    STAGING_POLICIES, FrozenUserModule, StagedUserModule, StagingError,
-    UserModuleManifest, _bounded_error, store_name_for,
+    MAX_ERROR_CHARS,
+    MAX_FAILURES,
+    MAX_MANIFEST_MODULES,
+    MAX_MODULE_FILE_SIZE,
+    MAX_MODULE_IMAGE_SIZE,
+    MAX_PROGRESS_RECORDS,
+    MAX_TOTAL_IMAGE_SIZE,
+    STAGING_POLICIES,
+    FrozenUserModule,
+    StagedUserModule,
+    StagingError,
+    UserModuleManifest,
+    _bounded_error,
+    store_name_for,
 )
 from winbox.kdbg.store import SymbolStore, SymbolStoreError
 from winbox.kdbg.symbols import (
@@ -61,25 +71,35 @@ def _validate_pid(pid: object) -> int:
     try:
         parsed_pid = int(pid)
     except (TypeError, ValueError, OverflowError) as exc:
-        raise StagingError(
-            "pid must be an integer between 1 and 0xffffffff"
-        ) from exc
+        raise StagingError("pid must be an integer between 1 and 0xffffffff") from exc
     if not 0 < parsed_pid <= 0xFFFFFFFF:
         raise StagingError("pid must be an integer between 1 and 0xffffffff")
     return parsed_pid
 
 
 def _freeze_loader_inventory(
-    cfg: Config, store: SymbolStore, pid: object, *, ensure_types: bool,
+    cfg: Config,
+    store: SymbolStore,
+    pid: object,
+    *,
+    ensure_types: bool,
 ) -> tuple[int, tuple[FrozenUserModule, ...]]:
     parsed_pid = _validate_pid(pid)
     try:
         if ensure_types:
             ensure_types_loaded(
-                cfg, store, [
-                    "_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS", "_KPCR",
-                    "_KPRCB", "_KTHREAD", "_KTRAP_FRAME",
-                ], module="nt",
+                cfg,
+                store,
+                [
+                    "_PEB",
+                    "_PEB_LDR_DATA",
+                    "_EWOW64PROCESS",
+                    "_KPCR",
+                    "_KPRCB",
+                    "_KTHREAD",
+                    "_KTRAP_FRAME",
+                ],
+                module="nt",
             )
         with debug_snapshot(cfg):
             cache = WalkCache()
@@ -87,7 +107,10 @@ def _freeze_loader_inventory(
             if target is None:
                 raise StagingError(f"pid {parsed_pid} not found")
             live_modules = list_user_modules(
-                cfg.vm_name, store, target, cache=cache,
+                cfg.vm_name,
+                store,
+                target,
+                cache=cache,
             )
     except StagingError:
         raise
@@ -96,55 +119,57 @@ def _freeze_loader_inventory(
 
     if len(live_modules) > MAX_MANIFEST_MODULES:
         raise StagingError(
-            f"target exposes {len(live_modules)} modules; cap is "
-            f"{MAX_MANIFEST_MODULES}"
+            f"target exposes {len(live_modules)} modules; cap is {MAX_MANIFEST_MODULES}"
         )
 
     total_images = 0
     identities: set[tuple[int, str]] = set()
     for module in live_modules:
         if module.architecture not in {"x86", "x64"}:
-            raise StagingError(
-                f"{module.name}: invalid architecture {module.architecture!r}"
-            )
+            raise StagingError(f"{module.name}: invalid architecture {module.architecture!r}")
         if module.base <= 0 or module.size <= 0:
             raise StagingError(f"{module.name}: invalid base/size")
         if module.size > MAX_MODULE_IMAGE_SIZE:
             raise StagingError(
-                f"{module.name}: image size {module.size} exceeds "
-                f"{MAX_MODULE_IMAGE_SIZE}"
+                f"{module.name}: image size {module.size} exceeds {MAX_MODULE_IMAGE_SIZE}"
             )
         if module.architecture == "x86" and module.base + module.size > (1 << 32):
             raise StagingError(f"{module.name}: x86 image exceeds uint32")
         identity = (module.base, module.architecture)
         if identity in identities:
-            raise StagingError(
-                f"duplicate loader identity 0x{module.base:x}@{module.architecture}"
-            )
+            raise StagingError(f"duplicate loader identity 0x{module.base:x}@{module.architecture}")
         identities.add(identity)
         total_images += module.size
         if total_images > MAX_TOTAL_IMAGE_SIZE:
-            raise StagingError(
-                f"combined mapped image size exceeds {MAX_TOTAL_IMAGE_SIZE}"
-            )
-    return parsed_pid, tuple(FrozenUserModule(
-        name=module.name,
-        full_path=module.full_path,
-        architecture=module.architecture,
-        base=module.base,
-        size=module.size,
-    ) for module in live_modules)
+            raise StagingError(f"combined mapped image size exceeds {MAX_TOTAL_IMAGE_SIZE}")
+    return parsed_pid, tuple(
+        FrozenUserModule(
+            name=module.name,
+            full_path=module.full_path,
+            architecture=module.architecture,
+            base=module.base,
+            size=module.size,
+        )
+        for module in live_modules
+    )
 
 
 def preflight_user_module_staging(
-    cfg: Config, store: SymbolStore, pid: object, *, policy: str = "full",
+    cfg: Config,
+    store: SymbolStore,
+    pid: object,
+    *,
+    policy: str = "full",
 ) -> dict[str, Any]:
     """Return a bounded, mutation-free attach staging plan."""
     if policy not in STAGING_POLICIES:
         raise StagingError(f"staging policy must be one of {', '.join(STAGING_POLICIES)}")
     started = time.monotonic()
     parsed_pid, inventory = _freeze_loader_inventory(
-        cfg, store, pid, ensure_types=False,
+        cfg,
+        store,
+        pid,
+        ensure_types=False,
     )
     total = sum(module.size for module in inventory)
     return {
@@ -171,7 +196,8 @@ def preflight_user_module_staging(
 
 
 def _cached_module(
-    store: SymbolStore, module: FrozenUserModule,
+    store: SymbolStore,
+    module: FrozenUserModule,
 ) -> StagedUserModule:
     """Reuse one self-consistent store artifact without guest I/O or downloads."""
     store_name = store_name_for(module.name, module.architecture)
@@ -191,10 +217,16 @@ def _cached_module(
         pdb_build = None
     build = str(record.get("build") or "") or None
     return StagedUserModule(
-        name=module.name, full_path=module.full_path,
-        architecture=module.architecture, base=module.base, size=module.size,
-        pe_path=str(path), pe_sha256=digest, store_name=store_name,
-        store_build=build, pdb_build=pdb_build,
+        name=module.name,
+        full_path=module.full_path,
+        architecture=module.architecture,
+        base=module.base,
+        size=module.size,
+        pe_path=str(path),
+        pe_sha256=digest,
+        store_name=store_name,
+        store_build=build,
+        pdb_build=pdb_build,
         artifact_source="cached-store",
     )
 
@@ -221,7 +253,10 @@ def prepare_user_module_manifest(
         enrich_symbols = False
     started = time.monotonic()
     parsed_pid, inventory = _freeze_loader_inventory(
-        cfg, store, pid, ensure_types=True,
+        cfg,
+        store,
+        pid,
+        ensure_types=True,
     )
 
     staged: list[StagedUserModule] = []
@@ -245,7 +280,10 @@ def prepare_user_module_manifest(
 
             remaining = MAX_TOTAL_IMAGE_SIZE - total_files
             path = copy_user_module(
-                cfg, ga, module.full_path, module.name,
+                cfg,
+                ga,
+                module.full_path,
+                module.name,
                 architecture=module.architecture,
                 expected_size=module.size,
                 max_file_size=min(MAX_MODULE_FILE_SIZE, remaining),
@@ -261,14 +299,21 @@ def prepare_user_module_manifest(
                 pdb_build = None
 
             store_build = _matching_store_build(
-                store, store_name, digest, module.architecture,
+                store,
+                store_name,
+                digest,
+                module.architecture,
             )
             symbol_error = None
             if store_build is None and enrich_symbols and pdb_build is not None:
                 try:
                     info = load_module(
-                        cfg, store, pe_path=path, module_name=store_name,
-                        base=module.base, wanted_types=(),
+                        cfg,
+                        store,
+                        pe_path=path,
+                        module_name=store_name,
+                        base=module.base,
+                        wanted_types=(),
                     )
                     store_build = info.build
                     symbol_state = "enriched"
@@ -286,32 +331,35 @@ def prepare_user_module_manifest(
                     # the load base used by this daemon.
                     symbol_error = _bounded_error(exc)
 
-            staged.append(StagedUserModule(
-                name=module.name,
-                full_path=module.full_path,
-                architecture=module.architecture,
-                base=module.base,
-                size=module.size,
-                pe_path=str(path),
-                pe_sha256=digest,
-                store_name=store_name,
-                store_build=store_build,
-                pdb_build=pdb_build,
-                symbol_error=symbol_error,
-                artifact_source="guest-copy",
-            ))
+            staged.append(
+                StagedUserModule(
+                    name=module.name,
+                    full_path=module.full_path,
+                    architecture=module.architecture,
+                    base=module.base,
+                    size=module.size,
+                    pe_path=str(path),
+                    pe_sha256=digest,
+                    store_name=store_name,
+                    store_build=store_build,
+                    pdb_build=pdb_build,
+                    symbol_error=symbol_error,
+                    artifact_source="guest-copy",
+                )
+            )
             state = "copied"
         except Exception as exc:
             failure_count += 1
             if len(failures) < MAX_FAILURES:
-                failures.append(
-                    f"{module.name}@{module.architecture}: {_bounded_error(exc)}"
-                )
+                failures.append(f"{module.name}@{module.architecture}: {_bounded_error(exc)}")
         finally:
             item = {
-                "index": index, "total": len(inventory),
-                "name": module.name[:260], "architecture": module.architecture,
-                "state": state, "symbol_state": symbol_state,
+                "index": index,
+                "total": len(inventory),
+                "name": module.name[:260],
+                "architecture": module.architecture,
+                "state": state,
+                "symbol_state": symbol_state,
                 "elapsed_seconds": round(time.monotonic() - module_started, 3),
             }
             if len(progress_records) < MAX_PROGRESS_RECORDS:
@@ -323,9 +371,12 @@ def prepare_user_module_manifest(
                     pass
 
     return UserModuleManifest(
-        pid=parsed_pid, modules=tuple(staged), inventory=inventory,
+        pid=parsed_pid,
+        modules=tuple(staged),
+        inventory=inventory,
         failures=tuple(failures),
-        total_file_bytes=total_files, failure_count=failure_count,
+        total_file_bytes=total_files,
+        failure_count=failure_count,
         staging_policy=policy,
         elapsed_seconds=time.monotonic() - started,
         module_progress=tuple(progress_records),

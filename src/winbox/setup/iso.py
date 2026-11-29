@@ -201,7 +201,7 @@ def download_iso(
                 while True:
                     try:
                         chunk = resp.read(chunk_size)
-                    except (socket.timeout, TimeoutError) as e:
+                    except TimeoutError as e:
                         raise RuntimeError(
                             f"Download stalled (no data for >{READ_TIMEOUT}s). "
                             f"Re-run to resume. {e}"
@@ -217,8 +217,7 @@ def download_iso(
     # Sanity check against the profile's expected minimum ISO size.
     if final_size < profile.iso_min_size:
         raise RuntimeError(
-            f"Downloaded ISO appears truncated ({human_size(final_size)}). "
-            f"Delete {dest} and retry."
+            f"Downloaded ISO appears truncated ({human_size(final_size)}). Delete {dest} and retry."
         )
     console.print(f"[green][+][/] Downloaded: {dest} ({human_size(final_size)})")
     return dest

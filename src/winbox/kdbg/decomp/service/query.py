@@ -5,15 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from winbox.config import Config
+from winbox.kdbg.debugger.client import ClientError, DaemonClient
 from winbox.kdbg.decomp.client import DecompClient, DecompError
 from winbox.kdbg.decomp.identity import IdentityError, parse_live_pe, static_bytes_at_rva
-from winbox.kdbg.debugger.client import ClientError, DaemonClient
-from winbox.kdbg.format import symbolicate_va
-from winbox.kdbg.store import SymbolStore, SymbolStoreError
+from winbox.kdbg.decomp.service.format import _format_result
 from winbox.kdbg.decomp.service.lifecycle import _wrapped_decomp_error
 from winbox.kdbg.decomp.service.resolve import (
-    MAX_LIVE_READ,
     MAX_LINE_BATCH,
+    MAX_LIVE_READ,
     _annotate_flow_symbols,
     _assembly_mode,
     _bounded_int,
@@ -24,7 +23,8 @@ from winbox.kdbg.decomp.service.resolve import (
     _nearest_symbol_hint,
     _resolve_verified_binary,
 )
-from winbox.kdbg.decomp.service.format import _format_result
+from winbox.kdbg.format import symbolicate_va
+from winbox.kdbg.store import SymbolStore, SymbolStoreError
 
 
 def query_decomp(
@@ -105,20 +105,15 @@ def query_decomp(
             snapshot_args.update(module=module, rva=rva)
         elif addr and addr.strip():
             snapshot_args["va"] = addr.strip()
-        snapshot = daemon.call(
-            "decomp_snapshot", **snapshot_args
-        )
+        snapshot = daemon.call("decomp_snapshot", **snapshot_args)
         target = snapshot.get("target") or {}
         runtime_va = int(str(snapshot.get("runtime_va", "0")), 0)
         epoch_session = str(snapshot["session_id"])
         epoch_stop = int(snapshot["stop_id"])
         if cursor_data and (
-            cursor_data["session_id"] != epoch_session
-            or int(cursor_data["stop_id"]) != epoch_stop
+            cursor_data["session_id"] != epoch_session or int(cursor_data["stop_id"]) != epoch_stop
         ):
-            raise DecompError(
-                "continuation no longer matches this debugger stop"
-            )
+            raise DecompError("continuation no longer matches this debugger stop")
         if runtime_va < 0 or runtime_va >= (1 << 64):
             raise ValueError("address outside uint64 range")
     except DecompError:
@@ -137,8 +132,7 @@ def query_decomp(
         raise DecompError(f"could not resolve live module: {exc}") from exc
     if rva < 0 or rva >= module_size:
         raise DecompError(
-            f"resolved RVA 0x{rva:x} lies outside {module.get('name')} "
-            f"(size 0x{module_size:x})"
+            f"resolved RVA 0x{rva:x} lies outside {module.get('name')} (size 0x{module_size:x})"
         )
 
     def live_read(address: int, length: int) -> bytes:
@@ -150,8 +144,11 @@ def query_decomp(
             size = min(MAX_LIVE_READ, length - offset)
             try:
                 reply = daemon.call(
-                    "mem", va=f"0x{address + offset:x}", length=size,
-                    session_id=epoch_session, stop_id=epoch_stop,
+                    "mem",
+                    va=f"0x{address + offset:x}",
+                    length=size,
+                    session_id=epoch_session,
+                    stop_id=epoch_stop,
                 )
                 chunk = bytes.fromhex(str(reply["bytes"]))
             except ClientError as exc:
@@ -171,17 +168,25 @@ def query_decomp(
     try:
         live_identity = parse_live_pe(live_read, module_base)
         binary_path, static_identity, identity_confidence = _resolve_verified_binary(
-            cfg, str(module.get("name", "")), binary, live_identity, module_size,
+            cfg,
+            str(module.get("name", "")),
+            binary,
+            live_identity,
+            module_size,
         )
     except IdentityError as exc:
         raise _wrapped_decomp_error("could not verify live module", exc) from exc
 
     runtime_symbol = symbolicate_va(store, runtime_va)
     symbol_hint = _nearest_symbol_hint(
-        store, str(module.get("name", "")), rva, build=live_identity.pdb_key,
+        store,
+        str(module.get("name", "")),
+        rva,
+        build=live_identity.pdb_key,
     )
 
     from winbox.kdbg.decomp.cache import analysis_readiness
+
     readiness = analysis_readiness(cfg, static_identity.sha256)
     module_name = str(module.get("name") or "")[:260]
     if not readiness["ready"] and not allow_cold:
@@ -189,7 +194,8 @@ def query_decomp(
             "exact Ghidra analysis is cold; refusing to hold the target stopped. "
             "Detach or continue the debugger, run kdbg_decomp_prepare for the "
             "verified module, then retry (or set allow_cold=true explicitly).",
-            code="analysis_required", retryable=True,
+            code="analysis_required",
+            retryable=True,
             details={
                 "module": module_name,
                 "sha256": static_identity.sha256,
@@ -199,6 +205,7 @@ def query_decomp(
         )
 
     from winbox.kdbg.decomp.enrichment import enrichment_path
+
     sidecar = enrichment_path(cfg, static_identity.sha256)
     result = worker.call(
         "decompile",
@@ -218,9 +225,7 @@ def query_decomp(
         line_end=line_range[1] if line_range else None,
         assembly=assembly,
     )
-    _annotate_flow_symbols(
-        result, store, str(module.get("name", "")), module_size
-    )
+    _annotate_flow_symbols(result, store, str(module.get("name", "")), module_size)
 
     if cursor_data:
         if (
@@ -228,26 +233,26 @@ def query_decomp(
             or cursor_data["ghidra_version"] != result.get("ghidra_version")
             or cursor_data["analysis_profile"] != result.get("analysis_profile")
         ):
-            raise DecompError(
-                "continuation no longer matches this debugger stop or analysis"
-            )
+            raise DecompError("continuation no longer matches this debugger stop or analysis")
 
     selection = (result.get("mapping") or {}).get("selection") or {}
     next_cursor = None
     if selection.get("has_more") and selection.get("next_start"):
         function_rva = int(str((result.get("function") or {})["rva"]), 0)
         page_size = max(1, int(selection["end"]) - int(selection["start"]) + 1)
-        next_cursor = _encode_cursor({
-            "module": str(snapshot["module"]["name"]),
-            "function_rva": function_rva,
-            "next_start": int(selection["next_start"]),
-            "page_size": page_size,
-            "session_id": epoch_session,
-            "stop_id": epoch_stop,
-            "binary_sha256": static_identity.sha256,
-            "ghidra_version": result.get("ghidra_version"),
-            "analysis_profile": result.get("analysis_profile"),
-        })
+        next_cursor = _encode_cursor(
+            {
+                "module": str(snapshot["module"]["name"]),
+                "function_rva": function_rva,
+                "next_start": int(selection["next_start"]),
+                "page_size": page_size,
+                "session_id": epoch_session,
+                "stop_id": epoch_stop,
+                "binary_sha256": static_identity.sha256,
+                "ghidra_version": result.get("ghidra_version"),
+                "analysis_profile": result.get("analysis_profile"),
+            }
+        )
 
     warnings: list[str] = []
     direct_calls: dict[str, Any] | None = None
@@ -277,9 +282,7 @@ def query_decomp(
             "full pseudocode was truncated; mapping and selected lines use the complete function"
         )
     if (result.get("mapping") or {}).get("assembly_truncated"):
-        warnings.append(
-            "mapped assembly was truncated at the bounded response limit"
-        )
+        warnings.append("mapped assembly was truncated at the bounded response limit")
     instruction_match = "not_checked"
     current = next(
         (item for item in result.get("instructions", []) if item.get("current")),
@@ -296,12 +299,9 @@ def query_decomp(
             )
             if raw_file and raw_file != static_instruction:
                 warnings.append(
-                    "Ghidra instruction bytes differ from the cached PE; "
-                    "rebuild the analysis cache"
+                    "Ghidra instruction bytes differ from the cached PE; rebuild the analysis cache"
                 )
-            live_instruction = live_read(
-                module_base + instruction_rva, len(static_instruction)
-            )
+            live_instruction = live_read(module_base + instruction_rva, len(static_instruction))
             instruction_match = "match" if live_instruction == static_instruction else "mismatch"
             if instruction_match == "mismatch":
                 warnings.append(
@@ -315,16 +315,15 @@ def query_decomp(
         final_status = daemon.call("status")
     except ClientError as exc:
         raise _wrapped_decomp_error(
-            "could not revalidate debugger stop", exc,
+            "could not revalidate debugger stop",
+            exc,
         ) from exc
     if (
         final_status.get("state") != "halted"
         or final_status.get("session_id") != epoch_session
         or final_status.get("stop_id") != epoch_stop
     ):
-        raise DecompError(
-            "debugger stop changed during decompilation; retry at the new stop"
-        )
+        raise DecompError("debugger stop changed during decompilation; retry at the new stop")
 
     composed = {
         "target": {"pid": target.get("pid"), "name": target.get("name")},
@@ -354,7 +353,8 @@ def query_decomp(
         "warnings": warnings,
     }
     return _format_result(
-        composed, detail,
+        composed,
+        detail,
         instruction_bytes=bool(instruction_bytes),
         runtime_vas=bool(runtime_vas),
     )

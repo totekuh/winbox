@@ -5,13 +5,11 @@ from __future__ import annotations
 import json as _json
 import textwrap
 
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
-
     _format_exec_result,
     _get_state,
-
 )
 from winbox.vm import GuestAgentError, VMState
 
@@ -66,8 +64,10 @@ def vm_down(force: bool = False) -> str:
 
     try:
         from winbox.tunnel import proxy as _tun_proxy
+
         if _tun_proxy.is_running(cfg):
             from winbox.tunnel import api as _tun_api
+
             try:
                 _tok = _tun_api.auth(cfg)
                 for _ag in _tun_api.agents(cfg, _tok):
@@ -100,6 +100,7 @@ def vm_down(force: bool = False) -> str:
         vm.shutdown()
 
     import time as _time
+
     for _ in range(60):
         if vm.state() in (VMState.SHUTOFF, VMState.NOT_FOUND):
             return "VM shut down"
@@ -155,17 +156,19 @@ def vm_status() -> str:
     except Exception:
         pass
 
-    return _json.dumps({
-        "vm_name": cfg.vm_name,
-        "os": cfg.vm_os,
-        "state": state.value,
-        "ip": ip,
-        "agent": agent_ok,
-        "disk_mb": disk_mb,
-        "tools": tools_count,
-        "loot": loot_count,
-        "snapshots": snaps,
-    })
+    return _json.dumps(
+        {
+            "vm_name": cfg.vm_name,
+            "os": cfg.vm_os,
+            "state": state.value,
+            "ip": ip,
+            "agent": agent_ok,
+            "disk_mb": disk_mb,
+            "tools": tools_count,
+            "loot": loot_count,
+            "snapshots": snaps,
+        }
+    )
 
 
 @mcp.tool()

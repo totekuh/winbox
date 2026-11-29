@@ -27,10 +27,17 @@ MAX_HANDLE_ROWS = 1024
 
 
 def ensure_object_layouts(cfg: Config, store: SymbolStore) -> None:
-    ensure_types_loaded(cfg, store, (
-        "_EX_FAST_REF", "_TOKEN", "_SEP_TOKEN_PRIVILEGES", "_HANDLE_TABLE",
-        "_OBJECT_HEADER",
-    ))
+    ensure_types_loaded(
+        cfg,
+        store,
+        (
+            "_EX_FAST_REF",
+            "_TOKEN",
+            "_SEP_TOKEN_PRIVILEGES",
+            "_HANDLE_TABLE",
+            "_OBJECT_HEADER",
+        ),
+    )
 
 
 def _field(store: SymbolStore, type_name: str, name: str, size: int) -> int:
@@ -42,8 +49,12 @@ def _field(store: SymbolStore, type_name: str, name: str, size: int) -> int:
     except (KeyError, TypeError, SymbolStoreError) as exc:
         raise ObjectEvidenceError(f"required exact PDB field missing: {type_name}.{name}") from exc
     if (
-        isinstance(offset, bool) or not isinstance(offset, int) or offset < 0
-        or isinstance(total, bool) or not isinstance(total, int) or total <= 0
+        isinstance(offset, bool)
+        or not isinstance(offset, int)
+        or offset < 0
+        or isinstance(total, bool)
+        or not isinstance(total, int)
+        or total <= 0
         or offset + size > total
     ):
         raise ObjectEvidenceError(f"invalid exact PDB layout: {type_name}.{name}")
@@ -107,7 +118,11 @@ class ObjectHeader:
 
 
 def object_header(
-    vm_name: str, store: SymbolStore, body: int, *, cache: WalkCache | None = None,
+    vm_name: str,
+    store: SymbolStore,
+    body: int,
+    *,
+    cache: WalkCache | None = None,
 ) -> ObjectHeader:
     """Decode an object header only for a caller-proven object body pointer."""
     if isinstance(body, bool) or not isinstance(body, int) or not _canonical_kernel(body):
@@ -128,7 +143,10 @@ def object_header(
     if pointer_count > (1 << 48) or handle_count > pointer_count:
         raise ObjectEvidenceError("implausible object header reference counts")
     return ObjectHeader(
-        body=body, header=header, pointer_count=pointer_count, handle_count=handle_count,
+        body=body,
+        header=header,
+        pointer_count=pointer_count,
+        handle_count=handle_count,
         type_index=_u8(vm_name, cr3, header + type_off, cache),
         info_mask=_u8(vm_name, cr3, header + info_off, cache),
         flags=_u8(vm_name, cr3, header + flags_off, cache),
@@ -136,7 +154,11 @@ def object_header(
 
 
 def token_evidence(
-    vm_name: str, store: SymbolStore, target: ProcessRecord, *, cache: WalkCache | None = None,
+    vm_name: str,
+    store: SymbolStore,
+    target: ProcessRecord,
+    *,
+    cache: WalkCache | None = None,
 ) -> dict[str, Any]:
     """Return primary-token identity and privilege masks from exact PDB fields."""
     if str(store.load("nt").get("architecture") or "") != "x64":
@@ -147,7 +169,9 @@ def token_evidence(
     fast_value = _u64(vm_name, cr3, target.eprocess + eprocess_token, cache)
     body = fast_value & ~0xF
     if not _canonical_kernel(body):
-        raise ObjectEvidenceError("EPROCESS.Token EX_FAST_REF did not contain a canonical object body")
+        raise ObjectEvidenceError(
+            "EPROCESS.Token EX_FAST_REF did not contain a canonical object body"
+        )
     token_id = _field(store, "_TOKEN", "TokenId", 8)
     auth_id = _field(store, "_TOKEN", "AuthenticationId", 8)
     session = _field(store, "_TOKEN", "SessionId", 4)
@@ -161,7 +185,8 @@ def token_evidence(
     header = object_header(vm_name, store, body, cache=cache)
     return {
         "process": {
-            "pid": target.pid, "name": target.name,
+            "pid": target.pid,
+            "name": target.name,
             "eprocess": f"0x{target.eprocess:016x}",
         },
         "token": {
@@ -187,7 +212,11 @@ def token_evidence(
 
 
 def handle_table_status(
-    vm_name: str, store: SymbolStore, target: ProcessRecord, *, cache: WalkCache | None = None,
+    vm_name: str,
+    store: SymbolStore,
+    target: ProcessRecord,
+    *,
+    cache: WalkCache | None = None,
 ) -> dict[str, Any]:
     """Expose a proven table root and fail closed if entry layout is absent.
 
@@ -206,10 +235,16 @@ def handle_table_status(
     level = table_code & 0x3
     root = table_code & ~0xF
     return {
-        "process": {"pid": target.pid, "name": target.name, "eprocess": f"0x{target.eprocess:016x}"},
+        "process": {
+            "pid": target.pid,
+            "name": target.name,
+            "eprocess": f"0x{target.eprocess:016x}",
+        },
         "handle_table": {
-            "address": f"0x{table:016x}", "table_code": f"0x{table_code:016x}",
-            "level": level, "root": f"0x{root:016x}" if root else None,
+            "address": f"0x{table:016x}",
+            "table_code": f"0x{table_code:016x}",
+            "level": level,
+            "root": f"0x{root:016x}" if root else None,
         },
         "enumeration": {
             "available": False,

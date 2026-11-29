@@ -13,8 +13,8 @@ from typing import Any
 
 from winbox.config import Config
 from winbox.kdbg.admission import active_admission
-from winbox.kdbg.errors import bounded_details
 from winbox.kdbg.decomp.locking import exclusive_file_lock
+from winbox.kdbg.errors import bounded_details
 
 
 class DecompError(RuntimeError):
@@ -119,9 +119,7 @@ def discover_pyghidra_python() -> Path:
         candidate = Path(override).expanduser()
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return candidate.absolute()
-        raise DecompError(
-            f"WINBOX_PYGHIDRA_PYTHON is not an executable file: {candidate}"
-        )
+        raise DecompError(f"WINBOX_PYGHIDRA_PYTHON is not an executable file: {candidate}")
 
     launcher = shutil.which("pyghidra")
     if launcher:

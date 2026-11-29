@@ -56,9 +56,7 @@ def _map_source(
         by_line.setdefault(line, set()).add((lo, hi))
 
     exact_lines = sorted(
-        line
-        for line, ranges in by_line.items()
-        if any(lo <= target <= hi for lo, hi in ranges)
+        line for line, ranges in by_line.items() if any(lo <= target <= hi for lo, hi in ranges)
     )
     candidate_lines: list[int]
     direction: str | None
@@ -70,14 +68,13 @@ def _map_source(
         distance = 0
         if len(exact_lines) > 1:
             kind = "ambiguous"
-        elif any(
-            lo == target == hi for lo, hi in by_line.get(selected, set())
-        ):
+        elif any(lo == target == hi for lo, hi in by_line.get(selected, set())):
             kind = "exact"
         else:
             kind = "range"
         confidence = "exact"
     elif addressed:
+
         def gap(item: tuple[int, int, int]) -> int:
             lo, hi, _ = item
             if target < lo:
@@ -95,11 +92,7 @@ def _map_source(
             for lo, hi, _ in nearest
         }
         direction = next(iter(directions)) if len(directions) == 1 else "mixed"
-        kind = (
-            "ambiguous"
-            if len(candidate_lines) > 1
-            else f"nearest-{direction}"
-        )
+        kind = "ambiguous" if len(candidate_lines) > 1 else f"nearest-{direction}"
         confidence = "nearest"
     else:
         selected = 1
@@ -135,19 +128,20 @@ def _map_source(
             "end": end,
             "truncated": False,
         }
-    selection.update({
-        "total_lines": len(lines),
-        "has_more": end < len(lines),
-        "next_start": end + 1 if end < len(lines) else None,
-    })
+    selection.update(
+        {
+            "total_lines": len(lines),
+            "has_more": end < len(lines),
+            "next_start": end + 1 if end < len(lines) else None,
+        }
+    )
     excerpt = []
     for number in range(start, end + 1):
         item = {"line": number, "text": lines[number - 1]}
         ranges = sorted(by_line.get(number, set()))
         if ranges:
             item["address_ranges"] = [
-                {"start": f"0x{lo:x}", "end": f"0x{hi:x}"}
-                for lo, hi in ranges
+                {"start": f"0x{lo:x}", "end": f"0x{hi:x}"} for lo, hi in ranges
             ]
         if kind != "unmapped" and number in candidate_lines:
             item["relation"] = kind
@@ -162,9 +156,7 @@ def _map_source(
         "distance_bytes": distance,
         "direction": direction,
         "selection": selection,
-        "addresses": sorted(
-            {f"0x{x:x}" for lo, hi in selected_ranges for x in (lo, hi)}
-        ),
+        "addresses": sorted({f"0x{x:x}" for lo, hi in selected_ranges for x in (lo, hi)}),
         "excerpt": excerpt,
     }
 
@@ -221,10 +213,12 @@ def _attach_mapped_assembly(program, function, mapping: dict) -> bool:
         ranges = []
         for address_range in source_line.get("address_ranges") or []:
             try:
-                ranges.append((
-                    int(str(address_range["start"]), 0),
-                    int(str(address_range["end"]), 0),
-                ))
+                ranges.append(
+                    (
+                        int(str(address_range["start"]), 0),
+                        int(str(address_range["end"]), 0),
+                    )
+                )
             except (KeyError, TypeError, ValueError):
                 continue
         if not ranges:
@@ -287,12 +281,8 @@ def _nearby_instructions(program, function, address) -> tuple[list[dict], dict]:
         "requested_address": f"0x{target:x}",
         "decoded": current is not None,
         "kind": "instruction" if current is not None else "undecoded-gap",
-        "previous_address": (
-            f"0x{int(before[-1].getAddress().getOffset()):x}" if before else None
-        ),
-        "next_address": (
-            f"0x{int(after[0].getAddress().getOffset()):x}" if after else None
-        ),
+        "previous_address": (f"0x{int(before[-1].getAddress().getOffset()):x}" if before else None),
+        "next_address": (f"0x{int(after[0].getAddress().getOffset()):x}" if after else None),
     }
     return output, location
 

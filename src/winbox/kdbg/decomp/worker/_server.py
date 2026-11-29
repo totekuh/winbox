@@ -16,13 +16,13 @@ import traceback
 from pathlib import Path
 
 from winbox.kdbg.decomp.worker._common import (
+    _PHASE_PROGRESS,
+    _TOTAL_PHASES,
     ANALYSIS_PROFILE,
     HEARTBEAT_INTERVAL,
     MAX_REQUEST,
     WORKER_API,
     WorkerError,
-    _PHASE_PROGRESS,
-    _TOTAL_PHASES,
     _error_info,
     _safe_binary_name,
 )
@@ -53,7 +53,8 @@ def _read_request(conn: socket.socket) -> dict:
         raise WorkerError("request args must be an object")
     request_id = value.get("request_id")
     if (
-        not isinstance(request_id, str) or not 1 <= len(request_id) <= 64
+        not isinstance(request_id, str)
+        or not 1 <= len(request_id) <= 64
         or any(c not in "0123456789abcdef" for c in request_id)
     ):
         raise WorkerError("request_id must be 1-64 lowercase hexadecimal characters")
@@ -61,9 +62,7 @@ def _read_request(conn: socket.socket) -> dict:
 
 
 def _write_session(path: Path, value: dict) -> None:
-    temporary = path.with_name(
-        f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp"
-    )
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     temporary.write_text(json.dumps(value, separators=(",", ":")), encoding="utf-8")
     os.chmod(temporary, 0o600)
     os.replace(temporary, path)
@@ -85,7 +84,9 @@ def _serve(args) -> int:
         return 0
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     worker = Worker(
-        args.cache, args.projects, args.ghidra_install_dir,
+        args.cache,
+        args.projects,
+        args.ghidra_install_dir,
         max_open_programs=args.max_open_programs,
     )
     try:
@@ -124,21 +125,23 @@ def _serve(args) -> int:
                 current = session_state.get("current_operation")
                 if not isinstance(current, dict):
                     return
-                current.update({
-                    "phase": phase,
-                    "phase_started_at": now,
-                    "last_progress_at": now,
-                    "progress": {
-                        "completed": _PHASE_PROGRESS.get(phase, 0),
-                        "total": _TOTAL_PHASES,
-                        "unit": "phases",
-                        "determinate": False,
-                    },
-                })
+                current.update(
+                    {
+                        "phase": phase,
+                        "phase_started_at": now,
+                        "last_progress_at": now,
+                        "progress": {
+                            "completed": _PHASE_PROGRESS.get(phase, 0),
+                            "total": _TOTAL_PHASES,
+                            "unit": "phases",
+                            "determinate": False,
+                        },
+                    }
+                )
                 for key in ("binary_name", "binary_sha256"):
                     value = details.get(key)
                     if isinstance(value, str) and value:
-                        current[key] = value[:260 if key == "binary_name" else 64]
+                        current[key] = value[: 260 if key == "binary_name" else 64]
                 session_state["heartbeat_at"] = now
                 publish_session()
 
@@ -163,12 +166,15 @@ def _serve(args) -> int:
                         publish_session()
 
         heartbeat_thread = threading.Thread(
-            target=heartbeat_loop, name="winbox-decomp-heartbeat", daemon=True,
+            target=heartbeat_loop,
+            name="winbox-decomp-heartbeat",
+            daemon=True,
         )
         heartbeat_thread.start()
 
         def stop(_signum, _frame):
             worker.shutdown = True
+
         signal.signal(signal.SIGTERM, stop)
         signal.signal(signal.SIGINT, stop)
 
@@ -190,19 +196,22 @@ def _serve(args) -> int:
                     now = time.time()
                     with session_lock:
                         session_state["current_operation"] = {
-                            "request_id": request["request_id"], "op": request["op"],
-                            "phase": "accepted", "started_at": now,
-                            "phase_started_at": now, "last_progress_at": now,
+                            "request_id": request["request_id"],
+                            "op": request["op"],
+                            "phase": "accepted",
+                            "started_at": now,
+                            "phase_started_at": now,
+                            "last_progress_at": now,
                             "cancellation_state": "not_requested",
-                            "binary_sha256": str(
-                                request["args"].get("sha256") or ""
-                            )[:64],
+                            "binary_sha256": str(request["args"].get("sha256") or "")[:64],
                             "binary_name": str(
                                 _safe_binary_name(request["args"].get("binary_name"))
                             ),
                             "progress": {
-                                "completed": 0, "total": _TOTAL_PHASES,
-                                "unit": "phases", "determinate": False,
+                                "completed": 0,
+                                "total": _TOTAL_PHASES,
+                                "unit": "phases",
+                                "determinate": False,
                             },
                         }
                         session_state["last_failure"] = None
@@ -210,7 +219,8 @@ def _serve(args) -> int:
                         publish_session()
                     result = worker.handle(request["op"], request["args"])
                     reply = {
-                        "ok": True, "result": result,
+                        "ok": True,
+                        "result": result,
                         "request_id": request["request_id"],
                     }
                 except Exception as exc:
@@ -218,15 +228,14 @@ def _serve(args) -> int:
                     info = _error_info(exc)
                     legacy_error = f"{type(exc).__name__}: {exc}"[:2048]
                     reply = {
-                        "ok": False, "error": legacy_error,
+                        "ok": False,
+                        "error": legacy_error,
                         "error_info": info,
                         "request_id": request.get("request_id") if request else None,
                     }
                     with session_lock:
                         status_info = dict(info)
-                        raw_binary = str(
-                            (request or {}).get("args", {}).get("binary") or ""
-                        )
+                        raw_binary = str((request or {}).get("args", {}).get("binary") or "")
                         if raw_binary:
                             message = str(status_info.get("message") or "")
                             candidates = {raw_binary}

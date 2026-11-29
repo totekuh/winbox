@@ -4,46 +4,75 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp import _common as _mcp_common
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-from winbox.mcp._kdbg_infra import _kdbg_get_store
-
-from winbox.vm import VMState
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
+)
+from winbox.kdbg import (
     WalkCache as _KdbgWalkCache,
+)
+from winbox.kdbg import (
     ensure_types_loaded as _kdbg_ensure_types_loaded,
+)
+from winbox.kdbg.debugger.reader import (
+    debug_snapshot as _kdbg_debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _kdbg_snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError as _KdbgHmpError
 from winbox.kdbg.presentation import (
     filetime_utc as _kdbg_filetime_utc,
+)
+from winbox.kdbg.presentation import (
     thread_presentation_fields as _kdbg_thread_presentation_fields,
 )
 from winbox.kdbg.thread_baseline import (
     ThreadBaselineError as _KdbgThreadBaselineError,
+)
+from winbox.kdbg.thread_baseline import (
     ThreadBaselineStore as _KdbgThreadBaselineStore,
+)
+from winbox.kdbg.thread_baseline import (
     capture_threads as _kdbg_capture_thread_baseline,
 )
 from winbox.kdbg.vad import (
     VadError as _KdbgVadError,
-    ensure_vad_layouts as _kdbg_ensure_vad_layouts,
 )
-from winbox.kdbg.debugger.reader import (
-    debug_snapshot as _kdbg_debug_snapshot,
-    snapshot_metadata as _kdbg_snapshot_metadata,
+from winbox.kdbg.vad import (
+    ensure_vad_layouts as _kdbg_ensure_vad_layouts,
 )
 from winbox.kdbg.walk import (
     ThreadWalkIncomplete as _KdbgThreadWalkIncomplete,
+)
+from winbox.kdbg.walk import (
     find_process as _kdbg_find_process,
+)
+from winbox.kdbg.walk import (
     list_current_vcpu_threads as _kdbg_list_current_vcpu_threads,
+)
+from winbox.kdbg.walk import (
     list_threads as _kdbg_list_threads,
+)
+from winbox.kdbg.walk import (
     resolve_thread_start_addresses as _kdbg_resolve_thread_start_addresses,
+)
+from winbox.kdbg.walk import (
     resolve_thread_wait_objects as _kdbg_resolve_thread_wait_objects,
+)
+from winbox.kdbg.walk import (
     select_threads as _kdbg_select_threads,
+)
+from winbox.kdbg.walk import (
     thread_walk_truncation as _kdbg_thread_walk_truncation,
 )
+from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
+from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.vm import VMState
 
 
 def _kdbg_thread_address(attribution: Any) -> dict[str, Any]:
@@ -52,19 +81,16 @@ def _kdbg_thread_address(attribution: Any) -> dict[str, Any]:
         "mapping": attribution.mapping,
         "module": attribution.module,
         "module_base": (
-            f"0x{attribution.module_base:016x}"
-            if attribution.module_base is not None else None
+            f"0x{attribution.module_base:016x}" if attribution.module_base is not None else None
         ),
         "module_size": (
-            f"0x{attribution.module_size:x}"
-            if attribution.module_size is not None else None
+            f"0x{attribution.module_size:x}" if attribution.module_size is not None else None
         ),
         "rva": f"0x{attribution.rva:x}" if attribution.rva is not None else None,
         "architecture": attribution.architecture,
         "symbol": attribution.symbol,
         "symbol_offset": (
-            f"0x{attribution.symbol_offset:x}"
-            if attribution.symbol_offset is not None else None
+            f"0x{attribution.symbol_offset:x}" if attribution.symbol_offset is not None else None
         ),
     }
     if getattr(attribution, "vad", None) is not None:
@@ -87,7 +113,10 @@ def _kdbg_current_vcpu_record(record: Any) -> dict[str, Any]:
 
 
 def _kdbg_thread_record(
-    thread: Any, *, attribution: Any = None, running_on_vcpus: tuple[int, ...] | list[int] = (),
+    thread: Any,
+    *,
+    attribution: Any = None,
+    running_on_vcpus: tuple[int, ...] | list[int] = (),
     wait_evidence: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Serialize ThreadRecord with both stable raw and best-effort enum names."""
@@ -189,16 +218,24 @@ def kdbg_threads(
             raise _KdbgHmpError("detail must be 'full' or 'summary'")
         if wait_objects and detail != "full":
             raise _KdbgHmpError("wait_objects requires detail='full'")
-        if (not isinstance(wait_object_limit, int) or isinstance(wait_object_limit, bool)
-                or not 1 <= wait_object_limit <= 128):
+        if (
+            not isinstance(wait_object_limit, int)
+            or isinstance(wait_object_limit, bool)
+            or not 1 <= wait_object_limit <= 128
+        ):
             raise _KdbgHmpError("wait_object_limit must be an integer between 1 and 128")
-        if (not isinstance(wait_owner_depth, int) or isinstance(wait_owner_depth, bool)
-                or not 1 <= wait_owner_depth <= 4):
+        if (
+            not isinstance(wait_owner_depth, int)
+            or isinstance(wait_owner_depth, bool)
+            or not 1 <= wait_owner_depth <= 4
+        ):
             raise _KdbgHmpError("wait_owner_depth must be an integer between 1 and 4")
         if wait_objects:
             _kdbg_ensure_types_loaded(
-                cfg, _kdbg_get_store(),
-                ["_KWAIT_BLOCK", "_DISPATCHER_HEADER", "_KMUTANT"], module="nt",
+                cfg,
+                _kdbg_get_store(),
+                ["_KWAIT_BLOCK", "_DISPATCHER_HEADER", "_KMUTANT"],
+                module="nt",
             )
         if resolve:
             try:
@@ -212,27 +249,42 @@ def kdbg_threads(
             if target is None:
                 return _research_error(f"pid {pid} not found", operation="kdbg_threads")
             walked = _kdbg_list_threads(
-                cfg.vm_name, store, target, cache=cache,
+                cfg.vm_name,
+                store,
+                target,
+                cache=cache,
             )
             if require_complete and not walked.complete:
                 raise _KdbgThreadWalkIncomplete(walked)
             selected = _kdbg_select_threads(
-                walked.threads, state=state or None, wait_reason=wait_reason or None,
-                sort=sort, limit=limit,
+                walked.threads,
+                state=state or None,
+                wait_reason=wait_reason or None,
+                sort=sort,
+                limit=limit,
             )
             displayed = selected.threads if detail == "full" else ()
             attributions: dict[int, Any] = {}
             attribution_warnings: tuple[str, ...] = ()
             if resolve:
                 attributions, attribution_warnings = _kdbg_resolve_thread_start_addresses(
-                    cfg.vm_name, store, target, displayed, cache=cache,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    displayed,
+                    cache=cache,
                 )
             wait_view: dict[str, Any] = {"enabled": False}
             wait_records: dict[int, dict[str, Any]] = {}
             if wait_objects:
                 wait_result = _kdbg_resolve_thread_wait_objects(
-                    cfg.vm_name, store, target, displayed, cache=cache,
-                    limit=wait_object_limit, owner_depth=wait_owner_depth,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    displayed,
+                    cache=cache,
+                    limit=wait_object_limit,
+                    owner_depth=wait_owner_depth,
                 )
                 wait_view = {"enabled": True, **wait_result["scope"]}
                 wait_records = wait_result["records"]
@@ -241,7 +293,11 @@ def kdbg_threads(
             if include_current:
                 try:
                     current_vcpus = _kdbg_list_current_vcpu_threads(
-                        cfg.vm_name, store, target, threads=walked.threads, cache=cache,
+                        cfg.vm_name,
+                        store,
+                        target,
+                        threads=walked.threads,
+                        cache=cache,
                     )
                 except (_KdbgStoreError, _KdbgHmpError) as exc:
                     current_vcpus_error = str(exc)
@@ -250,7 +306,11 @@ def kdbg_threads(
         return _research_error(e, operation="kdbg_threads")
     running_by_ethread: dict[int, list[int]] = {}
     for current in current_vcpus:
-        if current.status == "current" and current.in_target_process and current.ethread is not None:
+        if (
+            current.status == "current"
+            and current.in_target_process
+            and current.ethread is not None
+        ):
             running_by_ethread.setdefault(current.ethread, []).append(current.vcpu)
     response = {
         "pid": target.pid,
@@ -313,7 +373,8 @@ def kdbg_thread_baseline(pid: int, name: str = "default") -> dict[str, Any]:
     state = vm.state()
     if state not in (VMState.RUNNING, VMState.PAUSED):
         return _research_error(
-            f"VM is not running (state: {state.value})", operation="kdbg_thread_baseline",
+            f"VM is not running (state: {state.value})",
+            operation="kdbg_thread_baseline",
         )
     baseline = _KdbgThreadBaselineStore(cfg)
     try:
@@ -331,7 +392,9 @@ def kdbg_thread_baseline(pid: int, name: str = "default") -> dict[str, Any]:
 
 @mcp.tool()
 def kdbg_thread_diff(
-    pid: int, name: str = "default", limit: int = 128,
+    pid: int,
+    name: str = "default",
+    limit: int = 128,
 ) -> dict[str, Any]:
     """Compare one explicit current ETHREAD snapshot to a named baseline.
 
@@ -348,13 +411,15 @@ def kdbg_thread_diff(
     """
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1024:
         return _research_error(
-            "limit must be an integer between 1 and 1024", operation="kdbg_thread_diff",
+            "limit must be an integer between 1 and 1024",
+            operation="kdbg_thread_diff",
         )
     cfg, vm, _ = _get_state()
     state = vm.state()
     if state not in (VMState.RUNNING, VMState.PAUSED):
         return _research_error(
-            f"VM is not running (state: {state.value})", operation="kdbg_thread_diff",
+            f"VM is not running (state: {state.value})",
+            operation="kdbg_thread_diff",
         )
     baseline = _KdbgThreadBaselineStore(cfg)
     try:

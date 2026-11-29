@@ -9,6 +9,18 @@ from contextlib import suppress
 from typing import Any
 
 from winbox.kdbg import SymbolStoreError
+from winbox.kdbg.debugger.daemon._helpers import (
+    _hw_bp_failure,
+    _soft_bp_failure,
+)
+from winbox.kdbg.debugger.daemon._types import (
+    _MODULE_OFFSET_TARGET,
+    MAX_BREAKPOINT_ACTIONS,
+    MAX_CAPTURE_BYTES_PER_HIT,
+    MAX_CAPTURE_BYTES_PER_TRACE,
+    Breakpoint,
+    _runtime_dir,
+)
 from winbox.kdbg.debugger.install import (
     InstallError,
     install_user_breakpoint,
@@ -16,6 +28,8 @@ from winbox.kdbg.debugger.install import (
 from winbox.kdbg.debugger.predicate import (
     CaptureRead,
     PredicateSyntaxError,
+)
+from winbox.kdbg.debugger.predicate import (
     parse as parse_predicate,
 )
 from winbox.kdbg.debugger.protocol import WATCHPOINT_SIZES, WATCHPOINT_TYPES
@@ -25,22 +39,9 @@ from winbox.kdbg.debugger.trace import (
     MAX_TRACE_RESULTS,
     query_trace,
 )
-from winbox.kdbg.debugger.daemon._types import (
-    Breakpoint,
-    MAX_BREAKPOINT_ACTIONS,
-    MAX_CAPTURE_BYTES_PER_HIT,
-    MAX_CAPTURE_BYTES_PER_TRACE,
-    _MODULE_OFFSET_TARGET,
-    _runtime_dir,
-)
-from winbox.kdbg.debugger.daemon._helpers import (
-    _hw_bp_failure,
-    _soft_bp_failure,
-)
 
 
 class _BreakpointMixin:
-
     _VALID_WP_TYPES = frozenset(WATCHPOINT_TYPES)
     _VALID_WP_SIZES = frozenset(WATCHPOINT_SIZES)
 
@@ -61,15 +62,10 @@ class _BreakpointMixin:
 
         if wp_type is not None:
             if wp_type not in self._VALID_WP_TYPES:
-                raise ValueError(
-                    f"wp_type must be 'write', 'read', or 'access'; "
-                    f"got {wp_type!r}"
-                )
+                raise ValueError(f"wp_type must be 'write', 'read', or 'access'; got {wp_type!r}")
             wp_size = int(wp_size)
             if wp_size not in self._VALID_WP_SIZES:
-                raise ValueError(
-                    f"wp_size must be 1, 2, 4, or 8; got {wp_size}"
-                )
+                raise ValueError(f"wp_size must be 1, 2, 4, or 8; got {wp_size}")
 
         predicate_ast = None
         if condition is not None:
@@ -82,9 +78,7 @@ class _BreakpointMixin:
         if not isinstance(action_list, list):
             raise RuntimeError("actions must be a list of expression strings")
         if len(action_list) > MAX_BREAKPOINT_ACTIONS:
-            raise RuntimeError(
-                f"actions may contain at most {MAX_BREAKPOINT_ACTIONS} expressions"
-            )
+            raise RuntimeError(f"actions may contain at most {MAX_BREAKPOINT_ACTIONS} expressions")
         action_asts = []
         for i, expr in enumerate(action_list):
             if not isinstance(expr, str):
@@ -94,8 +88,7 @@ class _BreakpointMixin:
             except PredicateSyntaxError as e:
                 raise RuntimeError(f"bad action[{i}]: {e}") from e
         capture_bytes_per_hit = sum(
-            ast.capture_length for ast in action_asts
-            if isinstance(ast, CaptureRead)
+            ast.capture_length for ast in action_asts if isinstance(ast, CaptureRead)
         )
         if capture_bytes_per_hit > MAX_CAPTURE_BYTES_PER_HIT:
             raise RuntimeError(
@@ -108,9 +101,7 @@ class _BreakpointMixin:
 
         _trace = ""
         if action_list:
-            trace_path = _runtime_dir(self.cfg) / (
-                f"bp{self._next_bp_id}.trace.jsonl"
-            )
+            trace_path = _runtime_dir(self.cfg) / (f"bp{self._next_bp_id}.trace.jsonl")
             try:
                 trace_path.write_text("", encoding="utf-8")
             except OSError as e:
@@ -122,7 +113,9 @@ class _BreakpointMixin:
             t0 = time.monotonic()
             try:
                 self.rsp.insert_breakpoint(
-                    va, kind=wp_size, wp_type=wp_type,
+                    va,
+                    kind=wp_size,
+                    wp_type=wp_type,
                 )
             except RspError as e:
                 raise RuntimeError(_hw_bp_failure(e)) from e
@@ -188,7 +181,9 @@ class _BreakpointMixin:
             try:
                 if is_user:
                     report = install_user_breakpoint(
-                        self.rsp, self.cfg.vm_name, self.store,
+                        self.rsp,
+                        self.cfg.vm_name,
+                        self.store,
                         cr3_candidates=self.target.masquerade_candidates,
                         user_va=va,
                     )
@@ -198,9 +193,7 @@ class _BreakpointMixin:
                     self.rsp.insert_breakpoint(va, kind=1)
                     elapsed_ms = (time.monotonic() - t0) * 1000.0
             except (RspError, InstallError) as e:
-                raise RuntimeError(
-                    _soft_bp_failure(e, is_user=is_user)
-                ) from e
+                raise RuntimeError(_soft_bp_failure(e, is_user=is_user)) from e
 
         bp_id = self._next_bp_id
         self._next_bp_id += 1
@@ -240,6 +233,7 @@ class _BreakpointMixin:
 
     def op_bp_list(self) -> dict[str, Any]:
         from winbox.kdbg.demangle import pretty_symbol
+
         entries = []
         for b in self.bps.values():
             entry = {
@@ -327,9 +321,14 @@ class _BreakpointMixin:
 
         if not bp.trace_path:
             return {
-                "id": id, "entries": [], "total": 0, "returned": 0,
-                "truncated": False, "scan_complete": True,
-                "malformed_lines": 0, "result_bytes_truncated": False,
+                "id": id,
+                "entries": [],
+                "total": 0,
+                "returned": 0,
+                "truncated": False,
+                "scan_complete": True,
+                "malformed_lines": 0,
+                "result_bytes_truncated": False,
                 "oversized_entries": 0,
             }
         try:
@@ -347,10 +346,15 @@ class _BreakpointMixin:
             )
         except OSError:
             return {
-                "id": id, "entries": [], "total": bp.trace_count,
-                "returned": 0, "truncated": bp.trace_count > 0,
-                "scan_complete": False, "malformed_lines": 0,
-                "result_bytes_truncated": False, "oversized_entries": 0,
+                "id": id,
+                "entries": [],
+                "total": bp.trace_count,
+                "returned": 0,
+                "truncated": bp.trace_count > 0,
+                "scan_complete": False,
+                "malformed_lines": 0,
+                "result_bytes_truncated": False,
+                "oversized_entries": 0,
                 "read_error": "trace file unavailable",
             }
         return {"id": id, **result}
@@ -359,7 +363,9 @@ class _BreakpointMixin:
         """Send the z-packet that clears ``bp`` from the gdbstub."""
         if bp.wp_type is not None:
             self.rsp.remove_breakpoint(
-                bp.va, kind=bp.wp_size, wp_type=bp.wp_type,
+                bp.va,
+                kind=bp.wp_size,
+                wp_type=bp.wp_type,
             )
         elif bp.user_mode and not bp.hw:
             vcpu = self._pick_vcpu()
@@ -370,7 +376,8 @@ class _BreakpointMixin:
                     self.rsp.remove_breakpoint(bp.va, kind=1, hardware=False)
             else:
                 self._cr3_masqueraded_call(
-                    vcpu, regs,
+                    vcpu,
+                    regs,
                     lambda: self.rsp.remove_breakpoint(bp.va, kind=1, hardware=False),
                 )
         else:
@@ -387,11 +394,10 @@ class _BreakpointMixin:
             print(
                 f"[kdbg-daemon] {packet} remove failed for bp {id} at "
                 f"0x{bp.va:x}: {e}; bp left tracked, retry bp_remove",
-                file=sys.stderr, flush=True,
+                file=sys.stderr,
+                flush=True,
             )
-            raise RuntimeError(
-                f"{packet} failed: {e}; bp still tracked, retry bp_remove"
-            ) from e
+            raise RuntimeError(f"{packet} failed: {e}; bp still tracked, retry bp_remove") from e
         del self.bps[id]
         if self._bp_by_va.get(bp.va) == id:
             del self._bp_by_va[bp.va]
@@ -406,8 +412,7 @@ class _BreakpointMixin:
         if match:
             if self.module_manifest is None:
                 raise RuntimeError(
-                    "module+offset requires an attached session with a staged "
-                    "user-module manifest"
+                    "module+offset requires an attached session with a staged user-module manifest"
                 )
             requested = match.group("module").casefold()
             requested_stem = requested.rsplit(".", 1)[0]
@@ -417,7 +422,8 @@ class _BreakpointMixin:
                 return {folded, folded.rsplit(".", 1)[0]}
 
             matches = [
-                item for item in self.module_manifest.modules
+                item
+                for item in self.module_manifest.modules
                 if requested in forms(item.name) or requested_stem in forms(item.name)
             ]
             if not matches:
@@ -426,9 +432,7 @@ class _BreakpointMixin:
                     "staged module manifest"
                 )
             if len(matches) != 1:
-                choices = ", ".join(
-                    f"{item.name}@{item.architecture}" for item in matches[:8]
-                )
+                choices = ", ".join(f"{item.name}@{item.architecture}" for item in matches[:8])
                 raise RuntimeError(
                     f"module+offset target {target!r} is ambiguous in the staged "
                     f"module manifest: {choices}"

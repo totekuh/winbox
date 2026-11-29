@@ -204,8 +204,7 @@ def build_unattend_image(cfg: Config, *, desktop: bool = False) -> None:
     mkisofs = _find_mkisofs()
     if mkisofs is None:
         raise RuntimeError(
-            "Neither mkisofs nor genisoimage found. "
-            "Install with: apt install genisoimage"
+            "Neither mkisofs nor genisoimage found. Install with: apt install genisoimage"
         )
 
     profile = cfg.profile
@@ -306,30 +305,46 @@ def run_virt_install(cfg: Config, windows_iso: str) -> None:
 
     cmd = [
         "virt-install",
-        "--connect", "qemu:///system",
-        "--name", cfg.vm_name,
-        "--ram", str(cfg.vm_ram),
-        "--vcpus", str(cfg.vm_cpus),
-        "--memorybacking", "source.type=memfd,access.mode=shared",
-        "--disk", f"path={cfg.disk_path},bus=sata",
-        "--cdrom", windows_iso,
-        "--disk", f"{cfg.unattend_img},device=cdrom",
-        "--disk", f"{cfg.virtio_iso},device=cdrom",
-        "--network", "network=default,model=e1000",
-        "--channel", "unix,target.type=virtio,target.name=org.qemu.guest_agent.0",
-        "--filesystem", (
+        "--connect",
+        "qemu:///system",
+        "--name",
+        cfg.vm_name,
+        "--ram",
+        str(cfg.vm_ram),
+        "--vcpus",
+        str(cfg.vm_cpus),
+        "--memorybacking",
+        "source.type=memfd,access.mode=shared",
+        "--disk",
+        f"path={cfg.disk_path},bus=sata",
+        "--cdrom",
+        windows_iso,
+        "--disk",
+        f"{cfg.unattend_img},device=cdrom",
+        "--disk",
+        f"{cfg.virtio_iso},device=cdrom",
+        "--network",
+        "network=default,model=e1000",
+        "--channel",
+        "unix,target.type=virtio,target.name=org.qemu.guest_agent.0",
+        "--filesystem",
+        (
             f"type=mount,accessmode=passthrough,driver.type=virtiofs,"
             f"driver.queue=1024,source.dir={cfg.shared_dir},"
             f"target.dir=winbox_share"
         ),
-        "--os-variant", cfg.profile.os_variant,
+        "--os-variant",
+        cfg.profile.os_variant,
         "--noautoconsole",
-        "--boot", "uefi",
+        "--boot",
+        "uefi",
     ]
     if cfg.display == "spice":
         cmd += [
-            "--graphics", "spice,listen=127.0.0.1",
-            "--video", "qxl",
+            "--graphics",
+            "spice,listen=127.0.0.1",
+            "--video",
+            "qxl",
             "--channel",
             "spicevmc,target.type=virtio,target.name=com.redhat.spice.0",
         ]

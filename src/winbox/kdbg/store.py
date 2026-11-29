@@ -28,8 +28,8 @@ an LLM context would be ruinous.
 
 from __future__ import annotations
 
-import json
 import fcntl
+import json
 import os
 import tempfile
 from dataclasses import dataclass
@@ -53,7 +53,9 @@ def _atomic_write_text(path: Path, content: str, *, encoding: str = "utf-8") -> 
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
-        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent),
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        dir=str(path.parent),
     )
     tmp = Path(tmp_name)
     try:
@@ -200,14 +202,11 @@ class SymbolStore:
         fname = index.get(module)
         if not fname:
             raise SymbolStoreError(
-                f"module {module!r} not loaded — "
-                f"run `winbox kdbg symbols {module}` first"
+                f"module {module!r} not loaded — run `winbox kdbg symbols {module}` first"
             )
         path = self.root / fname
         if not path.exists():
-            raise SymbolStoreError(
-                f"index points at {fname} but file is missing"
-            )
+            raise SymbolStoreError(f"index points at {fname} but file is missing")
         return path
 
     def load(self, module: str) -> dict[str, Any]:
@@ -253,9 +252,7 @@ class SymbolStore:
             raise SymbolStoreError(f"symbol not found: {module}!{sym}")
         base = data.get("base")
         if base is None:
-            raise SymbolStoreError(
-                f"{module} has no base — load with a running VM first"
-            )
+            raise SymbolStoreError(f"{module} has no base — load with a running VM first")
         return base + rva
 
     def rva(self, name: str, *, default_module: str = "nt") -> int:
@@ -306,7 +303,5 @@ class SymbolStore:
             return layout
         entry = layout.get("fields", {}).get(field)
         if entry is None:
-            raise SymbolStoreError(
-                f"field not found: {module}!{type_name}.{field}"
-            )
+            raise SymbolStoreError(f"field not found: {module}!{type_name}.{field}")
         return entry

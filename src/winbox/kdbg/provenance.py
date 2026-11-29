@@ -52,11 +52,17 @@ def _git_identity(root: Path | None) -> dict[str, Any]:
     try:
         revision = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "--short=12", "HEAD"],
-            text=True, capture_output=True, timeout=1.0, check=False,
+            text=True,
+            capture_output=True,
+            timeout=1.0,
+            check=False,
         )
         dirty = subprocess.run(
             ["git", "-C", str(root), "status", "--porcelain"],
-            text=True, capture_output=True, timeout=1.0, check=False,
+            text=True,
+            capture_output=True,
+            timeout=1.0,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return {"available": False, "revision": None, "dirty": None}

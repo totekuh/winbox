@@ -26,7 +26,6 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-
 _log = logging.getLogger(__name__)
 
 
@@ -39,12 +38,12 @@ def _run_dump(pdb_path: Path, *args: str, timeout: int = 300) -> str:
     try:
         result = subprocess.run(
             ["llvm-pdbutil", "dump", *args, str(pdb_path)],
-            capture_output=True, check=False, timeout=timeout,
+            capture_output=True,
+            check=False,
+            timeout=timeout,
         )
     except FileNotFoundError as e:
-        raise PdbError(
-            "llvm-pdbutil not found — install the llvm package"
-        ) from e
+        raise PdbError("llvm-pdbutil not found — install the llvm package") from e
     except subprocess.TimeoutExpired as e:
         raise PdbError(f"llvm-pdbutil timed out after {timeout}s") from e
     if result.returncode != 0:
@@ -131,7 +130,8 @@ def parse_publics_metadata(text: str, sections: dict[int, int]) -> PublicSymbols
             "parse_publics dropped %d/%d symbol(s) with unknown section "
             "index — llvm-pdbutil output may be truncated; symbol table "
             "is incomplete",
-            dropped, dropped + len(out),
+            dropped,
+            dropped + len(out),
         )
     return PublicSymbols(out, functions)
 
@@ -159,10 +159,16 @@ def build_symbol_map(pdb_path: Path) -> dict[str, int]:
 
 # ── Re-exports from extracted modules ──────────────────────────────────
 
-from winbox.kdbg.pdb_types import (  # noqa: E402, F401
-    NT_DEFAULT_TYPES, StructField, StructLayout,
-    build_type_map, load_types, parse_types,
-)
 from winbox.kdbg.pdb_fpo import (  # noqa: E402, F401
-    FpoRecord, load_fpo, parse_fpo,
+    FpoRecord,
+    load_fpo,
+    parse_fpo,
+)
+from winbox.kdbg.pdb_types import (  # noqa: E402, F401
+    NT_DEFAULT_TYPES,
+    StructField,
+    StructLayout,
+    build_type_map,
+    load_types,
+    parse_types,
 )

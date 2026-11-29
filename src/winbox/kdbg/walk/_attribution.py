@@ -9,7 +9,8 @@ from winbox.kdbg.debugger.reader import current_snapshot, snapshot_operation
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.memory import PageWalkError, WalkCache, read_virt_cr3
 from winbox.kdbg.store import SymbolStoreError
-
+from winbox.kdbg.walk import _layout, _processes
+from winbox.kdbg.walk import _modules as _walk_modules_mod
 from winbox.kdbg.walk._records import (
     CurrentVcpuRecord,
     ModuleRecord,
@@ -20,9 +21,6 @@ from winbox.kdbg.walk._records import (
     UserModuleRecord,
     _ThreadField,
 )
-from winbox.kdbg.walk import _layout
-from winbox.kdbg.walk import _processes
-from winbox.kdbg.walk import _modules as _walk_modules_mod
 
 if TYPE_CHECKING:
     from winbox.kdbg.store import SymbolStore
@@ -35,7 +33,9 @@ def _module_containing(address: int, modules: list[ModuleRecord | UserModuleReco
     return None
 
 
-def _symbol_store_names(module: ModuleRecord | UserModuleRecord, *, kernel: bool) -> tuple[str, ...]:
+def _symbol_store_names(
+    module: ModuleRecord | UserModuleRecord, *, kernel: bool
+) -> tuple[str, ...]:
     stem = module.name.rsplit(".", 1)[0].casefold()
     if kernel and module.name.casefold() in {"ntoskrnl.exe", "ntkrnlmp.exe"}:
         return ("nt", stem)
@@ -44,7 +44,9 @@ def _symbol_store_names(module: ModuleRecord | UserModuleRecord, *, kernel: bool
     return (stem,)
 
 
-def _nearest_symbol(store: SymbolStore, module: ModuleRecord | UserModuleRecord, rva: int, *, kernel: bool) -> tuple[str, int] | None:
+def _nearest_symbol(
+    store: SymbolStore, module: ModuleRecord | UserModuleRecord, rva: int, *, kernel: bool
+) -> tuple[str, int] | None:
     list_known = getattr(store, "list_modules", None)
     load = getattr(store, "load", None)
     if not callable(list_known) or not callable(load):
@@ -66,9 +68,7 @@ def _nearest_symbol(store: SymbolStore, module: ModuleRecord | UserModuleRecord,
                 symbol_rva = int(raw_rva)
             except (TypeError, ValueError):
                 continue
-            if 0 <= symbol_rva <= rva and (
-                nearest is None or symbol_rva > nearest[0]
-            ):
+            if 0 <= symbol_rva <= rva and (nearest is None or symbol_rva > nearest[0]):
                 nearest = (symbol_rva, str(symbol))
         if nearest is not None:
             return nearest[1], rva - nearest[0]
@@ -135,16 +135,23 @@ def resolve_thread_start_addresses(
     unmatched_user_addresses: list[int] = []
     for thread in threads:
         start = _attribute_thread_address(
-            thread.start_address, kernel_modules=kernel_modules,
-            user_modules=user_modules, store=store,
+            thread.start_address,
+            kernel_modules=kernel_modules,
+            user_modules=user_modules,
+            store=store,
         )
         win32_start = _attribute_thread_address(
-            thread.win32_start_address, kernel_modules=kernel_modules,
-            user_modules=user_modules, store=store,
+            thread.win32_start_address,
+            kernel_modules=kernel_modules,
+            user_modules=user_modules,
+            store=store,
         )
         resolved[thread.ethread] = ThreadStartAttribution(start, win32_start)
         for value in (start, win32_start):
-            if value.mapping == "user_not_in_loader_module" and value.address not in unmatched_user_addresses:
+            if (
+                value.mapping == "user_not_in_loader_module"
+                and value.address not in unmatched_user_addresses
+            ):
                 unmatched_user_addresses.append(value.address)
 
     vad_by_address: dict[int, Any] = {}
@@ -157,11 +164,21 @@ def resolve_thread_start_addresses(
             from winbox.kdbg.vad import VadError, lookup_addresses
 
             vad_by_address = lookup_addresses(
-                vm_name, store, target, unmatched_user_addresses[:128], cache=cache,
+                vm_name,
+                store,
+                target,
+                unmatched_user_addresses[:128],
+                cache=cache,
             )
         except (
-            VadError, HmpError, PageWalkError, SymbolStoreError,
-            AttributeError, KeyError, TypeError, ValueError,
+            VadError,
+            HmpError,
+            PageWalkError,
+            SymbolStoreError,
+            AttributeError,
+            KeyError,
+            TypeError,
+            ValueError,
         ) as exc:
             warnings.append(f"VAD enrichment unavailable: {exc}")
 
@@ -171,14 +188,18 @@ def resolve_thread_start_addresses(
         if value.address not in vad_by_address:
             return replace(value, vad={"status": "not_checked"})
         record = vad_by_address[value.address]
-        return replace(value, vad={
-            "status": "not_found" if record is None else "mapped",
-            "record": None if record is None else record.public(),
-        })
+        return replace(
+            value,
+            vad={
+                "status": "not_found" if record is None else "mapped",
+                "record": None if record is None else record.public(),
+            },
+        )
 
     return {
         ethread: ThreadStartAttribution(
-            add_vad(value.start_address), add_vad(value.win32_start_address),
+            add_vad(value.start_address),
+            add_vad(value.win32_start_address),
         )
         for ethread, value in resolved.items()
     }, tuple(warnings)
@@ -198,7 +219,10 @@ def _current_vcpu_layout(store: SymbolStore) -> _CurrentVcpuLayout:
         kpcr_self=_layout._thread_field(kpcr, "_KPCR", "Self", 8),
         kpcr_current_prcb=_layout._thread_field(kpcr, "_KPCR", "CurrentPrcb", 8),
         kprcb_current_thread=_layout._thread_field(
-            kprcb, "_KPRCB", "CurrentThread", 8,
+            kprcb,
+            "_KPRCB",
+            "CurrentThread",
+            8,
         ),
     )
 
@@ -239,31 +263,50 @@ def list_current_vcpu_threads(
             try:
                 if not _layout._is_kernel_pointer(kpcr):
                     raise HmpError(f"invalid KPCR candidate 0x{kpcr:x}")
-                if _layout._read_u64(vm_name, kernel_cr3, kpcr + layout.kpcr_self.offset, cache) != kpcr:
+                if (
+                    _layout._read_u64(vm_name, kernel_cr3, kpcr + layout.kpcr_self.offset, cache)
+                    != kpcr
+                ):
                     raise HmpError("KPCR self pointer mismatch")
                 prcb = _layout._read_u64(
-                    vm_name, kernel_cr3, kpcr + layout.kpcr_current_prcb.offset, cache,
+                    vm_name,
+                    kernel_cr3,
+                    kpcr + layout.kpcr_current_prcb.offset,
+                    cache,
                 )
                 if not _layout._is_kernel_pointer(prcb):
                     raise HmpError(f"invalid KPRCB pointer 0x{prcb:x}")
                 ethread = _layout._read_u64(
-                    vm_name, kernel_cr3, prcb + layout.kprcb_current_thread.offset, cache,
+                    vm_name,
+                    kernel_cr3,
+                    prcb + layout.kprcb_current_thread.offset,
+                    cache,
                 )
                 if not _layout._is_kernel_pointer(ethread):
                     raise HmpError(f"invalid current ETHREAD pointer 0x{ethread:x}")
                 owner = _layout._read_u64(
-                    vm_name, kernel_cr3, ethread + thread_layout.fields["process"].offset, cache,
+                    vm_name,
+                    kernel_cr3,
+                    ethread + thread_layout.fields["process"].offset,
+                    cache,
                 )
                 if not _layout._is_kernel_pointer(owner):
                     raise HmpError(f"invalid KTHREAD.Process pointer 0x{owner:x}")
                 process, _ = _processes._read_process_entry(
-                    vm_name, kernel_cr3, owner, process_layout, cache,
+                    vm_name,
+                    kernel_cr3,
+                    owner,
+                    process_layout,
+                    cache,
                 )
                 if process.eprocess != owner or process.pid < 0:
                     raise HmpError("current KTHREAD owner identity is invalid")
                 cid = read_virt_cr3(
-                    vm_name, kernel_cr3, ethread + thread_layout.fields["cid"].offset,
-                    16, cache=cache,
+                    vm_name,
+                    kernel_cr3,
+                    ethread + thread_layout.fields["cid"].offset,
+                    16,
+                    cache=cache,
                 )
                 if len(cid) != 16:
                     raise HmpError("short current ETHREAD CLIENT_ID read")
@@ -302,11 +345,13 @@ def list_current_vcpu_threads(
             except (HmpError, PageWalkError, SymbolStoreError) as exc:
                 errors.append(f"0x{kpcr:x}: {exc}")
         if resolved is None:
-            results.append(CurrentVcpuRecord(
-                vcpu=vcpu,
-                status="unavailable",
-                reason="; ".join(errors[:2])[:512] or "no KPCR candidate",
-            ))
+            results.append(
+                CurrentVcpuRecord(
+                    vcpu=vcpu,
+                    status="unavailable",
+                    reason="; ".join(errors[:2])[:512] or "no KPCR candidate",
+                )
+            )
         else:
             results.append(resolved)
     return results

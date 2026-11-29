@@ -19,8 +19,7 @@ from winbox.eventlogs import (
     parse_events,
     parse_since,
 )
-from winbox.vm import GuestAgent, VM
-
+from winbox.vm import VM, GuestAgent
 
 _stderr = Console(stderr=True, highlight=False)
 
@@ -32,36 +31,54 @@ def _err(msg: str) -> None:
 def _query_options(fn):
     """Shared options between the eventlogs group default and the explicit query subcommand."""
     fn = click.option(
-        "--timeout", default=60, show_default=True,
+        "--timeout",
+        default=60,
+        show_default=True,
         help="Get-WinEvent timeout in seconds.",
     )(fn)
     fn = click.option(
-        "--json", "as_json", is_flag=True,
+        "--json",
+        "as_json",
+        is_flag=True,
         help="Emit raw event JSON array (default is CSV).",
     )(fn)
     fn = click.option(
-        "--max", "max_events", default=100, show_default=True,
+        "--max",
+        "max_events",
+        default=100,
+        show_default=True,
         help="Cap on returned events. Big channels can return MB; keep reasonable.",
     )(fn)
     fn = click.option(
         "--level",
         type=click.Choice(LEVEL_CHOICES, case_sensitive=False),
-        default=None, help="Severity level filter.",
+        default=None,
+        help="Severity level filter.",
     )(fn)
     fn = click.option(
-        "--provider", default=None,
+        "--provider",
+        default=None,
         help="Provider name filter (e.g. Microsoft-Windows-Windows Defender).",
     )(fn)
     fn = click.option(
-        "--id", "ids", multiple=True, type=int,
+        "--id",
+        "ids",
+        multiple=True,
+        type=int,
         help="Event ID (repeatable, OR'd).",
     )(fn)
     fn = click.option(
-        "--since", default="1h", show_default=True,
+        "--since",
+        default="1h",
+        show_default=True,
         help="Time range: Nh/Nm/Nd/Nw or ISO 8601 timestamp.",
     )(fn)
     fn = click.option(
-        "--log", "logs", multiple=True, default=("Security",), show_default=True,
+        "--log",
+        "logs",
+        multiple=True,
+        default=("Security",),
+        show_default=True,
         help="Event log channel (repeatable). E.g. Security, System, "
         "'Microsoft-Windows-Sysmon/Operational'.",
     )(fn)
@@ -170,19 +187,27 @@ def eventlogs(
 
 @eventlogs.command("clear")
 @click.option(
-    "--log", "logs", multiple=True,
+    "--log",
+    "logs",
+    multiple=True,
     help="Channel name to clear (repeatable).",
 )
 @click.option(
-    "--all", "all_logs", is_flag=True,
+    "--all",
+    "all_logs",
+    is_flag=True,
     help="Clear ALL channels (skips read-only / system-protected with no error).",
 )
 @click.option(
-    "-y", "--yes", is_flag=True,
+    "-y",
+    "--yes",
+    is_flag=True,
     help="Skip confirmation prompt.",
 )
 @click.option(
-    "--timeout", default=180, show_default=True,
+    "--timeout",
+    default=180,
+    show_default=True,
     help="Clear timeout in seconds (raise for --all on busy systems).",
 )
 @needs_vm()

@@ -15,21 +15,27 @@ from winbox.kdbg.debugger.trace import MAX_SUMMARY_TOP, MAX_TRACE_RESULTS
 @kdbg.command("bp-trace")
 @click.argument("bp_id", type=int)
 @click.option(
-    "--tail", type=click.IntRange(1, MAX_TRACE_RESULTS),
-    default=20, show_default=True,
+    "--tail",
+    type=click.IntRange(1, MAX_TRACE_RESULTS),
+    default=20,
+    show_default=True,
 )
 @click.option("--from-hit", type=click.IntRange(min=0), default=None)
 @click.option(
-    "--limit", type=click.IntRange(1, MAX_TRACE_RESULTS),
-    default=20, show_default=True,
+    "--limit",
+    type=click.IntRange(1, MAX_TRACE_RESULTS),
+    default=20,
+    show_default=True,
 )
 @click.option("--expression", default=None, help="Filter/project one exact action.")
 @click.option("--value", default=None, help="Filter an exact numeric or string value.")
 @click.option("--errors-only", is_flag=True, help="Return only action errors.")
 @click.option("--summary", is_flag=True, help="Include bounded value distributions.")
 @click.option(
-    "--top", type=click.IntRange(1, MAX_SUMMARY_TOP),
-    default=10, show_default=True,
+    "--top",
+    type=click.IntRange(1, MAX_SUMMARY_TOP),
+    default=10,
+    show_default=True,
 )
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.pass_context
@@ -70,6 +76,7 @@ def kdbg_bp_trace(
 
     if as_json:
         import json as _json
+
         click.echo(_json.dumps(result, indent=2))
         return
 
@@ -79,26 +86,28 @@ def kdbg_bp_trace(
     for entry in entries:
         values = entry.get("values") or {}
         rendered = "  ".join(f"{key}={val}" for key, val in values.items())
-        console.print(
-            f"  #{entry.get('hit', '?'):<6} {entry.get('rip', '?'):18s} {rendered}"
-        )
+        console.print(f"  #{entry.get('hit', '?'):<6} {entry.get('rip', '?'):18s} {rendered}")
     suffix = " truncated" if result.get("truncated") else ""
-    cursor = (
-        f" next_hit={result['next_hit']}" if result.get("next_hit") is not None else ""
-    )
+    cursor = f" next_hit={result['next_hit']}" if result.get("next_hit") is not None else ""
     console.print(
         f"[dim]returned={result.get('returned', len(entries))} "
         f"total={result.get('total', '?')}{cursor}{suffix}[/]"
     )
     if result.get("summary") is not None:
         import json as _json
+
         console.print("[dim]summary[/]")
         click.echo(_json.dumps(result["summary"], indent=2))
 
 
 @kdbg.command("cont")
-@click.option("--timeout", default=30.0, show_default=True, type=float,
-              help="Wall-clock cap before returning 'timeout'.")
+@click.option(
+    "--timeout",
+    default=30.0,
+    show_default=True,
+    type=float,
+    help="Wall-clock cap before returning 'timeout'.",
+)
 @click.pass_context
 def kdbg_cont(ctx: click.Context, timeout: float) -> None:
     """Resume the VM. Blocks until next bp hit in target's CR3."""
@@ -117,13 +126,17 @@ def kdbg_cont(ctx: click.Context, timeout: float) -> None:
 
 @kdbg.command("cont-start")
 @click.option(
-    "--timeout", default=300.0, show_default=True, type=float,
+    "--timeout",
+    default=300.0,
+    show_default=True,
+    type=float,
     help="Wall-clock budget for the detached continue operation.",
 )
 @click.pass_context
 def kdbg_cont_start(ctx: click.Context, timeout: float) -> None:
     """Start a durable continue operation and return immediately as JSON."""
     import json as _json
+
     from winbox.kdbg.debugger.continue_job import ContinueJobError, start_continue
 
     try:
@@ -139,6 +152,7 @@ def kdbg_cont_start(ctx: click.Context, timeout: float) -> None:
 def kdbg_cont_poll(ctx: click.Context, token: str) -> None:
     """Poll the current durable continue operation as JSON."""
     import json as _json
+
     from winbox.kdbg.debugger.continue_job import ContinueJobError, poll_continue
 
     try:
@@ -154,6 +168,7 @@ def kdbg_cont_poll(ctx: click.Context, token: str) -> None:
 def kdbg_cont_cancel(ctx: click.Context, token: str) -> None:
     """Interrupt and cancel the current durable continue operation."""
     import json as _json
+
     from winbox.kdbg.debugger.continue_job import ContinueJobError, cancel_continue
 
     try:
@@ -164,10 +179,18 @@ def kdbg_cont_cancel(ctx: click.Context, token: str) -> None:
 
 
 @kdbg.command("step")
-@click.option("--over", is_flag=True, default=False,
-              help="Step OVER call/syscall — temp hw bp at next instruction.")
-@click.option("--out", is_flag=True, default=False,
-              help="Step OUT of current function — temp hw bp at [rsp] return address.")
+@click.option(
+    "--over",
+    is_flag=True,
+    default=False,
+    help="Step OVER call/syscall — temp hw bp at next instruction.",
+)
+@click.option(
+    "--out",
+    is_flag=True,
+    default=False,
+    help="Step OUT of current function — temp hw bp at [rsp] return address.",
+)
 @click.pass_context
 def kdbg_step(ctx: click.Context, over: bool, out: bool) -> None:
     """Single-step the firing vCPU."""
@@ -207,9 +230,31 @@ def kdbg_regs(ctx: click.Context) -> None:
     except ClientError as e:
         console.print(f"[red][-][/] {e}")
         raise SystemExit(1)
-    order = ["rip", "rsp", "rbp", "rax", "rbx", "rcx", "rdx",
-             "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15",
-             "eflags", "cs", "cr0", "cr2", "cr3", "cr4"]
+    order = [
+        "rip",
+        "rsp",
+        "rbp",
+        "rax",
+        "rbx",
+        "rcx",
+        "rdx",
+        "rsi",
+        "rdi",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15",
+        "eflags",
+        "cs",
+        "cr0",
+        "cr2",
+        "cr3",
+        "cr4",
+    ]
     for k in order:
         if k in result:
             console.print(f"  {k.upper():6s}= {result[k]}")
@@ -220,12 +265,19 @@ def kdbg_regs(ctx: click.Context) -> None:
 @click.argument("query")
 @click.option("--limit", type=click.IntRange(1, 64), default=32, show_default=True)
 @click.option(
-    "--sha256", "sha256", default="", metavar="DIGEST",
+    "--sha256",
+    "sha256",
+    default="",
+    metavar="DIGEST",
     help="Exact decomp-cache SHA-256 selector; disambiguates same-named cached binaries.",
 )
 @click.pass_context
 def kdbg_search(
-    ctx: click.Context, module: str, query: str, limit: int, sha256: str,
+    ctx: click.Context,
+    module: str,
+    query: str,
+    limit: int,
+    sha256: str,
 ) -> None:
     """Find static string, export, and RTTI leads in one exact cached PE.
 
@@ -235,11 +287,16 @@ def kdbg_search(
     ``--sha256`` to select one exact cached build after an ambiguity error.
     """
     import json as _json
+
     from winbox.kdbg.static_search import StaticSearchError, search_cached_module
 
     try:
         result = search_cached_module(
-            ctx.obj["cfg"], module=module, query=query, limit=limit, sha256=sha256,
+            ctx.obj["cfg"],
+            module=module,
+            query=query,
+            limit=limit,
+            sha256=sha256,
         )
     except StaticSearchError as exc:
         console.print(f"[red][-][/] {exc}")

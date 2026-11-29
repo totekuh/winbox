@@ -11,7 +11,7 @@ from winbox import data as _data
 from winbox.cli import console, ensure_running, needs_vm
 from winbox.config import Config
 from winbox.ps import render_ps
-from winbox.vm import GuestAgent, VM
+from winbox.vm import VM, GuestAgent
 
 ODT_URL = "https://officecdn.microsoft.com/pr/wsus/setup.exe"
 

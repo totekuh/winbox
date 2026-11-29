@@ -105,17 +105,13 @@ def format_struct(
     """
     info = store.struct(type_name, field=field, module=module)
     if field is not None:
-        return [
-            f"{module}!{type_name}.{field} off=0x{info['off']:x} "
-            f"type={info.get('type', '')}"
-        ]
+        return [f"{module}!{type_name}.{field} off=0x{info['off']:x} type={info.get('type', '')}"]
 
     size = info.get("size", 0)
     lines = [f"{module}!{type_name} size=0x{size:x} ({size})"]
     for fname, fdata in sorted(
-        info.get("fields", {}).items(), key=lambda kv: kv[1]["off"],
+        info.get("fields", {}).items(),
+        key=lambda kv: kv[1]["off"],
     ):
-        lines.append(
-            f"  +0x{fdata['off']:04x}  {fname}  {fdata.get('type', '')}"
-        )
+        lines.append(f"  +0x{fdata['off']:04x}  {fname}  {fdata.get('type', '')}")
     return lines

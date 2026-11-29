@@ -12,13 +12,12 @@ import struct
 import sys
 import termios
 import tty
-from winbox import data as _data
 from typing import TYPE_CHECKING
 
+import click
 from rich.console import Console
 
-import click
-
+from winbox import data as _data
 from winbox.exec.shell_editor import LineEditor, _relay_pipe  # noqa: F401
 from winbox.vm.guest import GuestAgent
 from winbox.vm.lifecycle import VM
@@ -115,7 +114,7 @@ def open_shell(
     server.settimeout(30)
     try:
         client, addr = server.accept()
-    except socket.timeout:
+    except TimeoutError:
         # Probe the launched PowerShell to surface its stderr/exitcode
         # instead of the opaque "timed out" the user used to see. If the
         # in-guest script crashed (Z: not mounted, ConPTY module missing,
@@ -125,10 +124,7 @@ def open_shell(
             try:
                 status = ga.exec_status(shell_pid)
                 if status.get("exited"):
-                    diag = (
-                        f"shell process (PID {shell_pid}) exited "
-                        f"rc={status.get('exitcode')!r}"
-                    )
+                    diag = f"shell process (PID {shell_pid}) exited rc={status.get('exitcode')!r}"
                     stderr = (status.get("stderr") or "").strip()
                     if stderr:
                         diag += f"; stderr: {stderr.splitlines()[-1][:200]}"
@@ -178,9 +174,7 @@ def open_shell(
             except Exception:
                 pass
         if not expected_ip:
-            raise click.ClickException(
-                f"Cannot verify connecting IP {addr[0]} — VM IP unknown"
-            )
+            raise click.ClickException(f"Cannot verify connecting IP {addr[0]} — VM IP unknown")
         raise click.ClickException(
             f"Rejected connection from {addr[0]} (expected VM at {expected_ip})"
         )

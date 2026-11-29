@@ -10,7 +10,7 @@ from rich.table import Table
 from winbox.cli import console, ensure_running
 from winbox.config import Config
 from winbox.jobs import Job, JobMode, JobStatus, JobStore
-from winbox.vm import GuestAgent, GuestAgentError, VM
+from winbox.vm import VM, GuestAgent, GuestAgentError
 
 
 def _poll_job_status(ga: GuestAgent, pid: int, *, attempts: int = 3) -> dict:
@@ -34,7 +34,7 @@ def _strip_nonce(stdout: str, nonce: str) -> str:
     idx = stdout.find(nonce)
     if idx == -1:
         return stdout
-    rest = stdout[idx + len(nonce):]
+    rest = stdout[idx + len(nonce) :]
     if rest.startswith("\r\n"):
         return rest[2:]
     if rest.startswith("\n"):
@@ -341,14 +341,10 @@ def jobs_kill(ctx: click.Context, job_id: int) -> None:
         # Still running (or unknowable) and taskkill refused: leave the
         # ledger alone — the job is not dead and its slot is not ours to
         # free. Reaping here would strand a live process's output.
-        console.print(
-            f"[red][-][/] Kill failed: taskkill exited {kill.exitcode}"
-        )
+        console.print(f"[red][-][/] Kill failed: taskkill exited {kill.exitcode}")
         # taskkill writes its diagnostics to stderr, but the guest agent has
         # been seen surfacing them on stdout too — print whatever we got.
-        detail = " ".join(
-            part for part in (kill.stderr.strip(), kill.stdout.strip()) if part
-        )
+        detail = " ".join(part for part in (kill.stderr.strip(), kill.stdout.strip()) if part)
         if detail:
             console.print(f"    {detail}", markup=False, highlight=False)
         raise SystemExit(1)

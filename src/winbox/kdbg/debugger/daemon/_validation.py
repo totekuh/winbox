@@ -7,11 +7,11 @@ from typing import Any
 
 from winbox.config import Config
 from winbox.kdbg import SymbolStore, SymbolStoreError
-from winbox.kdbg.debugger.daemon._types import DaemonError
 from winbox.kdbg.debugger.daemon._helpers import (
     _normalize_module_name,
     _stored_module_identity,
 )
+from winbox.kdbg.debugger.daemon._types import DaemonError
 
 
 def _validate_module_bases(
@@ -53,9 +53,12 @@ def _validate_module_bases(
         if nt_syms:
             from winbox.kdbg.hmp import HmpError
             from winbox.kdbg.symbols import SymbolLoadError, resolve_nt_base
+
             try:
                 live_nt_base = resolve_nt_base(
-                    cfg, nt_syms, kernel_cr3=target.dtb,
+                    cfg,
+                    nt_syms,
+                    kernel_cr3=target.dtb,
                 )
             except (HmpError, SymbolLoadError, OSError) as e:
                 print(
@@ -85,9 +88,7 @@ def _validate_module_bases(
         base = data.get("base")
         if not base:
             continue
-        candidates.append(
-            (mod_name, base, _stored_module_identity(mod_name, data))
-        )
+        candidates.append((mod_name, base, _stored_module_identity(mod_name, data)))
 
     if not candidates:
         return
@@ -95,6 +96,7 @@ def _validate_module_bases(
     from winbox.kdbg import ensure_types_loaded
     from winbox.kdbg.hmp import HmpError
     from winbox.kdbg.walk import list_user_modules
+
     try:
         ensure_types_loaded(cfg, store, ["_PEB", "_PEB_LDR_DATA"], module="nt")
         loaded = list_user_modules(cfg.vm_name, store, target)
@@ -175,9 +177,12 @@ def _validated_breakpoint_intents(
         seen.add(intent_id)
         try:
             spec = normalize_spec(
-                raw.get("target"), mode=raw.get("mode"),
-                condition=raw.get("condition"), wp_type=raw.get("wp_type"),
-                wp_size=raw.get("wp_size"), actions=raw.get("actions"),
+                raw.get("target"),
+                mode=raw.get("mode"),
+                condition=raw.get("condition"),
+                wp_type=raw.get("wp_type"),
+                wp_size=raw.get("wp_size"),
+                actions=raw.get("actions"),
             )
         except Exception as exc:
             raise DaemonError(f"invalid breakpoint intent {intent_id}: {exc}") from exc
@@ -210,8 +215,10 @@ def _apply_breakpoint_intents(
             manifest_miss = any(
                 marker in message
                 for marker in (
-                    "staged user-module manifest", "is not in this session",
-                    "is ambiguous", "lies outside",
+                    "staged user-module manifest",
+                    "is not in this session",
+                    "is ambiguous",
+                    "lies outside",
                 )
             )
             status = "unresolved" if manifest_miss else "install_failed"

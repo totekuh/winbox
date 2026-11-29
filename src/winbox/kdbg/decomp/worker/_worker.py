@@ -43,9 +43,7 @@ class OpenProgram:
         self.api = api
         self.program = api.getCurrentProgram()
         self.decompiler = decompiler
-        self.decompile_cache: collections.OrderedDict[int, object] = (
-            collections.OrderedDict()
-        )
+        self.decompile_cache: collections.OrderedDict[int, object] = collections.OrderedDict()
         self.enrichment_key = None
         self.enrichment_summary = None
 
@@ -58,8 +56,12 @@ class OpenProgram:
 
 class Worker(_EnrichmentMixin):
     def __init__(
-        self, cache: Path, projects: Path, ghidra_install_dir: str | None,
-        *, max_open_programs: int = DEFAULT_MAX_OPEN_PROGRAMS,
+        self,
+        cache: Path,
+        projects: Path,
+        ghidra_install_dir: str | None,
+        *,
+        max_open_programs: int = DEFAULT_MAX_OPEN_PROGRAMS,
     ):
         self.cache = cache
         self.projects = projects
@@ -67,9 +69,7 @@ class Worker(_EnrichmentMixin):
         self.started = False
         self.pyghidra = None
         self.ghidra_version = None
-        self.programs: collections.OrderedDict[str, OpenProgram] = (
-            collections.OrderedDict()
-        )
+        self.programs: collections.OrderedDict[str, OpenProgram] = collections.OrderedDict()
         self.shutdown = False
         self.max_open_programs = max(1, min(int(max_open_programs), 4))
         self.progress_callback = None
@@ -85,9 +85,7 @@ class Worker(_EnrichmentMixin):
         try:
             import pyghidra
         except ImportError as exc:
-            raise WorkerError(
-                "this worker interpreter does not contain pyghidra"
-            ) from exc
+            raise WorkerError("this worker interpreter does not contain pyghidra") from exc
         try:
             if not pyghidra.started():
                 if self.ghidra_install_dir:
@@ -95,11 +93,13 @@ class Worker(_EnrichmentMixin):
                 else:
                     pyghidra.start()
             from ghidra.framework import Application
+
             self.ghidra_version = str(Application.getApplicationVersion())
         except Exception as exc:
             hint = (
                 " (set GHIDRA_INSTALL_DIR to the Ghidra installation)"
-                if not self.ghidra_install_dir else ""
+                if not self.ghidra_install_dir
+                else ""
             )
             raise WorkerError(f"could not start Ghidra: {exc}{hint}") from exc
         self.pyghidra = pyghidra
@@ -126,7 +126,8 @@ class Worker(_EnrichmentMixin):
             return self.prepare(args)
         if op != "decompile":
             raise WorkerError(
-                f"unknown operation: {op!r}", code="unknown_operation",
+                f"unknown operation: {op!r}",
+                code="unknown_operation",
                 details={"operation": op},
             )
         return self.decompile(args)
@@ -141,7 +142,8 @@ class Worker(_EnrichmentMixin):
         expected_sha = str(args.get("sha256", "")).lower()
         if not binary.is_file():
             raise WorkerError(
-                f"binary does not exist: {binary}", code="prerequisite_missing",
+                f"binary does not exist: {binary}",
+                code="prerequisite_missing",
             )
         if len(expected_sha) != 64 or any(c not in "0123456789abcdef" for c in expected_sha):
             raise WorkerError(
@@ -160,7 +162,8 @@ class Worker(_EnrichmentMixin):
             raise WorkerError("rva must be an integer", code="invalid_argument") from exc
         if rva < 0 or rva >= (1 << 32):
             raise WorkerError(
-                f"rva outside supported PE range: {rva}", code="invalid_argument",
+                f"rva outside supported PE range: {rva}",
+                code="invalid_argument",
             )
         before = max(0, min(int(args.get("before", 3)), MAX_CONTEXT_LINES))
         after = max(0, min(int(args.get("after", 5)), MAX_CONTEXT_LINES))
@@ -170,7 +173,8 @@ class Worker(_EnrichmentMixin):
         assembly_mode = str(args.get("assembly", "nearby")).strip().lower()
         if assembly_mode not in {"nearby", "mapped"}:
             raise WorkerError(
-                "assembly must be 'nearby' or 'mapped'", code="invalid_argument",
+                "assembly must be 'nearby' or 'mapped'",
+                code="invalid_argument",
             )
 
         request_id = str(args.get("_request_id") or "")
@@ -178,7 +182,8 @@ class Worker(_EnrichmentMixin):
             analysis_timeout = int(args.get("analysis_timeout", 900))
         except (TypeError, ValueError) as exc:
             raise WorkerError(
-                "analysis_timeout must be an integer", code="invalid_argument",
+                "analysis_timeout must be an integer",
+                code="invalid_argument",
             ) from exc
         if not 5 <= analysis_timeout <= 1800:
             raise WorkerError(
@@ -187,7 +192,9 @@ class Worker(_EnrichmentMixin):
             )
         self._check_cancelled(request_id)
         opened, cache_hit, cache_recovery = self._open(
-            binary, expected_sha, request_id=request_id,
+            binary,
+            expected_sha,
+            request_id=request_id,
             analysis_timeout=analysis_timeout,
             enrichment=str(args.get("enrichment") or ""),
         )
@@ -195,14 +202,10 @@ class Worker(_EnrichmentMixin):
         program = opened.program
         image_base = int(program.getImageBase().getOffset())
         target_value = image_base + rva
-        address = program.getAddressFactory().getDefaultAddressSpace().getAddress(
-            target_value
-        )
+        address = program.getAddressFactory().getDefaultAddressSpace().getAddress(target_value)
         memory = program.getMemory()
         if not memory.contains(address):
-            raise WorkerError(
-                f"RVA 0x{rva:x} maps to {address}, outside Ghidra memory blocks"
-            )
+            raise WorkerError(f"RVA 0x{rva:x} maps to {address}, outside Ghidra memory blocks")
         manager = program.getFunctionManager()
         function = manager.getFunctionContaining(address)
         function_source = "analysis"
@@ -222,24 +225,30 @@ class Worker(_EnrichmentMixin):
             function_source = persisted_source
         elif function_source.startswith("pdb-public-"):
             self._record_recovery_provenance(
-                expected_sha, function_rva, function_source, args.get("symbol_hint"),
+                expected_sha,
+                function_rva,
+                function_source,
+                args.get("symbol_hint"),
             )
         result = opened.decompile_cache.pop(entry, None)
         decompile_cache_hit = result is not None
         if result is None:
             self._phase("decompiling")
             from ghidra.util.task import ConsoleTaskMonitor
+
             monitor = ConsoleTaskMonitor()
             finished = threading.Event()
             watcher = None
             if request_id:
                 marker = self.cache / "cancel" / request_id
+
                 def watch_cancel():
                     while not finished.wait(0.1):
                         if marker.exists():
                             with contextlib.suppress(Exception):
                                 monitor.cancel()
                             return
+
                 watcher = threading.Thread(target=watch_cancel, daemon=True)
                 watcher.start()
             try:
@@ -251,9 +260,7 @@ class Worker(_EnrichmentMixin):
         self._check_cancelled(request_id)
         if result is None or not result.decompileCompleted():
             message = result.getErrorMessage() if result is not None else "no result"
-            raise WorkerError(
-                f"Ghidra could not decompile {function.getName()}: {message}"
-            )
+            raise WorkerError(f"Ghidra could not decompile {function.getName()}: {message}")
         opened.decompile_cache[entry] = result
         while len(opened.decompile_cache) > 32:
             opened.decompile_cache.popitem(last=False)
@@ -266,18 +273,20 @@ class Worker(_EnrichmentMixin):
 
         self._phase("mapping")
         mapping = _map_source(
-            result.getCCodeMarkup(), address, full_code, before, after,
-            line_start=line_start, line_end=line_end,
+            result.getCCodeMarkup(),
+            address,
+            full_code,
+            before,
+            after,
+            line_start=line_start,
+            line_end=line_end,
         )
         if assembly_mode == "mapped":
-            mapping["assembly_truncated"] = _attach_mapped_assembly(
-                program, function, mapping
-            )
-        instructions, instruction_location = _nearby_instructions(
-            program, function, address
-        )
+            mapping["assembly_truncated"] = _attach_mapped_assembly(program, function, mapping)
+        instructions, instruction_location = _nearby_instructions(program, function, address)
         verified_name = _verified_function_name(
-            args.get("symbol_hint"), entry - image_base,
+            args.get("symbol_hint"),
+            entry - image_base,
         )
         response = {
             "cache_hit": cache_hit,
@@ -315,7 +324,8 @@ class Worker(_EnrichmentMixin):
             response["code"] = returned_code
         self._phase("saving_cache")
         self._record_metadata(
-            expected_sha, _safe_binary_name(args.get("binary_name")) or binary.name,
+            expected_sha,
+            _safe_binary_name(args.get("binary_name")) or binary.name,
             project_name=_project_name(self.ghidra_version, expected_sha),
         )
         return response
@@ -337,7 +347,9 @@ class Worker(_EnrichmentMixin):
         try:
             analysis_timeout = int(args.get("analysis_timeout", 900))
         except (TypeError, ValueError) as exc:
-            raise WorkerError("analysis_timeout must be an integer", code="invalid_argument") from exc
+            raise WorkerError(
+                "analysis_timeout must be an integer", code="invalid_argument"
+            ) from exc
         if not 5 <= analysis_timeout <= 1800:
             raise WorkerError(
                 "analysis_timeout must be between 5 and 1800 seconds",
@@ -346,14 +358,17 @@ class Worker(_EnrichmentMixin):
         request_id = str(args.get("_request_id") or "")
         self._check_cancelled(request_id)
         opened, cache_hit, recovery = self._open(
-            binary, digest, request_id=request_id,
+            binary,
+            digest,
+            request_id=request_id,
             analysis_timeout=analysis_timeout,
             enrichment=str(args.get("enrichment") or ""),
         )
         self._check_cancelled(request_id)
         self._phase("saving_cache")
         self._record_metadata(
-            digest, _safe_binary_name(args.get("binary_name")) or binary.name,
+            digest,
+            _safe_binary_name(args.get("binary_name")) or binary.name,
             project_name=_project_name(self.ghidra_version, digest),
         )
         result = {
@@ -380,7 +395,8 @@ class Worker(_EnrichmentMixin):
                 marker.unlink()
             raise WorkerError(
                 f"request {request_id} was cancelled by its client",
-                code="cancelled", retryable=True,
+                code="cancelled",
+                retryable=True,
                 details={"request_id": request_id},
             )
 
@@ -388,10 +404,13 @@ class Worker(_EnrichmentMixin):
         root = self.cache / "metadata"
         root.mkdir(parents=True, exist_ok=True)
         value = {
-            "schema": "winbox.decomp-cache/1", "sha256": digest,
-            "binary_name": binary_name[:260], "project_name": project_name,
+            "schema": "winbox.decomp-cache/1",
+            "sha256": digest,
+            "binary_name": binary_name[:260],
+            "project_name": project_name,
             "ghidra_version": self.ghidra_version,
-            "analysis_profile": ANALYSIS_PROFILE, "last_used": time.time(),
+            "analysis_profile": ANALYSIS_PROFILE,
+            "last_used": time.time(),
         }
         temporary = root / f".{digest}.{os.getpid()}.tmp"
         temporary.write_text(json.dumps(value, separators=(",", ":")), encoding="utf-8")
@@ -411,7 +430,11 @@ class Worker(_EnrichmentMixin):
             return None
 
     def _record_recovery_provenance(
-        self, digest: str, function_rva: int, source: str, hint,
+        self,
+        digest: str,
+        function_rva: int,
+        source: str,
+        hint,
     ) -> None:
         path = self._provenance_path(digest)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -423,7 +446,8 @@ class Worker(_EnrichmentMixin):
             value = {}
         hint_name = hint.get("name") if isinstance(hint, dict) else ""
         value[str(function_rva)] = {
-            "source": source, "symbol": str(hint_name or "")[:512],
+            "source": source,
+            "symbol": str(hint_name or "")[:512],
             "recorded_at": time.time(),
         }
         temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
@@ -442,7 +466,8 @@ class Worker(_EnrichmentMixin):
         if not re.fullmatch(r"[A-Za-z0-9_]{1,240}", project_name):
             raise WorkerError(
                 "refusing unsafe internal project name",
-                code="cache_reset_failed", details={"project": project_name[:240]},
+                code="cache_reset_failed",
+                details={"project": project_name[:240]},
             )
         removed = []
         try:
@@ -460,7 +485,8 @@ class Worker(_EnrichmentMixin):
         except Exception as exc:
             raise WorkerError(
                 f"exact corrupt project reset failed: {exc}",
-                code="cache_reset_failed", retryable=False,
+                code="cache_reset_failed",
+                retryable=False,
                 details={
                     "project": project_name,
                     "removed_files": ",".join(removed)[:512],
@@ -474,7 +500,10 @@ class Worker(_EnrichmentMixin):
         }
 
     def _enter_project(
-        self, cached_binary: Path, project_name: str, program_name: str,
+        self,
+        cached_binary: Path,
+        project_name: str,
+        program_name: str,
     ) -> OpenProgram:
         context = self.pyghidra.open_program(
             str(cached_binary),
@@ -492,6 +521,7 @@ class Worker(_EnrichmentMixin):
             raise
         try:
             from ghidra.app.decompiler import DecompInterface
+
             decompiler = DecompInterface()
             if not decompiler.openProgram(api.getCurrentProgram()):
                 raise WorkerError("Ghidra decompiler rejected the imported program")
@@ -501,10 +531,16 @@ class Worker(_EnrichmentMixin):
             raise
 
     def _run_cancellable(
-        self, request_id: str, timeout: int, callback,
-        *, timeout_code: str, timeout_message: str,
+        self,
+        request_id: str,
+        timeout: int,
+        callback,
+        *,
+        timeout_code: str,
+        timeout_message: str,
     ):
         from ghidra.util.task import ConsoleTaskMonitor
+
         monitor = ConsoleTaskMonitor()
         finished = threading.Event()
         timed_out = threading.Event()
@@ -530,7 +566,9 @@ class Worker(_EnrichmentMixin):
         except Exception as exc:
             if timed_out.is_set():
                 raise WorkerError(
-                    timeout_message, code=timeout_code, retryable=True,
+                    timeout_message,
+                    code=timeout_code,
+                    retryable=True,
                     details={"timeout_seconds": timeout},
                 ) from exc
             self._check_cancelled(request_id)
@@ -540,16 +578,23 @@ class Worker(_EnrichmentMixin):
             watcher.join(timeout=1.0)
         if timed_out.is_set():
             raise WorkerError(
-                timeout_message, code=timeout_code, retryable=True,
+                timeout_message,
+                code=timeout_code,
+                retryable=True,
                 details={"timeout_seconds": timeout},
             )
         self._check_cancelled(request_id)
         return result
 
     def _analyze_opened(
-        self, opened: OpenProgram, *, request_id: str, timeout: int,
+        self,
+        opened: OpenProgram,
+        *,
+        request_id: str,
+        timeout: int,
     ) -> bool:
         from ghidra.program.util import GhidraProgramUtilities
+
         if not GhidraProgramUtilities.shouldAskToAnalyze(opened.program):
             return False
         self._phase("analyzing_program")
@@ -557,6 +602,7 @@ class Worker(_EnrichmentMixin):
         def analyze(monitor):
             from ghidra.app.script import GhidraScriptUtil
             from ghidra.program.flatapi import FlatProgramAPI
+
             GhidraScriptUtil.acquireBundleHostReference()
             try:
                 FlatProgramAPI(opened.program, monitor).analyzeAll(opened.program)
@@ -564,7 +610,9 @@ class Worker(_EnrichmentMixin):
                 GhidraScriptUtil.releaseBundleHostReference()
 
         self._run_cancellable(
-            request_id, timeout, analyze,
+            request_id,
+            timeout,
+            analyze,
             timeout_code="analysis_timeout",
             timeout_message=f"Ghidra analysis exceeded {timeout} seconds",
         )
@@ -572,8 +620,13 @@ class Worker(_EnrichmentMixin):
         return True
 
     def _open(
-        self, binary: Path, digest: str, *, request_id: str = "",
-        analysis_timeout: int = 900, enrichment: str = "",
+        self,
+        binary: Path,
+        digest: str,
+        *,
+        request_id: str = "",
+        analysis_timeout: int = 900,
+        enrichment: str = "",
     ) -> tuple[OpenProgram, bool, dict | None]:
         self.start_ghidra()
         if not enrichment:
@@ -610,7 +663,8 @@ class Worker(_EnrichmentMixin):
         if any(path.is_symlink() for path in project_paths):
             raise WorkerError(
                 "refusing symlink in exact project cache",
-                code="cache_reset_failed", retryable=False,
+                code="cache_reset_failed",
+                retryable=False,
                 details={"project": project_name},
             )
         project_exists = any(path.exists() for path in project_paths)
@@ -622,18 +676,21 @@ class Worker(_EnrichmentMixin):
             if not project_exists:
                 raise WorkerError(
                     f"Ghidra import/analysis failed: {original}",
-                    code="analysis_failed", retryable=False,
+                    code="analysis_failed",
+                    retryable=False,
                     details={"project": project_name},
                 ) from original
             if not _looks_like_project_corruption(original):
                 raise WorkerError(
                     f"existing Ghidra project could not be opened: {original}",
-                    code="project_open_failed", retryable=True,
+                    code="project_open_failed",
+                    retryable=True,
                     details={"project": project_name},
                 ) from original
             try:
                 recovery = self._reset_project(
-                    project_name, reason=f"{type(original).__name__}: {original}",
+                    project_name,
+                    reason=f"{type(original).__name__}: {original}",
                 )
             except WorkerError:
                 raise
@@ -643,7 +700,8 @@ class Worker(_EnrichmentMixin):
             except Exception as rebuild_error:
                 raise WorkerError(
                     f"clean rebuild after exact corrupt-project reset failed: {rebuild_error}",
-                    code="cache_rebuild_failed", retryable=False,
+                    code="cache_rebuild_failed",
+                    retryable=False,
                     details={
                         "project": project_name,
                         "original_failure": str(original)[:512],
@@ -653,7 +711,9 @@ class Worker(_EnrichmentMixin):
             recovery["rebuild"] = "succeeded"
         try:
             analyzed = self._analyze_opened(
-                opened, request_id=request_id, timeout=analysis_timeout,
+                opened,
+                request_id=request_id,
+                timeout=analysis_timeout,
             )
             self._apply_enrichment(opened, digest, enrichment)
         except Exception:
@@ -674,15 +734,21 @@ class Worker(_EnrichmentMixin):
             )
         self.start_ghidra()
         binaries = self.cache / "binaries"
-        binary = next((
-            path for path in [binaries / digest, *binaries.glob(f"{digest}.*")]
-            if path.is_file() and not path.is_symlink()
-            and not path.name.endswith((".part", ".lock"))
-        ), None)
+        binary = next(
+            (
+                path
+                for path in [binaries / digest, *binaries.glob(f"{digest}.*")]
+                if path.is_file()
+                and not path.is_symlink()
+                and not path.name.endswith((".part", ".lock"))
+            ),
+            None,
+        )
         if binary is None or _sha256(binary) != digest:
             raise WorkerError(
                 "exact cached binary is missing or fails its digest",
-                code="cache_entry_missing", details={"sha256": digest},
+                code="cache_entry_missing",
+                details={"sha256": digest},
             )
         opened = self.programs.pop(digest, None)
         if opened is not None:
@@ -690,7 +756,8 @@ class Worker(_EnrichmentMixin):
         project_name = _project_name(self.ghidra_version, digest)
         self._phase("opening_project", binary_sha256=digest)
         recovery = self._reset_project(
-            project_name, reason="explicit exact repair",
+            project_name,
+            reason="explicit exact repair",
         )
         self._phase("importing_program", binary_sha256=digest)
         try:
@@ -698,19 +765,22 @@ class Worker(_EnrichmentMixin):
         except Exception as exc:
             raise WorkerError(
                 f"explicit clean rebuild failed: {exc}",
-                code="cache_rebuild_failed", retryable=False,
+                code="cache_rebuild_failed",
+                retryable=False,
                 details={
                     "project": project_name,
                     "rebuild_failure": str(exc)[:512],
                 },
             ) from exc
-        recovery.update({
-            "schema": "winbox.decomp-cache-repair/1",
-            "sha256": digest,
-            "binary_retained": True,
-            "rebuild": "succeeded",
-            "project_open": rebuilt is not None,
-        })
+        recovery.update(
+            {
+                "schema": "winbox.decomp-cache-repair/1",
+                "sha256": digest,
+                "binary_retained": True,
+                "rebuild": "succeeded",
+                "project_open": rebuilt is not None,
+            }
+        )
         return recovery
 
     def close(self) -> None:

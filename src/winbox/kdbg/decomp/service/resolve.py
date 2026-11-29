@@ -45,12 +45,18 @@ def _decode_cursor(value: str) -> dict[str, Any]:
         raise DecompError("invalid or oversized continuation cursor")
     try:
         padded = raw + "=" * (-len(raw) % 4)
-        payload = json.loads(base64.b64decode(
-            padded, altchars=b"-_", validate=True
-        ).decode("utf-8"))
+        payload = json.loads(
+            base64.b64decode(padded, altchars=b"-_", validate=True).decode("utf-8")
+        )
         required = {
-            "module", "function_rva", "next_start", "page_size",
-            "session_id", "stop_id", "binary_sha256", "ghidra_version",
+            "module",
+            "function_rva",
+            "next_start",
+            "page_size",
+            "session_id",
+            "stop_id",
+            "binary_sha256",
+            "ghidra_version",
             "analysis_profile",
         }
         if not isinstance(payload, dict) or set(payload) != required:
@@ -134,8 +140,7 @@ def _binary_candidates(cfg: Config, module_name: str, explicit: str) -> list[Pat
     candidates.extend((root / module_name, root / Path(module_name).name))
     try:
         candidates.extend(
-            item for item in root.iterdir()
-            if item.is_file() and item.name.lower() == normalized
+            item for item in root.iterdir() if item.is_file() and item.name.lower() == normalized
         )
     except OSError:
         pass
@@ -183,7 +188,9 @@ def _snapshot_binary(cfg: Config, source: Path) -> Path:
             dst.flush()
             os.fsync(dst.fileno())
         suffix = source.suffix.lower()
-        if len(suffix) > 16 or any(c not in ".abcdefghijklmnopqrstuvwxyz0123456789" for c in suffix):
+        if len(suffix) > 16 or any(
+            c not in ".abcdefghijklmnopqrstuvwxyz0123456789" for c in suffix
+        ):
             suffix = ".bin"
         target = root / f"{digest.hexdigest()}{suffix}"
         lock = root / f"{digest.hexdigest()}.lock"
@@ -200,7 +207,10 @@ def _snapshot_binary(cfg: Config, source: Path) -> Path:
 
 
 def _resolve_verified_binary(
-    cfg: Config, module_name: str, explicit: str, live_identity,
+    cfg: Config,
+    module_name: str,
+    explicit: str,
+    live_identity,
     module_size: int,
 ) -> tuple[Path, Any, str]:
     failures = []
@@ -209,7 +219,9 @@ def _resolve_verified_binary(
             snapshot = _snapshot_binary(cfg, candidate)
             static = parse_static_pe(snapshot)
             confidence = validate_identity(
-                live_identity, static, module_name=module_name or candidate.name,
+                live_identity,
+                static,
+                module_name=module_name or candidate.name,
                 live_module_size=module_size,
             )
             return snapshot, static, confidence
@@ -262,7 +274,11 @@ def _assembly_mode(value: str) -> str:
 
 
 def _nearest_symbol_hint(
-    store: SymbolStore, module_name: str, rva: int, *, build: str | None = None,
+    store: SymbolStore,
+    module_name: str,
+    rva: int,
+    *,
+    build: str | None = None,
 ) -> dict[str, object] | None:
     """Return a bounded PDB-public hint for Ghidra's missed-function case."""
     normalized = module_name.lower()

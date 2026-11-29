@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from winbox.config import Config
-from winbox.kdbg.decomp.client import backend, project_dir as host_project_dir
+from winbox.kdbg.decomp.client import backend
+from winbox.kdbg.decomp.client import project_dir as host_project_dir
 from winbox.kdbg.decomp.docker import project_dir
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
@@ -28,11 +29,16 @@ def _safe_float(value: Any) -> float:
 
 
 def _binary_for_digest(root: Path, digest: str) -> Path | None:
-    return next((
-        path for path in [root / digest, *root.glob(f"{digest}.*")]
-        if path.is_file() and not path.is_symlink()
-        and not path.name.endswith((".lock", ".part"))
-    ), None)
+    return next(
+        (
+            path
+            for path in [root / digest, *root.glob(f"{digest}.*")]
+            if path.is_file()
+            and not path.is_symlink()
+            and not path.name.endswith((".lock", ".part"))
+        ),
+        None,
+    )
 
 
 def _tree_size(path: Path) -> int:
@@ -86,7 +92,10 @@ def _files_size(paths: set[Path]) -> int:
 
 
 def _entry_files(
-    root: Path, projects: Path, digest: str, project_names: list[str],
+    root: Path,
+    projects: Path,
+    digest: str,
+    project_names: list[str],
 ) -> set[Path]:
     paths: set[Path] = set()
     for directory in (root / "binaries", root / "verified-binaries"):
@@ -106,7 +115,9 @@ def _entry_files(
 
 
 def _unattributed_inventory(
-    cache_root: Path, projects: Path, owned: set[Path],
+    cache_root: Path,
+    projects: Path,
+    owned: set[Path],
 ) -> tuple[list[dict[str, Any]], int, int]:
     records: list[dict[str, Any]] = []
     total_count = 0

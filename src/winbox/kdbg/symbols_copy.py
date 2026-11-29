@@ -85,9 +85,7 @@ def _copy_via_share(
                 f"Copy-Item {src_basename} failed: {result.stderr or result.stdout}"
             )
         if not staging.exists():
-            raise SymbolLoadError(
-                f"{src_basename} did not appear on the share after Copy-Item"
-            )
+            raise SymbolLoadError(f"{src_basename} did not appear on the share after Copy-Item")
         staged_size = staging.stat().st_size
         if max_file_size is not None and staged_size > max_file_size:
             raise SymbolLoadError(
@@ -148,12 +146,13 @@ def copy_user_module(
     failures: list[str] = []
     for candidate in candidates:
         try:
-            copy_kwargs = (
-                {"max_file_size": max_file_size}
-                if max_file_size is not None else {}
-            )
+            copy_kwargs = {"max_file_size": max_file_size} if max_file_size is not None else {}
             copied = _copy_via_share(
-                cfg, ga, candidate, cached_name, **copy_kwargs,
+                cfg,
+                ga,
+                candidate,
+                cached_name,
+                **copy_kwargs,
             )
             pe = None
             try:
@@ -161,9 +160,7 @@ def copy_user_module(
                 machine = int(pe.FILE_HEADER.Machine)
                 image_size = int(pe.OPTIONAL_HEADER.SizeOfImage)
             except (OSError, pefile.PEFormatError, AttributeError) as exc:
-                raise SymbolLoadError(
-                    f"copied module is not a valid PE: {exc}"
-                ) from exc
+                raise SymbolLoadError(f"copied module is not a valid PE: {exc}") from exc
             finally:
                 if pe is not None:
                     pe.close()

@@ -58,13 +58,11 @@ class _ContextMixin:
         if disasm_count:
             try:
                 import capstone
-                raw = bytes.fromhex(self.op_mem(
-                    stop.rip, min(15 * disasm_count, 480), **epoch
-                )["bytes"])
-                mode = (
-                    capstone.CS_MODE_32 if self._is_x86_stop()
-                    else capstone.CS_MODE_64
+
+                raw = bytes.fromhex(
+                    self.op_mem(stop.rip, min(15 * disasm_count, 480), **epoch)["bytes"]
                 )
+                mode = capstone.CS_MODE_32 if self._is_x86_stop() else capstone.CS_MODE_64
                 md = capstone.Cs(capstone.CS_ARCH_X86, mode)
                 md.detail = True
                 for instruction in md.disasm(raw, stop.rip):
@@ -74,9 +72,10 @@ class _ContextMixin:
                         "mnemonic": instruction.mnemonic,
                         "op_str": instruction.op_str,
                     }
-                    if any(group in (
-                        capstone.CS_GRP_CALL, capstone.CS_GRP_JUMP
-                    ) for group in instruction.groups):
+                    if any(
+                        group in (capstone.CS_GRP_CALL, capstone.CS_GRP_JUMP)
+                        for group in instruction.groups
+                    ):
                         for operand in instruction.operands:
                             if operand.type == capstone.x86.X86_OP_IMM:
                                 item["target_va"] = f"0x{operand.imm:x}"
@@ -97,9 +96,9 @@ class _ContextMixin:
         stack_raw = b""
         if scan_qwords:
             try:
-                stack_raw = bytes.fromhex(self.op_mem(
-                    rsp_va, scan_qwords * stack_width, **epoch
-                )["bytes"])
+                stack_raw = bytes.fromhex(
+                    self.op_mem(rsp_va, scan_qwords * stack_width, **epoch)["bytes"]
+                )
             except Exception as exc:
                 response["stack_error"] = str(exc)
         stack_register = "esp" if stack_width == 4 else "rsp"
@@ -107,11 +106,9 @@ class _ContextMixin:
             {
                 "offset": f"{stack_register}+0x{offset:02x}",
                 "va": f"0x{rsp_va + offset:x}",
-                "value": f"0x{int.from_bytes(stack_raw[offset:offset + stack_width], 'little'):0{stack_width * 2}x}",
+                "value": f"0x{int.from_bytes(stack_raw[offset : offset + stack_width], 'little'):0{stack_width * 2}x}",
             }
-            for offset in range(
-                0, min(len(stack_raw), stack_qwords * stack_width), stack_width
-            )
+            for offset in range(0, min(len(stack_raw), stack_qwords * stack_width), stack_width)
         ]
         response["stack"] = {
             "rsp": f"0x{rsp_va:x}",
@@ -123,20 +120,18 @@ class _ContextMixin:
         }
         response["stack"]["dwords" if stack_width == 4 else "qwords"] = stack_entries
         response["backtrace"] = (
-            self._unwind_backtrace(bt_depth) if bt_depth else {
+            self._unwind_backtrace(bt_depth)
+            if bt_depth
+            else {
                 "rsp": f"0x{rsp_va:x}",
-                "method": (
-                    "windows-x86-hybrid" if self._is_x86_stop()
-                    else "windows-x64-pdata"
-                ),
-                "complete": False, "frames": [],
+                "method": ("windows-x86-hybrid" if self._is_x86_stop() else "windows-x64-pdata"),
+                "complete": False,
+                "frames": [],
             }
         )
 
         bps = self.op_bp_list()["bps"]
-        response["breakpoints"] = {
-            "total": len(bps), "truncated": len(bps) > 32, "items": bps[:32]
-        }
+        response["breakpoints"] = {"total": len(bps), "truncated": len(bps) > 32, "items": bps[:32]}
 
         requests = memory or []
         if not isinstance(requests, list) or len(requests) > 4:
@@ -152,9 +147,7 @@ class _ContextMixin:
             total += length
             if total > 1024:
                 raise ValueError("combined memory reads may not exceed 1024 bytes")
-            reads.append(self.op_mem(
-                request.get("va"), length, **epoch
-            ))
+            reads.append(self.op_mem(request.get("va"), length, **epoch))
         if reads:
             response["memory"] = reads
         return response
@@ -164,6 +157,7 @@ class _ContextMixin:
         if self.module_manifest is None:
             return self._live_modules("user")
         from types import SimpleNamespace
+
         return [
             SimpleNamespace(
                 name=module.name,
@@ -179,6 +173,7 @@ class _ContextMixin:
     def _live_modules(self, kind: str):
         """Return one fresh loader inventory while preserving RSP state."""
         from types import SimpleNamespace
+
         from winbox.kdbg.debugger.reader import use_local_rsp
         from winbox.kdbg.memory import WalkCache
         from winbox.kdbg.walk import ProcessRecord, list_modules, list_user_modules
@@ -198,11 +193,16 @@ class _ContextMixin:
                 cache = WalkCache()
                 if kind == "kernel":
                     modules = list_modules(
-                        self.cfg.vm_name, self.store, cache=cache,
+                        self.cfg.vm_name,
+                        self.store,
+                        cache=cache,
                     )
                 else:
                     modules = list_user_modules(
-                        self.cfg.vm_name, self.store, target, cache=cache,
+                        self.cfg.vm_name,
+                        self.store,
+                        target,
+                        cache=cache,
                     )
                 walk_completed = True
                 return modules
@@ -216,6 +216,7 @@ class _ContextMixin:
     def _probe_target_liveness(self) -> dict[str, Any]:
         """Classify the originally captured EPROCESS without PID rebinding."""
         from types import SimpleNamespace
+
         from winbox.kdbg.debugger.reader import use_local_rsp
         from winbox.kdbg.memory import WalkCache
         from winbox.kdbg.walk import find_process, read_process_identity
@@ -223,7 +224,9 @@ class _ContextMixin:
         wall_clock = getattr(time, "time", None)
         checked_at = wall_clock() if callable(wall_clock) else 0.0
         result: dict[str, Any] = {
-            "state": "unknown", "checked": True, "checked_at": checked_at,
+            "state": "unknown",
+            "checked": True,
+            "checked_at": checked_at,
             "pid": self.target.pid,
             "captured_eprocess": f"0x{self.target.eprocess:x}",
             "identity": "create_time" if self.target.create_time else "eprocess",
@@ -247,14 +250,18 @@ class _ContextMixin:
                 cache = WalkCache()
                 try:
                     direct = read_process_identity(
-                        self.cfg.vm_name, self.store,
-                        eprocess=self.target.eprocess, cache=cache,
+                        self.cfg.vm_name,
+                        self.store,
+                        eprocess=self.target.eprocess,
+                        cache=cache,
                     )
                 except Exception as exc:
                     errors.append(f"captured EPROCESS read: {type(exc).__name__}: {exc}")
                 try:
                     current = find_process(
-                        self.cfg.vm_name, self.store, pid=self.target.pid,
+                        self.cfg.vm_name,
+                        self.store,
+                        pid=self.target.pid,
                         cache=WalkCache(),
                     )
                 except Exception as exc:
@@ -269,7 +276,8 @@ class _ContextMixin:
             and direct.eprocess == self.target.eprocess
             and direct.pid == self.target.pid
             and (
-                not self.target.create_time or not direct.create_time
+                not self.target.create_time
+                or not direct.create_time
                 or direct.create_time == self.target.create_time
             )
         )
@@ -277,38 +285,48 @@ class _ContextMixin:
             current is not None
             and current.eprocess == self.target.eprocess
             and (
-                not self.target.create_time or not current.create_time
+                not self.target.create_time
+                or not current.create_time
                 or current.create_time == self.target.create_time
             )
         )
         if current is not None and not same_current:
-            result.update({
-                "state": "gone", "reason": "pid_reused",
-                "replacement": {
-                    "eprocess": f"0x{current.eprocess:x}",
-                    "create_time": (
-                        f"0x{current.create_time:x}" if current.create_time else None
-                    ),
-                    "name": current.name,
-                },
-            })
+            result.update(
+                {
+                    "state": "gone",
+                    "reason": "pid_reused",
+                    "replacement": {
+                        "eprocess": f"0x{current.eprocess:x}",
+                        "create_time": (
+                            f"0x{current.create_time:x}" if current.create_time else None
+                        ),
+                        "name": current.name,
+                    },
+                }
+            )
         elif same_current:
             exit_time = max(
                 int(getattr(current, "exit_time", 0) or 0),
                 int(getattr(direct, "exit_time", 0) or 0),
             )
             if exit_time:
-                result.update({
-                    "state": "exiting", "reason": "exit_time_set",
-                    "exit_time": f"0x{exit_time:x}",
-                })
+                result.update(
+                    {
+                        "state": "exiting",
+                        "reason": "exit_time_set",
+                        "exit_time": f"0x{exit_time:x}",
+                    }
+                )
             else:
                 result.update({"state": "alive", "reason": "identity_active"})
         elif current is None and same_direct and int(getattr(direct, "exit_time", 0) or 0):
-            result.update({
-                "state": "exiting", "reason": "unlinked_exit_time_set",
-                "exit_time": f"0x{direct.exit_time:x}",
-            })
+            result.update(
+                {
+                    "state": "exiting",
+                    "reason": "unlinked_exit_time_set",
+                    "exit_time": f"0x{direct.exit_time:x}",
+                }
+            )
         elif current is None and not errors:
             result.update({"state": "gone", "reason": "not_in_active_process_list"})
         elif current is None and direct is not None and not same_direct:
@@ -394,10 +412,9 @@ class _ContextMixin:
             wanted_stem = wanted.rsplit(".", 1)[0]
             selected_pair = None
             kernel_name = (
-                wanted == "nt" or wanted.startswith("ntoskrnl")
-                or wanted.startswith("ntkrnl")
+                wanted == "nt" or wanted.startswith("ntoskrnl") or wanted.startswith("ntkrnl")
             )
-            for kind in (("kernel", "user") if kernel_name else ("user", "kernel")):
+            for kind in ("kernel", "user") if kernel_name else ("user", "kernel"):
                 matches = []
                 for candidate in self._live_modules(kind):
                     if wanted_arch and getattr(candidate, "architecture", "x64") != wanted_arch:
@@ -425,9 +442,7 @@ class _ContextMixin:
                     f"(size 0x{selected_module.size:x})"
                 )
             runtime_va = selected_module.base + rva_value
-            module_payload = self._module_payload(
-                selected_module, kind=kind, va=runtime_va
-            )
+            module_payload = self._module_payload(selected_module, kind=kind, va=runtime_va)
         else:
             runtime_va = stop.rip if va in (None, "") else va
         if isinstance(runtime_va, str):

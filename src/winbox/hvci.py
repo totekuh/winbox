@@ -28,9 +28,9 @@ HVCI_SCENARIO_REG = (
 
 @dataclass
 class HvciStatus:
-    vbs_enabled: bool      # EnableVirtualizationBasedSecurity == 1
-    hvci_enabled: bool     # HypervisorEnforcedCodeIntegrity\Enabled == 1
-    hypervisor_off: bool   # bcdedit hypervisorlaunchtype == off
+    vbs_enabled: bool  # EnableVirtualizationBasedSecurity == 1
+    hvci_enabled: bool  # HypervisorEnforcedCodeIntegrity\Enabled == 1
+    hypervisor_off: bool  # bcdedit hypervisorlaunchtype == off
 
 
 def _query_dword(ga: "GuestAgent", key: str, value_name: str) -> int | None:
@@ -40,7 +40,8 @@ def _query_dword(ga: "GuestAgent", key: str, value_name: str) -> int | None:
     """
     try:
         result = ga.exec(
-            f'reg query "{key}" /v {value_name}', timeout=10,
+            f'reg query "{key}" /v {value_name}',
+            timeout=10,
         )
     except Exception:
         return None
@@ -64,7 +65,9 @@ def _is_hypervisor_off(ga: "GuestAgent") -> bool:
     stdout = result.stdout or ""
     # bcdedit output: "hypervisorlaunchtype    Off"
     match = re.search(
-        r"hypervisorlaunchtype\s+(\S+)", stdout, re.IGNORECASE,
+        r"hypervisorlaunchtype\s+(\S+)",
+        stdout,
+        re.IGNORECASE,
     )
     if match is None:
         # Key absent means the system default (Auto) is in effect.

@@ -75,9 +75,7 @@ class _ServeMixin:
                 break
             if listen in ready:
                 self._pump_client()
-        return self.rsp.wait_for_stop(
-            timeout=max(0.5, deadline - time.monotonic())
-        )
+        return self.rsp.wait_for_stop(timeout=max(0.5, deadline - time.monotonic()))
 
     def _pump_client(self) -> None:
         """Accept and service one client from inside a long-running op."""
@@ -128,9 +126,14 @@ class _ServeMixin:
             line = read_line(conn)
         except (ProtocolError, OSError) as e:
             with suppress(OSError):
-                conn.sendall(encode(reply_err(
-                    f"protocol: {e}", code="invalid_request",
-                )))
+                conn.sendall(
+                    encode(
+                        reply_err(
+                            f"protocol: {e}",
+                            code="invalid_request",
+                        )
+                    )
+                )
             return
         try:
             req = decode(line)
@@ -143,9 +146,14 @@ class _ServeMixin:
         args = req.get("args") or {}
         if not isinstance(op, str) or not isinstance(args, dict):
             with suppress(OSError):
-                conn.sendall(encode(reply_err(
-                    "malformed request", code="invalid_request",
-                )))
+                conn.sendall(
+                    encode(
+                        reply_err(
+                            "malformed request",
+                            code="invalid_request",
+                        )
+                    )
+                )
             return
 
         is_lightweight = op in ("status", "interrupt", "bp_list", "bp_trace")
@@ -174,9 +182,7 @@ class _ServeMixin:
 
         self._cleanup_breakpoints_for_shutdown()
         safe_to_resume = (
-            not self._cr3_corrupted
-            and self.run_state == "halted"
-            and self.stop is not None
+            not self._cr3_corrupted and self.run_state == "halted" and self.stop is not None
         )
         self.bps.clear()
         self._bp_by_va.clear()
@@ -190,13 +196,15 @@ class _ServeMixin:
                 print(
                     "[kdbg-daemon] CR3 corrupted; skipping cont on shutdown — "
                     "VM will remain paused. Recover CR3 via HMP or restore snapshot.",
-                    file=sys.stderr, flush=True,
+                    file=sys.stderr,
+                    flush=True,
                 )
             else:
                 print(
                     f"[kdbg-daemon] target state is {self.run_state}; skipping "
                     "cont on shutdown because resume safety is not established.",
-                    file=sys.stderr, flush=True,
+                    file=sys.stderr,
+                    flush=True,
                 )
         finally:
             with suppress(OSError):

@@ -7,18 +7,17 @@ from contextlib import ExitStack
 from typing import Any
 
 from winbox.config import Config
-from winbox.kdbg.admission import OperationBusyError, admit_operation
+from winbox.kdbg.admission import OperationBusyError, OperationLease, admit_operation
 from winbox.kdbg.debugger.reader.types import (
+    _MAX_READ,
     ReaderError,
     SnapshotBudget,
     SnapshotBudgetError,
-    _MAX_READ,
     _bounded_counter,
     _request,
     _runtime_dir,
     sock_path,
 )
-from winbox.kdbg.admission import OperationLease
 
 
 class DebugSnapshot:
@@ -79,27 +78,36 @@ def snapshot_metadata(snapshot: DebugSnapshot | None) -> dict[str, Any]:
         value = snapshot.operation_metadata()
     except (AttributeError, TypeError, ValueError):
         value = None
-    return value if isinstance(value, dict) else {
-        "snapshot_id": None,
-        "reader_owner": "unknown",
-        "admission": "unknown",
-        "queue_delay_ms": None,
-        "stop_duration_ms": None,
-        "read_count": None,
-        "bytes_read": None,
-        "logical_read_count": None,
-        "logical_bytes_read": None,
-        "cache_hits": None,
-        "budget": None,
-        "budget_exhausted": False,
-        "phases_ms": {},
-    }
+    return (
+        value
+        if isinstance(value, dict)
+        else {
+            "snapshot_id": None,
+            "reader_owner": "unknown",
+            "admission": "unknown",
+            "queue_delay_ms": None,
+            "stop_duration_ms": None,
+            "read_count": None,
+            "bytes_read": None,
+            "logical_read_count": None,
+            "logical_bytes_read": None,
+            "cache_hits": None,
+            "budget": None,
+            "budget_exhausted": False,
+            "phases_ms": {},
+        }
+    )
 
 
 class _RemoteSnapshot(DebugSnapshot):
     def __init__(
-        self, cfg: Config, sock: socket.socket, begin: dict[str, Any],
-        admission: ExitStack, lease: OperationLease, budget: SnapshotBudget,
+        self,
+        cfg: Config,
+        sock: socket.socket,
+        begin: dict[str, Any],
+        admission: ExitStack,
+        lease: OperationLease,
+        budget: SnapshotBudget,
     ):
         self.cfg = cfg
         self.vm_name = cfg.vm_name
@@ -117,9 +125,7 @@ class _RemoteSnapshot(DebugSnapshot):
         self._budget_error: dict[str, Any] | None = None
         self.current_cr3 = int(begin["current_cr3"], 0)
         self.cr3_candidates = tuple(int(value, 0) for value in begin["cr3s"])
-        self.kernel_gs_bases = tuple(
-            int(value, 0) for value in begin.get("kernel_gs_bases", [])
-        )
+        self.kernel_gs_bases = tuple(int(value, 0) for value in begin.get("kernel_gs_bases", []))
         vcpu_bases: list[tuple[int, tuple[int, ...]]] = []
         for item in begin.get("vcpu_kernel_gs_bases", []):
             if not isinstance(item, dict):
@@ -145,17 +151,24 @@ class _RemoteSnapshot(DebugSnapshot):
         admission = ExitStack()
         selected_budget = budget or SnapshotBudget()
         try:
-            lease = admission.enter_context(admit_operation(
-                _runtime_dir(cfg), "kdbg-snapshot", operation="snapshot",
-                owner="persistent_reader", details={
-                    "vm_name": cfg.vm_name,
-                    "budget": selected_budget.public(),
-                },
-            ))
+            lease = admission.enter_context(
+                admit_operation(
+                    _runtime_dir(cfg),
+                    "kdbg-snapshot",
+                    operation="snapshot",
+                    owner="persistent_reader",
+                    details={
+                        "vm_name": cfg.vm_name,
+                        "budget": selected_budget.public(),
+                    },
+                )
+            )
             sock.settimeout(timeout)
             sock.connect(str(sock_path(cfg)))
             begin = _request(
-                sock, "begin", snapshot_id=lease.token,
+                sock,
+                "begin",
+                snapshot_id=lease.token,
                 budget=selected_budget.public(),
             )
             return cls(cfg, sock, begin, admission, lease, selected_budget)
@@ -179,7 +192,11 @@ class _RemoteSnapshot(DebugSnapshot):
             raise ReaderError(f"single debugger read capped at {_MAX_READ} bytes")
         try:
             result = _request(
-                self._sock, "read", cr3=f"0x{cr3:x}", addr=f"0x{addr:x}", length=length,
+                self._sock,
+                "read",
+                cr3=f"0x{cr3:x}",
+                addr=f"0x{addr:x}",
+                length=length,
             )
         except ReaderError as exc:
             self._record_budget_error(exc)
@@ -198,7 +215,10 @@ class _RemoteSnapshot(DebugSnapshot):
             raise ReaderError(f"single debugger read capped at {_MAX_READ} bytes")
         try:
             result = _request(
-                self._sock, "read_phys", addr=f"0x{addr:x}", length=length,
+                self._sock,
+                "read_phys",
+                addr=f"0x{addr:x}",
+                length=length,
             )
         except ReaderError as exc:
             self._record_budget_error(exc)
@@ -214,10 +234,12 @@ class _RemoteSnapshot(DebugSnapshot):
         self._logical_read_count += 1
         self._logical_bytes_read += len(data)
         self._read_count = _bounded_counter(
-            result.get("transport_read_count"), self._read_count,
+            result.get("transport_read_count"),
+            self._read_count,
         )
         self._bytes_read = _bounded_counter(
-            result.get("transport_bytes_read"), self._bytes_read,
+            result.get("transport_bytes_read"),
+            self._bytes_read,
         )
         cache_hits = result.get("cache_hits")
         self._cache_hits = _bounded_counter(cache_hits, self._cache_hits)
@@ -247,13 +269,16 @@ class _RemoteSnapshot(DebugSnapshot):
         try:
             result = _request(self._sock, "end")
             self._read_count = _bounded_counter(
-                result.get("transport_read_count"), self._read_count,
+                result.get("transport_read_count"),
+                self._read_count,
             )
             self._bytes_read = _bounded_counter(
-                result.get("transport_bytes_read"), self._bytes_read,
+                result.get("transport_bytes_read"),
+                self._bytes_read,
             )
             self._cache_hits = _bounded_counter(
-                result.get("cache_hits"), self._cache_hits,
+                result.get("cache_hits"),
+                self._cache_hits,
             )
         finally:
             try:

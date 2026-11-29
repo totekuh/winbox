@@ -16,7 +16,7 @@ def _hex_to_ipv4(hex_addr: str) -> str | None:
     if len(hex_addr) != 8:
         return None
     try:
-        octets = [int(hex_addr[i:i + 2], 16) for i in (6, 4, 2, 0)]
+        octets = [int(hex_addr[i : i + 2], 16) for i in (6, 4, 2, 0)]
     except ValueError:
         return None
     return ".".join(str(o) for o in octets)
@@ -28,9 +28,7 @@ def _hex_to_ipv6(hex_addr: str) -> str | None:
         return None
     try:
         raw = bytes.fromhex(hex_addr)
-        network_order = b"".join(
-            raw[index:index + 4][::-1] for index in range(0, 16, 4)
-        )
+        network_order = b"".join(raw[index : index + 4][::-1] for index in range(0, 16, 4))
         return str(ipaddress.IPv6Address(network_order))
     except (ValueError, ipaddress.AddressValueError):
         return None
@@ -50,7 +48,7 @@ def _listening_sockets() -> set[tuple[str, int]] | None:
     found_any = False
     for proc_file, is_v4 in (("/proc/net/tcp", True), ("/proc/net/tcp6", False)):
         try:
-            with open(proc_file, "r") as fh:
+            with open(proc_file) as fh:
                 lines = fh.readlines()[1:]
         except OSError:
             continue
@@ -83,7 +81,7 @@ def gdbstub_has_client(port: int) -> bool:
     established = "01"
     for proc_file, is_v4 in (("/proc/net/tcp", True), ("/proc/net/tcp6", False)):
         try:
-            with open(proc_file, "r") as fh:
+            with open(proc_file) as fh:
                 lines = fh.readlines()[1:]
         except OSError:
             continue
@@ -132,5 +130,5 @@ def probe_port(host: str, port: int, timeout: float = 0.5) -> bool:
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
-    except (OSError, socket.timeout):
+    except (TimeoutError, OSError):
         return False

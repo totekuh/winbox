@@ -29,7 +29,8 @@ _DEFAULT_SNAPSHOT_MAX_READS = 16_384
 _DEFAULT_SNAPSHOT_MAX_BYTES = 16 * 1024 * 1024
 _SNAPSHOT_CACHE_MAX_BYTES = 2 * 1024 * 1024
 _active_snapshot: ContextVar["DebugSnapshot | None"] = ContextVar(
-    "winbox_kdbg_snapshot", default=None,
+    "winbox_kdbg_snapshot",
+    default=None,
 )
 
 
@@ -70,10 +71,7 @@ class SnapshotBudget:
         if not isinstance(raw, dict):
             raise ReaderError("snapshot budget must be an object")
         try:
-            values = {
-                key: int(raw[key])
-                for key in ("max_duration_ms", "max_reads", "max_bytes")
-            }
+            values = {key: int(raw[key]) for key in ("max_duration_ms", "max_reads", "max_bytes")}
         except (KeyError, TypeError, ValueError) as exc:
             raise ReaderError("snapshot budget has invalid fields") from exc
         if any(isinstance(raw[key], bool) for key in values):

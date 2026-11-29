@@ -4,17 +4,25 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp import _common as _mcp_common
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
+)
+from winbox.kdbg import (
     WalkCache as _KdbgWalkCache,
+)
+from winbox.kdbg import (
     copy_user_module as _kdbg_copy_user_module,
+)
+from winbox.kdbg import (
     ensure_types_loaded as _kdbg_ensure_types_loaded,
+)
+from winbox.kdbg import (
     load_module as _kdbg_load_module,
+)
+from winbox.kdbg import (
     read_virt_cr3 as _kdbg_read_virt_cr3,
 )
 from winbox.kdbg.debugger.reader import debug_snapshot as _kdbg_debug_snapshot
@@ -22,12 +30,18 @@ from winbox.kdbg.hmp import HmpError as _KdbgHmpError
 from winbox.kdbg.pe import PeError as _KdbgPeError
 from winbox.kdbg.walk import (
     find_process as _kdbg_find_process,
-    list_user_modules as _kdbg_list_user_modules,
+)
+from winbox.kdbg.walk import (
     is_wow64 as _kdbg_is_wow64,
 )
-from winbox.vm import VMState
-
+from winbox.kdbg.walk import (
+    list_user_modules as _kdbg_list_user_modules,
+)
+from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
 from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.vm import VMState
 
 
 @mcp.tool()
@@ -69,9 +83,7 @@ def kdbg_user_lm(pid: int) -> dict[str, Any]:
             cache = _KdbgWalkCache()
             target = _kdbg_find_process(cfg.vm_name, store, pid=pid, cache=cache)
             if target is None:
-                return _research_error(
-                    f"pid {pid} not found", operation="kdbg_user_lm"
-                )
+                return _research_error(f"pid {pid} not found", operation="kdbg_user_lm")
             mods = _kdbg_list_user_modules(cfg.vm_name, store, target, cache=cache)
             try:
                 wow64 = _kdbg_is_wow64(cfg.vm_name, store, target, cache=cache)
@@ -90,14 +102,19 @@ def kdbg_user_lm(pid: int) -> dict[str, Any]:
         for m in mods
     ]
     result: dict = {
-        "pid": pid, "modules": out, "count": len(out), "wow64": wow64,
+        "pid": pid,
+        "modules": out,
+        "count": len(out),
+        "wow64": wow64,
     }
     return _research_ok(result)
 
 
 @mcp.tool()
 def kdbg_user_symbols_load(
-    pid: int, module: str, architecture: str = "auto",
+    pid: int,
+    module: str,
+    architecture: str = "auto",
 ) -> dict[str, Any]:
     """Load PDB symbols for a user-mode module in ``pid``.
 
@@ -130,9 +147,7 @@ def kdbg_user_symbols_load(
             cache = _KdbgWalkCache()
             target = _kdbg_find_process(cfg.vm_name, store, pid=pid, cache=cache)
             if target is None:
-                return _research_error(
-                    f"pid {pid} not found", operation="kdbg_user_symbols_load"
-                )
+                return _research_error(f"pid {pid} not found", operation="kdbg_user_symbols_load")
             mods = _kdbg_list_user_modules(cfg.vm_name, store, target, cache=cache)
     except (_KdbgStoreError, _KdbgHmpError) as e:
         return _research_error(e, operation="kdbg_user_symbols_load")
@@ -170,12 +185,16 @@ def kdbg_user_symbols_load(
 
     try:
         pe_path = _kdbg_copy_user_module(
-            cfg, ga, match.full_path, cached_basename,
+            cfg,
+            ga,
+            match.full_path,
+            cached_basename,
             architecture=match.architecture,
             expected_size=match.size,
         )
         info = _kdbg_load_module(
-            cfg, store,
+            cfg,
+            store,
             pe_path=pe_path,
             module_name=short_name,
             base=match.base,
@@ -184,11 +203,16 @@ def kdbg_user_symbols_load(
     except (_KdbgSymbolLoadError, _KdbgStoreError, _KdbgPeError) as e:
         return _research_error(e, operation="kdbg_user_symbols_load")
 
-    return _research_ok({
-        "pid": pid, "module": short_name, "build": info.build,
-        "symbol_count": info.symbol_count, "base": f"0x{info.base:x}",
-        "architecture": match.architecture,
-    })
+    return _research_ok(
+        {
+            "pid": pid,
+            "module": short_name,
+            "build": info.build,
+            "symbol_count": info.symbol_count,
+            "base": f"0x{info.base:x}",
+            "architecture": match.architecture,
+        }
+    )
 
 
 @mcp.tool()
@@ -221,15 +245,11 @@ def kdbg_read_va(pid: int, address: str, length: int) -> dict[str, Any]:
     if length <= 0:
         return _research_error("length must be > 0", operation="kdbg_read_va")
     if length > 1024 * 1024:
-        return _research_error(
-            f"length {length} too large - cap at 1MB", operation="kdbg_read_va"
-        )
+        return _research_error(f"length {length} too large - cap at 1MB", operation="kdbg_read_va")
     try:
         va = int(address, 0)
     except ValueError:
-        return _research_error(
-            f"invalid address: {address!r}", operation="kdbg_read_va"
-        )
+        return _research_error(f"invalid address: {address!r}", operation="kdbg_read_va")
 
     try:
         with _kdbg_debug_snapshot(cfg):
@@ -237,11 +257,13 @@ def kdbg_read_va(pid: int, address: str, length: int) -> dict[str, Any]:
             cache = _KdbgWalkCache()
             target = _kdbg_find_process(cfg.vm_name, store, pid=pid, cache=cache)
             if target is None:
-                return _research_error(
-                    f"pid {pid} not found", operation="kdbg_read_va"
-                )
+                return _research_error(f"pid {pid} not found", operation="kdbg_read_va")
             data = _kdbg_read_virt_cr3(
-                cfg.vm_name, target.directory_table_base, va, length, cache=cache,
+                cfg.vm_name,
+                target.directory_table_base,
+                va,
+                length,
+                cache=cache,
             )
     except _KdbgHmpError as e:
         return _research_error(f"read failed: {e}", operation="kdbg_read_va")

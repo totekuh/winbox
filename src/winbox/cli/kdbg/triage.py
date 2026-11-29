@@ -5,26 +5,40 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console
-from winbox.cli.kdbg import kdbg, _get_store
-from winbox.cli.kdbg.threads import _thread_json_record, _current_vcpu_json
+from winbox.cli.kdbg import _get_store, kdbg
+from winbox.cli.kdbg.threads import _current_vcpu_json, _thread_json_record
 from winbox.config import Config
 from winbox.kdbg import (
-    SymbolLoadError, SymbolStoreError, WalkCache, ensure_types_loaded,
+    SymbolLoadError,
+    SymbolStoreError,
+    WalkCache,
+    ensure_types_loaded,
 )
 from winbox.kdbg.debugger.reader import (
-    ReaderError, debug_snapshot, snapshot_metadata as _snapshot_metadata,
+    ReaderError,
+    debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.presentation import filetime_utc
 from winbox.kdbg.thread_triage import (
-    GlobalThreadTriageError, GlobalThreadTriageIncomplete,
+    GlobalThreadTriageError,
+    GlobalThreadTriageIncomplete,
     triage_all_process_threads,
 )
 from winbox.kdbg.vad import VadError, ensure_vad_layouts
 from winbox.kdbg.walk import (
-    ThreadWalkIncomplete, find_process, list_current_vcpu_threads,
-    list_modules, list_threads, list_user_modules,
-    resolve_thread_start_addresses, select_threads, thread_walk_truncation,
+    ThreadWalkIncomplete,
+    find_process,
+    list_current_vcpu_threads,
+    list_modules,
+    list_threads,
+    list_user_modules,
+    resolve_thread_start_addresses,
+    select_threads,
+    thread_walk_truncation,
 )
 from winbox.vm import VM, VMState
 
@@ -52,13 +66,15 @@ def _unmapped_start_rows(threads, attributions) -> list[dict]:
         ):
             if value.mapping not in {"kernel_unmapped", "user_not_in_loader_module"}:
                 continue
-            rows.append({
-                "tid": thread.tid,
-                "ethread": f"0x{thread.ethread:016x}",
-                "field": field,
-                "address": f"0x{value.address:016x}",
-                "mapping": value.mapping,
-            })
+            rows.append(
+                {
+                    "tid": thread.tid,
+                    "ethread": f"0x{thread.ethread:016x}",
+                    "field": field,
+                    "address": f"0x{value.address:016x}",
+                    "mapping": value.mapping,
+                }
+            )
     return rows
 
 
@@ -66,16 +82,23 @@ def _unmapped_start_rows(threads, attributions) -> list[dict]:
 @click.argument("pid", type=int)
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.option(
-    "--thread-limit", type=click.IntRange(1, 64), default=16, show_default=True,
+    "--thread-limit",
+    type=click.IntRange(1, 64),
+    default=16,
+    show_default=True,
     help="Top context-switch thread rows to resolve and return.",
 )
 @click.option(
-    "--require-complete", is_flag=True,
+    "--require-complete",
+    is_flag=True,
     help="Refuse a validated partial kernel-list prefix instead of returning it.",
 )
 @click.pass_context
 def kdbg_triage(
-    ctx: click.Context, pid: int, as_json: bool, thread_limit: int,
+    ctx: click.Context,
+    pid: int,
+    as_json: bool,
+    thread_limit: int,
     require_complete: bool,
 ) -> None:
     """Capture one bounded, coherent kernel-research view for PID."""
@@ -102,40 +125,61 @@ def kdbg_triage(
             if require_complete and not walked.complete:
                 raise ThreadWalkIncomplete(walked)
             selected = select_threads(
-                walked.threads, sort="context-switches", limit=thread_limit,
+                walked.threads,
+                sort="context-switches",
+                limit=thread_limit,
             )
             kernel_modules = list_modules(cfg.vm_name, store, cache=cache)
             module_error = None
             try:
                 ensure_types_loaded(
-                    cfg, store, ["_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS"], module="nt",
+                    cfg,
+                    store,
+                    ["_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS"],
+                    module="nt",
                 )
                 user_modules = list_user_modules(cfg.vm_name, store, target, cache=cache)
             except (SymbolStoreError, SymbolLoadError, HmpError) as exc:
                 user_modules = []
                 module_error = str(exc)
             attributions, attribution_warnings = resolve_thread_start_addresses(
-                cfg.vm_name, store, target, selected.threads, cache=cache,
-                kernel_modules=kernel_modules, user_modules=user_modules,
+                cfg.vm_name,
+                store,
+                target,
+                selected.threads,
+                cache=cache,
+                kernel_modules=kernel_modules,
+                user_modules=user_modules,
             )
             current_vcpus = []
             current_vcpus_error = None
             try:
                 current_vcpus = list_current_vcpu_threads(
-                    cfg.vm_name, store, target, threads=walked.threads, cache=cache,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    threads=walked.threads,
+                    cache=cache,
                 )
             except (SymbolStoreError, HmpError, ReaderError) as exc:
                 current_vcpus_error = str(exc)
             snapshot_metadata = _snapshot_metadata(snapshot)
     except ThreadWalkIncomplete as exc:
         if as_json:
-            click.echo(_json.dumps({
-                "ok": False,
-                "error": {
-                    "code": exc.code, "retryable": exc.retryable,
-                    "message": str(exc), "details": exc.details,
-                },
-            }, indent=2))
+            click.echo(
+                _json.dumps(
+                    {
+                        "ok": False,
+                        "error": {
+                            "code": exc.code,
+                            "retryable": exc.retryable,
+                            "message": str(exc),
+                            "details": exc.details,
+                        },
+                    },
+                    indent=2,
+                )
+            )
         else:
             console.print(f"[red][-][/] {exc}")
         raise SystemExit(1)
@@ -145,13 +189,18 @@ def kdbg_triage(
 
     running_by_ethread: dict[int, list[int]] = {}
     for current in current_vcpus:
-        if current.status == "current" and current.in_target_process and current.ethread is not None:
+        if (
+            current.status == "current"
+            and current.in_target_process
+            and current.ethread is not None
+        ):
             running_by_ethread.setdefault(current.ethread, []).append(current.vcpu)
     module_limit = 64
     payload = {
         "snapshot": "single_rsp_stop",
         "process": {
-            "pid": target.pid, "name": target.name,
+            "pid": target.pid,
+            "name": target.name,
             "eprocess": f"0x{target.eprocess:016x}",
             "dtb": f"0x{target.directory_table_base:012x}",
             "create_time": target.create_time,
@@ -171,9 +220,11 @@ def kdbg_triage(
         },
         "threads": [
             _thread_json_record(
-                thread, attribution=attributions.get(thread.ethread),
+                thread,
+                attribution=attributions.get(thread.ethread),
                 running_on_vcpus=running_by_ethread.get(thread.ethread, ()),
-            ) for thread in selected.threads
+            )
+            for thread in selected.threads
         ],
         "current_vcpus": [_current_vcpu_json(current) for current in current_vcpus],
         "user_modules": {
@@ -206,7 +257,9 @@ def kdbg_triage(
     if payload["unmapped_starts"]:
         console.print("[yellow]  unmapped starts (top rows only):[/]")
         for row in payload["unmapped_starts"]:
-            console.print(f"    tid {row['tid']} {row['field']} {row['address']} ({row['mapping']})")
+            console.print(
+                f"    tid {row['tid']} {row['field']} {row['address']} ({row['mapping']})"
+            )
     else:
         console.print("  unmapped starts (top rows only): none")
     if module_error:
@@ -218,27 +271,43 @@ def kdbg_triage(
 @kdbg.command("thread-triage")
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.option(
-    "--process-cap", type=click.IntRange(1, 256), default=128, show_default=True,
+    "--process-cap",
+    type=click.IntRange(1, 256),
+    default=128,
+    show_default=True,
     help="Maximum process records to examine from one active-process snapshot.",
 )
 @click.option(
-    "--total-thread-cap", type=click.IntRange(1, 8192), default=4096, show_default=True,
+    "--total-thread-cap",
+    type=click.IntRange(1, 8192),
+    default=4096,
+    show_default=True,
     help="Maximum ETHREAD records examined across all selected processes.",
 )
 @click.option(
-    "--sample-per-process", type=click.IntRange(1, 32), default=8, show_default=True,
+    "--sample-per-process",
+    type=click.IntRange(1, 32),
+    default=8,
+    show_default=True,
     help="Top context-switch thread rows sampled per process for start attribution.",
 )
 @click.option(
-    "--limit", "result_limit", type=click.IntRange(1, 64), default=32, show_default=True,
+    "--limit",
+    "result_limit",
+    type=click.IntRange(1, 64),
+    default=32,
+    show_default=True,
     help="Maximum rows returned in each ranking.",
 )
 @click.option(
-    "--resolve/--no-resolve", default=True, show_default=True,
+    "--resolve/--no-resolve",
+    default=True,
+    show_default=True,
     help="Resolve only the bounded sample's thread starts against live modules.",
 )
 @click.option(
-    "--require-complete", is_flag=True,
+    "--require-complete",
+    is_flag=True,
     help="Refuse a cap- or corruption-limited global scope instead of returning it.",
 )
 @click.pass_context
@@ -269,22 +338,34 @@ def kdbg_thread_triage(
         with debug_snapshot(cfg) as snapshot:
             store = _get_store(cfg)
             result = triage_all_process_threads(
-                cfg.vm_name, store, cache=WalkCache(), process_cap=process_cap,
-                total_thread_cap=total_thread_cap, sample_per_process=sample_per_process,
-                result_limit=result_limit, resolve=resolve,
+                cfg.vm_name,
+                store,
+                cache=WalkCache(),
+                process_cap=process_cap,
+                total_thread_cap=total_thread_cap,
+                sample_per_process=sample_per_process,
+                result_limit=result_limit,
+                resolve=resolve,
             )
             if require_complete and not result["scope"]["complete"]:
                 raise GlobalThreadTriageIncomplete(result)
             result["snapshot_metadata"] = _snapshot_metadata(snapshot)
     except GlobalThreadTriageIncomplete as exc:
         if as_json:
-            click.echo(_json.dumps({
-                "ok": False,
-                "error": {
-                    "code": exc.code, "retryable": exc.retryable,
-                    "message": str(exc), "details": exc.details,
-                },
-            }, indent=2))
+            click.echo(
+                _json.dumps(
+                    {
+                        "ok": False,
+                        "error": {
+                            "code": exc.code,
+                            "retryable": exc.retryable,
+                            "message": str(exc),
+                            "details": exc.details,
+                        },
+                    },
+                    indent=2,
+                )
+            )
         else:
             console.print(f"[red][-][/] {exc}")
         raise SystemExit(1)

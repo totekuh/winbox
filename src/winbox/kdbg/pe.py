@@ -39,8 +39,8 @@ IMAGE_DEBUG_TYPE_CODEVIEW = 2
 class PdbRef:
     """Identifies a PDB uniquely — matches the msdl URL layout."""
 
-    pdb_name: str       # e.g. "ntkrnlmp.pdb"
-    build_key: str      # <GUID uppercase no-dashes><hex age>
+    pdb_name: str  # e.g. "ntkrnlmp.pdb"
+    build_key: str  # <GUID uppercase no-dashes><hex age>
     size_of_image: int
 
 
@@ -90,8 +90,7 @@ def read_pdb_ref(pe_path: Path) -> PdbRef:
             pe.close()
 
     raise PeError(
-        f"{pe_path.name} has no CodeView (RSDS) debug entry — "
-        "cannot identify a PDB to fetch"
+        f"{pe_path.name} has no CodeView (RSDS) debug entry — cannot identify a PDB to fetch"
     )
 
 
@@ -162,15 +161,12 @@ def fetch_pdb(ref: PdbRef, cache_root: Path, *, timeout: int = 120) -> Path:
                         fh.write(chunk)
                         written += len(chunk)
             if expected_n is not None and written != expected_n:
-                raise PeError(
-                    f"truncated PDB from msdl: got {written}/{expected_n} bytes"
-                )
+                raise PeError(f"truncated PDB from msdl: got {written}/{expected_n} bytes")
             if written == 0:
                 raise PeError(f"empty PDB body from msdl for {url}")
         except urllib.error.HTTPError as e:
             raise PeError(
-                f"msdl returned HTTP {e.code} for {url} — "
-                "symbol not available (wrong build?)"
+                f"msdl returned HTTP {e.code} for {url} — symbol not available (wrong build?)"
             ) from e
         except urllib.error.URLError as e:
             raise PeError(f"could not reach msdl: {e.reason}") from e

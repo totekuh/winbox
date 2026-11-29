@@ -4,29 +4,38 @@ from __future__ import annotations
 
 import click
 
+from winbox import __version__
 from winbox.cli import console, needs_vm
-from winbox.cli.kdbg import kdbg, _hmp, _cheat_sheet
+from winbox.cli.kdbg import _cheat_sheet, _hmp, kdbg
 from winbox.config import Config
-from winbox.vm import VM, GuestAgent, VMState
-from winbox.kdbg.debugger import DaemonClient
-from winbox.kdbg.debugger.reader import reader_info, stop_reader
-from winbox.kdbg.hmp import probe_port
+from winbox.kdbg.catalog import MCP_CATALOG_REVISION, MCP_TOOL_COUNT
 from winbox.kdbg.cet import (
     CetSafetyError,
+)
+from winbox.kdbg.cet import (
     format_status as format_cet_status,
+)
+from winbox.kdbg.cet import (
     prepare as prepare_cet,
+)
+from winbox.kdbg.cet import (
     query_status as query_cet_status,
+)
+from winbox.kdbg.cet import (
     restore as restore_cet_policy,
 )
+from winbox.kdbg.debugger import DaemonClient
+from winbox.kdbg.debugger.reader import reader_info, stop_reader
 from winbox.kdbg.doctor import collect_doctor
-from winbox import __version__
-from winbox.kdbg.catalog import MCP_CATALOG_REVISION, MCP_TOOL_COUNT
+from winbox.kdbg.hmp import probe_port
+from winbox.vm import VM, GuestAgent, VMState
 
 
 @kdbg.command("start")
 @click.option("--port", default=1234, show_default=True, help="TCP port for the gdb stub.")
 @click.option(
-    "--any-interface", is_flag=True,
+    "--any-interface",
+    is_flag=True,
     help="Bind to 0.0.0.0 instead of 127.0.0.1. Exposes full kernel r/w to the LAN — opt-in only.",
 )
 @click.pass_context
@@ -58,7 +67,9 @@ def kdbg_start(ctx: click.Context, port: int, any_interface: bool) -> None:
     # in HMP output, which is ugly. Fail fast with a clearer message.
     if probe_port("127.0.0.1", port):
         console.print(f"[yellow][!][/] Something is already listening on 127.0.0.1:{port}")
-        console.print("    Run [bold]winbox kdbg stop[/] first, or pick a different [bold]--port[/].")
+        console.print(
+            "    Run [bold]winbox kdbg stop[/] first, or pick a different [bold]--port[/]."
+        )
         raise SystemExit(1)
 
     rc, out, err = _hmp(cfg.vm_name, f"gdbserver {device}")
@@ -142,17 +153,14 @@ def kdbg_status(ctx: click.Context, port: int) -> None:
     if state != VMState.RUNNING:
         console.print(f"[yellow][!][/] VM is not running (state: {state.value})")
         if state == VMState.PAUSED:
-            console.print(
-                "    If a debug session left it paused: [bold]winbox kdbg resume[/]"
-            )
+            console.print("    If a debug session left it paused: [bold]winbox kdbg resume[/]")
         return
 
     active_reader = reader_info(cfg)
     if active_reader is not None:
         owned_port = active_reader.get("port", port)
         console.print(
-            f"gdb stub: [green]connected[/] on 127.0.0.1:{owned_port} "
-            "(persistent reader owns it)"
+            f"gdb stub: [green]connected[/] on 127.0.0.1:{owned_port} (persistent reader owns it)"
         )
         return
 
@@ -182,7 +190,9 @@ def kdbg_cet_status(cfg: Config, vm: VM, ga: GuestAgent) -> None:
 
 @kdbg.command("doctor")
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
-@click.option("--verbose", is_flag=True, help="Show active admission and recent metadata-only operations.")
+@click.option(
+    "--verbose", is_flag=True, help="Show active admission and recent metadata-only operations."
+)
 @click.option("--port", default=1234, show_default=True, help="GDB stub port to inspect.")
 @click.pass_context
 def kdbg_doctor(ctx: click.Context, as_json: bool, verbose: bool, port: int) -> None:
@@ -191,7 +201,10 @@ def kdbg_doctor(ctx: click.Context, as_json: bool, verbose: bool, port: int) -> 
 
     cfg: Config = ctx.obj["cfg"]
     report = collect_doctor(
-        cfg, VM(cfg), GuestAgent(cfg), port=port,
+        cfg,
+        VM(cfg),
+        GuestAgent(cfg),
+        port=port,
         catalog_revision=MCP_CATALOG_REVISION,
         tool_count=MCP_TOOL_COUNT,
         version=__version__,
@@ -218,7 +231,9 @@ def kdbg_doctor(ctx: click.Context, as_json: bool, verbose: bool, port: int) -> 
         f"{(' (' + str(debugger['owner']) + ')') if debugger['owner'] else ''}"
     )
     mcp = report["mcp"]
-    console.print(f"  MCP: {mcp['version']} / {mcp['catalog_revision']} ({mcp['tool_count']} tools)")
+    console.print(
+        f"  MCP: {mcp['version']} / {mcp['catalog_revision']} ({mcp['tool_count']} tools)"
+    )
     decomp = report["decomp"]
     decomp_status = "ready" if decomp["available"] else f"unavailable — {decomp['reason']}"
     console.print(f"  decomp: {decomp_status}")
@@ -232,9 +247,9 @@ def kdbg_doctor(ctx: click.Context, as_json: bool, verbose: bool, port: int) -> 
         )
     capabilities = report["capabilities"]
     console.print(
-        "  capabilities: " + ", ".join(
-            f"{name}={'yes' if item['available'] else 'no'}"
-            for name, item in capabilities.items()
+        "  capabilities: "
+        + ", ".join(
+            f"{name}={'yes' if item['available'] else 'no'}" for name, item in capabilities.items()
         )
     )
     operations = report["operations"]
@@ -259,7 +274,8 @@ def kdbg_doctor(ctx: click.Context, as_json: bool, verbose: bool, port: int) -> 
 
 @kdbg.command("prepare")
 @click.option(
-    "--confirm", is_flag=True,
+    "--confirm",
+    is_flag=True,
     help="Confirm disabling Windows shadow stacks and the VM cet-ss CPU feature.",
 )
 @needs_vm()
@@ -287,7 +303,8 @@ def kdbg_prepare(cfg: Config, vm: VM, ga: GuestAgent, confirm: bool) -> None:
 
 @kdbg.command("restore-cet")
 @click.option(
-    "--confirm", is_flag=True,
+    "--confirm",
+    is_flag=True,
     help="Confirm restoring the original Windows CET mitigation policy.",
 )
 @needs_vm()

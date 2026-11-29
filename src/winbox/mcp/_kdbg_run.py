@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp._common import _research_ok, _research_error
-from winbox.mcp._kdbg_session import _kdbg_client, _kdbg_cfg_only
-from winbox.mcp._kdbg_infra import _kdbg_get_store
-
 from winbox.kdbg.debugger.client import ClientError as _ClientError
+from winbox.mcp import mcp
+from winbox.mcp._common import _research_error, _research_ok
+from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.mcp._kdbg_session import _kdbg_cfg_only, _kdbg_client
 
 
 @mcp.tool()
@@ -103,7 +102,9 @@ def kdbg_step(over: bool = False, out: bool = False) -> dict[str, Any]:
 
 @mcp.tool()
 def kdbg_disasm(
-    addr: str = "", count: int = 8, instruction_bytes: bool = False,
+    addr: str = "",
+    count: int = 8,
+    instruction_bytes: bool = False,
 ) -> dict[str, Any]:
     """Disassemble x86-64 instructions at ADDR (or current RIP if empty).
 
@@ -136,9 +137,7 @@ def kdbg_disasm(
         try:
             addr_int = int(addr.strip(), 0)
         except ValueError:
-            return _research_error(
-                f"not a valid VA: {addr!r}", operation="kdbg_disasm"
-            )
+            return _research_error(f"not a valid VA: {addr!r}", operation="kdbg_disasm")
 
     n = max(1, min(int(count), 64))
     bytes_to_read = min(n * 15, 1024)
@@ -158,6 +157,7 @@ def kdbg_disasm(
 
     store = _kdbg_get_store()
     from winbox.kdbg.format import symbolicate_va
+
     _CALL = _cs.CS_GRP_CALL
     _JUMP = _cs.CS_GRP_JUMP
     _IMM = _cs.x86.X86_OP_IMM
@@ -182,16 +182,21 @@ def kdbg_disasm(
         if len(insns) >= n:
             break
 
-    return _research_ok({
-        "base": f"0x{addr_int:x}",
-        "instruction_bytes": bool(instruction_bytes),
-        "instructions": insns,
-    })
+    return _research_ok(
+        {
+            "base": f"0x{addr_int:x}",
+            "instruction_bytes": bool(instruction_bytes),
+            "instructions": insns,
+        }
+    )
 
 
 @mcp.tool()
 def kdbg_search(
-    module: str, query: str, limit: int = 32, sha256: str = "",
+    module: str,
+    query: str,
+    limit: int = 32,
+    sha256: str = "",
 ) -> dict[str, Any]:
     """Find static research leads in one exact cached/staged PE artifact.
 
@@ -208,7 +213,10 @@ def kdbg_search(
 
     try:
         result = search_cached_module(
-            _kdbg_cfg_only(), module=module, query=query, limit=limit,
+            _kdbg_cfg_only(),
+            module=module,
+            query=query,
+            limit=limit,
             sha256=sha256,
         )
     except StaticSearchError as exc:
@@ -227,8 +235,12 @@ def kdbg_interrupt() -> dict[str, Any]:
     """
     cfg = _kdbg_cfg_only()
     from winbox.kdbg.debugger.continue_job import (
-        ACTIVE_STATES, ContinueJobError, cancel_continue, poll_continue,
+        ACTIVE_STATES,
+        ContinueJobError,
+        cancel_continue,
+        poll_continue,
     )
+
     try:
         job = poll_continue(cfg)
         if job.get("state") in ACTIVE_STATES:

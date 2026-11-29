@@ -41,7 +41,6 @@ from winbox.kdbg.vad import (
 )
 from winbox.kdbg.walk import ProcessRecord, find_process
 
-
 SCHEMA = "winbox.kdbg-vad-extract/1"
 DEFAULT_EXTRACT_BYTES = 1 * 1024 * 1024
 MAX_EXTRACT_BYTES = 8 * 1024 * 1024
@@ -88,8 +87,13 @@ class VadExtraction:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace(
-        "+00:00", "Z",
+    return (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="microseconds")
+        .replace(
+            "+00:00",
+            "Z",
+        )
     )
 
 
@@ -135,14 +139,19 @@ def _validate_request(pid: int, address: int) -> None:
     if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
         raise VadExtractError("pid must be a positive integer")
     if (
-        isinstance(address, bool) or not isinstance(address, int)
+        isinstance(address, bool)
+        or not isinstance(address, int)
         or not 0 <= address <= 0x0000_7FFF_FFFF_FFFF
     ):
         raise VadExtractError("address must be a canonical user-mode virtual address")
 
 
 def _append_hole(
-    holes: list[dict[str, Any]], *, address: int, length: int, reason: str,
+    holes: list[dict[str, Any]],
+    *,
+    address: int,
+    length: int,
+    reason: str,
 ) -> None:
     if holes:
         prior = holes[-1]
@@ -150,11 +159,17 @@ def _append_hole(
         if prior_address + int(prior["length"]) == address and prior["reason"] == reason:
             prior["length"] = int(prior["length"]) + length
             return
-    holes.append({"_address": address, "address": f"0x{address:016x}", "length": length, "reason": reason})
+    holes.append(
+        {"_address": address, "address": f"0x{address:016x}", "length": length, "reason": reason}
+    )
 
 
 def _append_data(
-    segments: list[_Segment], blob: bytearray, *, address: int, data: bytes,
+    segments: list[_Segment],
+    blob: bytearray,
+    *,
+    address: int,
+    data: bytes,
 ) -> None:
     """Append readable bytes, extending the preceding physical segment if apt."""
     if not data:
@@ -200,7 +215,12 @@ def extract_vad_in_snapshot(
     cache = cache or WalkCache()
     with snapshot_phase("vad_lookup"):
         vad = lookup_vad(
-            vm_name, store, target, address, cache=cache, probe_header=True,
+            vm_name,
+            store,
+            target,
+            address,
+            cache=cache,
+            probe_header=True,
         )
     if vad is None:
         error = VadExtractError("address is not covered by a validated user VAD")
@@ -221,7 +241,11 @@ def extract_vad_in_snapshot(
             take = min(remaining, READ_CHUNK_BYTES - (cursor & (READ_CHUNK_BYTES - 1)))
             try:
                 data = read_virt_cr3(
-                    vm_name, target.directory_table_base, cursor, take, cache=cache,
+                    vm_name,
+                    target.directory_table_base,
+                    cursor,
+                    take,
+                    cache=cache,
                 )
             except SnapshotBudgetError:
                 raise
@@ -247,8 +271,10 @@ def extract_vad_in_snapshot(
                 _append_data(segments, blob, address=cursor, data=data)
                 if len(data) < take:
                     _append_hole(
-                        holes, address=cursor + len(data),
-                        length=take - len(data), reason="short_read",
+                        holes,
+                        address=cursor + len(data),
+                        length=take - len(data),
+                        reason="short_read",
                     )
             cursor += take
             remaining -= take
@@ -259,7 +285,9 @@ def extract_vad_in_snapshot(
         error.details = {
             "requested_bytes": selected_length,
             "captured_bytes": len(blob),
-            "holes": [{key: value for key, value in hole.items() if key != "_address"} for hole in holes],
+            "holes": [
+                {key: value for key, value in hole.items() if key != "_address"} for hole in holes
+            ],
         }
         raise error
     result = {
@@ -274,7 +302,9 @@ def extract_vad_in_snapshot(
         },
         "complete": complete,
         "segments": [segment.public() for segment in segments],
-        "holes": [{key: value for key, value in hole.items() if key != "_address"} for hole in holes],
+        "holes": [
+            {key: value for key, value in hole.items() if key != "_address"} for hole in holes
+        ],
         "blob": {
             "size": len(blob),
             "sha256": hashlib.sha256(blob).hexdigest(),
@@ -307,14 +337,26 @@ def extract_live(
             target = find_process(cfg.vm_name, store, pid=pid, cache=cache)
             if target is None:
                 raise VadExtractError(f"pid {pid} not found")
-            system = target if target.pid == 4 else find_process(
-                cfg.vm_name, store, pid=4, cache=cache,
+            system = (
+                target
+                if target.pid == 4
+                else find_process(
+                    cfg.vm_name,
+                    store,
+                    pid=4,
+                    cache=cache,
+                )
             )
         if system is None:
             raise VadExtractError("could not establish captured System identity")
         extraction = extract_vad_in_snapshot(
-            cfg.vm_name, store, target, address, length=length,
-            require_complete=require_complete, cache=cache,
+            cfg.vm_name,
+            store,
+            target,
+            address,
+            length=length,
+            require_complete=require_complete,
+            cache=cache,
         )
         metadata = snapshot_metadata(snapshot)
         manifest = dict(extraction.manifest)

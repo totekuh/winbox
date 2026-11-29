@@ -5,18 +5,25 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console
-from winbox.cli.kdbg import kdbg, _get_store
+from winbox.cli.kdbg import _get_store, kdbg
 from winbox.config import Config
 from winbox.kdbg import SymbolStoreError
 from winbox.kdbg.capture import CaptureError, CaptureStore, capture_live
 from winbox.kdbg.capture_diff import diff_captures
 from winbox.kdbg.debugger.reader import (
-    ReaderError, debug_snapshot, snapshot_metadata as _snapshot_metadata,
+    ReaderError,
+    debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.objects import ObjectEvidenceError
 from winbox.kdbg.thread_baseline import (
-    ThreadBaselineError, ThreadBaselineStore,
+    ThreadBaselineError,
+    ThreadBaselineStore,
+)
+from winbox.kdbg.thread_baseline import (
     capture_threads as capture_thread_baseline,
 )
 from winbox.kdbg.vad import VadError
@@ -24,15 +31,21 @@ from winbox.vm import VM, VMState
 
 
 @kdbg.group("capture", invoke_without_command=True)
-@click.option("--profile", type=click.Choice(["process", "system"]), default="process", show_default=True)
+@click.option(
+    "--profile", type=click.Choice(["process", "system"]), default="process", show_default=True
+)
 @click.option("--pid", type=int, help="Target PID (required for --profile process).")
 @click.option("--name", help="Optional bounded host-side capture name.")
 @click.option("--require-complete", is_flag=True, help="Refuse explicit partial capture evidence.")
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.pass_context
 def kdbg_capture(
-    ctx: click.Context, profile: str, pid: int | None, name: str | None,
-    require_complete: bool, as_json: bool,
+    ctx: click.Context,
+    profile: str,
+    pid: int | None,
+    name: str | None,
+    require_complete: bool,
+    as_json: bool,
 ) -> None:
     """Capture one immutable process/system research artifact; `capture diff` is offline."""
     import json as _json
@@ -47,34 +60,57 @@ def kdbg_capture(
     try:
         store = _get_store(cfg)
         capture = capture_live(
-            cfg, store, profile=profile, pid=pid, require_complete=require_complete,
+            cfg,
+            store,
+            profile=profile,
+            pid=pid,
+            require_complete=require_complete,
         )
         saved = CaptureStore(cfg).save(name, capture) if name else None
         payload = {"capture": capture, "saved": saved}
-    except (CaptureError, VadError, ObjectEvidenceError, SymbolStoreError, HmpError, ReaderError) as exc:
+    except (
+        CaptureError,
+        VadError,
+        ObjectEvidenceError,
+        SymbolStoreError,
+        HmpError,
+        ReaderError,
+    ) as exc:
         console.print(f"[red][-][/] {exc}")
         raise SystemExit(1)
     if as_json:
         click.echo(_json.dumps(payload, indent=2))
         return
     capture_info = capture["capture"]
-    console.print(f"[green][+][/] captured {capture_info['profile']} evidence; complete={capture_info['complete']}")
+    console.print(
+        f"[green][+][/] captured {capture_info['profile']} evidence; complete={capture_info['complete']}"
+    )
     if saved:
         console.print(f"  saved: {saved['name']} -> {saved['path']}")
     metadata = capture["snapshot_metadata"]
-    console.print(f"  stop: {metadata.get('stop_duration_ms')} ms, {metadata.get('read_count')} reads")
+    console.print(
+        f"  stop: {metadata.get('stop_duration_ms')} ms, {metadata.get('read_count')} reads"
+    )
 
 
 @kdbg_capture.command("diff")
 @click.argument("left")
 @click.argument("right")
 @click.option("--limit", type=click.IntRange(1, 1024), default=128, show_default=True)
-@click.option("--allow-identity-mismatch", is_flag=True, help="Permit a forensic comparison across different capture identities.")
+@click.option(
+    "--allow-identity-mismatch",
+    is_flag=True,
+    help="Permit a forensic comparison across different capture identities.",
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.pass_context
 def kdbg_capture_diff(
-    ctx: click.Context, left: str, right: str, limit: int,
-    allow_identity_mismatch: bool, as_json: bool,
+    ctx: click.Context,
+    left: str,
+    right: str,
+    limit: int,
+    allow_identity_mismatch: bool,
+    as_json: bool,
 ) -> None:
     """Diff two named capture artifacts entirely offline."""
     import json as _json
@@ -83,7 +119,9 @@ def kdbg_capture_diff(
     try:
         store = CaptureStore(cfg)
         payload = diff_captures(
-            store.load(left), store.load(right), limit=limit,
+            store.load(left),
+            store.load(right),
+            limit=limit,
             allow_identity_mismatch=allow_identity_mismatch,
         )
     except CaptureError as exc:
@@ -92,10 +130,14 @@ def kdbg_capture_diff(
     if as_json:
         click.echo(_json.dumps(payload, indent=2))
         return
-    console.print(f"capture diff ({payload['profile']}): identity_match={payload['identity_match']}")
+    console.print(
+        f"capture diff ({payload['profile']}): identity_match={payload['identity_match']}"
+    )
     for key, value in payload.items():
         if isinstance(value, dict) and {"created", "removed", "changed"} <= set(value):
-            console.print(f"  {key}: +{len(value['created'])} -{len(value['removed'])} ~{len(value['changed'])}")
+            console.print(
+                f"  {key}: +{len(value['created'])} -{len(value['removed'])} ~{len(value['changed'])}"
+            )
 
 
 def _thread_baseline_vm_ready(cfg: Config) -> None:
@@ -106,12 +148,20 @@ def _thread_baseline_vm_ready(cfg: Config) -> None:
 
 @kdbg.command("thread-baseline")
 @click.argument("pid", type=int)
-@click.option("--name", "baseline_name", default="default", show_default=True,
-              help="Host-side baseline label (letters, digits, dot, dash, underscore).")
+@click.option(
+    "--name",
+    "baseline_name",
+    default="default",
+    show_default=True,
+    help="Host-side baseline label (letters, digits, dot, dash, underscore).",
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.pass_context
 def kdbg_thread_baseline(
-    ctx: click.Context, pid: int, baseline_name: str, as_json: bool,
+    ctx: click.Context,
+    pid: int,
+    baseline_name: str,
+    as_json: bool,
 ) -> None:
     """Save one explicit, complete host-side ETHREAD baseline for PID."""
     import json as _json
@@ -142,14 +192,28 @@ def kdbg_thread_baseline(
 
 @kdbg.command("thread-diff")
 @click.argument("pid", type=int)
-@click.option("--name", "baseline_name", default="default", show_default=True,
-              help="Host-side baseline label to compare.")
-@click.option("--limit", type=click.IntRange(1, 1024), default=128, show_default=True,
-              help="Maximum rows returned per created/exited/changed category.")
+@click.option(
+    "--name",
+    "baseline_name",
+    default="default",
+    show_default=True,
+    help="Host-side baseline label to compare.",
+)
+@click.option(
+    "--limit",
+    type=click.IntRange(1, 1024),
+    default=128,
+    show_default=True,
+    help="Maximum rows returned per created/exited/changed category.",
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.pass_context
 def kdbg_thread_diff(
-    ctx: click.Context, pid: int, baseline_name: str, limit: int, as_json: bool,
+    ctx: click.Context,
+    pid: int,
+    baseline_name: str,
+    limit: int,
+    as_json: bool,
 ) -> None:
     """Compare one explicit current ETHREAD snapshot to a named baseline."""
     import json as _json

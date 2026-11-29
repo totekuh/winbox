@@ -5,16 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 from winbox.config import Config
+from winbox.kdbg.capture import CaptureStore
 from winbox.kdbg.cet import CetSafetyError, format_status, query_status
-from winbox.kdbg.decomp.client import DecompClient, DecompError
 from winbox.kdbg.debugger.client import DaemonClient
 from winbox.kdbg.debugger.reader import reader_info
+from winbox.kdbg.decomp.client import DecompClient, DecompError
 from winbox.kdbg.hmp import probe_port
 from winbox.kdbg.provenance import runtime_provenance
 from winbox.kdbg.store import SymbolStore, SymbolStoreError
-from winbox.kdbg.capture import CaptureStore
 from winbox.kdbg.telemetry import summary as operation_summary
-from winbox.vm import GuestAgent, VM, VMState
+from winbox.vm import VM, GuestAgent, VMState
 
 
 def collect_doctor(
@@ -72,14 +72,16 @@ def collect_doctor(
     }
     try:
         info = SymbolStore(cfg.symbols_dir).info("nt")
-        symbols.update({
-            "available": True,
-            "build": info.build or None,
-            "base": f"0x{info.base:016x}" if info.base else None,
-            "symbol_count": info.symbol_count,
-            "type_count": info.type_count,
-            "identity": "cached_unverified",
-        })
+        symbols.update(
+            {
+                "available": True,
+                "build": info.build or None,
+                "base": f"0x{info.base:016x}" if info.base else None,
+                "symbol_count": info.symbol_count,
+                "type_count": info.type_count,
+                "identity": "cached_unverified",
+            }
+        )
     except (OSError, ValueError, KeyError, SymbolStoreError) as exc:
         symbols["error"] = str(exc)
 

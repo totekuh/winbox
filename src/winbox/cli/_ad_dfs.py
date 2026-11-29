@@ -6,11 +6,11 @@ import click
 
 from winbox.ad import wait_for_dfsr
 from winbox.cli import console, needs_vm
-from winbox.cli.ad import ad, _require_server
+from winbox.cli.ad import _require_server, ad
 from winbox.config import Config
 from winbox.ps import ps_quote, render_ps
 from winbox.validate import check_dfs_namespace, check_unc_path
-from winbox.vm import GuestAgent, VM
+from winbox.vm import VM, GuestAgent
 
 
 def _validate_namespace(name: str) -> None:
@@ -36,8 +36,11 @@ def ad_dfs() -> None:
 @click.option("--target", required=True, help=r"UNC target path (e.g. \\DC\ShareName).")
 @needs_vm()
 def dfs_create(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    namespace: str, target: str,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    namespace: str,
+    target: str,
 ) -> None:
     r"""Create a domain-based DFS namespace (DomainV2).
 
@@ -69,9 +72,7 @@ def dfs_create(
 
     console.print(f"[blue][*][/] Creating DFS namespace: {namespace}...")
     result = ga.exec_powershell(
-        render_ps("ad_dfs_create",
-                  namespace=ps_quote(namespace),
-                  target=ps_quote(target)),
+        render_ps("ad_dfs_create", namespace=ps_quote(namespace), target=ps_quote(target)),
         timeout=60,
     )
     if result.stdout:
@@ -88,8 +89,12 @@ def dfs_create(
 @click.option("--target", required=True, help=r"UNC target path for the folder.")
 @needs_vm()
 def dfs_add_target(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    namespace: str, folder: str, target: str,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    namespace: str,
+    folder: str,
+    target: str,
 ) -> None:
     r"""Add a folder target to an existing DFS namespace.
 
@@ -105,7 +110,7 @@ def dfs_add_target(
     script = (
         f"$domain = (Get-ADDomain -Server localhost).DNSRoot\n"
         f"New-DfsnFolder "
-        f"-Path \"\\\\$domain\\{ps_quote(namespace)}\\{ps_quote(folder)}\" "
+        f'-Path "\\\\$domain\\{ps_quote(namespace)}\\{ps_quote(folder)}" '
         f"-TargetPath '{ps_quote(target)}' "
         f"-ErrorAction Stop"
     )
@@ -120,7 +125,9 @@ def dfs_add_target(
 @click.argument("namespace")
 @needs_vm()
 def dfs_delete(
-    cfg: Config, vm: VM, ga: GuestAgent,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
     namespace: str,
 ) -> None:
     """Remove a DFS namespace."""
@@ -130,12 +137,12 @@ def dfs_delete(
     console.print(f"[blue][*][/] Removing DFS namespace: {namespace}...")
     script = (
         f"$domain = (Get-ADDomain -Server localhost).DNSRoot\n"
-        f"$root = \"\\\\$domain\\{ps_quote(namespace)}\"\n"
-        f"Get-DfsnFolder -Path \"$root\\*\" -EA SilentlyContinue | "
+        f'$root = "\\\\$domain\\{ps_quote(namespace)}"\n'
+        f'Get-DfsnFolder -Path "$root\\*" -EA SilentlyContinue | '
         f"ForEach-Object {{ Remove-DfsnFolder -Path $_.Path -Force }}\n"
         f"try {{ Remove-DfsnRoot -Path $root -Force -EA Stop }}\n"
         f"catch {{\n"
-        f"  $dn = \"CN={ps_quote(namespace)},CN=Dfs-Configuration,CN=System,\"\n"
+        f'  $dn = "CN={ps_quote(namespace)},CN=Dfs-Configuration,CN=System,"\n'
         f"  $dn += (Get-ADDomain -Server localhost).DistinguishedName\n"
         f"  Remove-ADObject -Identity $dn -Server localhost -Recursive "
         f"-Confirm:$false -EA Stop\n"

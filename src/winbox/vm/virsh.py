@@ -7,7 +7,6 @@ import subprocess
 import xml.etree.ElementTree as ET
 from enum import Enum
 
-
 _GUEST_AGENT_CHANNEL = "org.qemu.guest_agent.0"
 
 _MAC_RE = re.compile(r"^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$")
@@ -27,11 +26,7 @@ def _parse_domiflist(stdout: str) -> list[tuple[str | None, str]]:
 
 def _virsh_err(result: subprocess.CompletedProcess[str]) -> str:
     """The stderr-or-stdout-or-exit-code detail reported when virsh fails."""
-    return (
-        result.stderr.strip()
-        or result.stdout.strip()
-        or f"virsh exit {result.returncode}"
-    )
+    return result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
 
 
 def agent_channel_connected(vm_name: str) -> bool:
@@ -43,9 +38,7 @@ def agent_channel_connected(vm_name: str) -> bool:
         domain = ET.fromstring(result.stdout)
     except ET.ParseError:
         return False
-    target = domain.find(
-        f"devices/channel/target[@name='{_GUEST_AGENT_CHANNEL}']"
-    )
+    target = domain.find(f"devices/channel/target[@name='{_GUEST_AGENT_CHANNEL}']")
     return target is not None and target.get("state") == "connected"
 
 

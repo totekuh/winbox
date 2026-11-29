@@ -48,10 +48,7 @@ def list_tools(cfg: Config) -> None:
         console.print("[yellow][!][/] Tools directory does not exist")
         return
 
-    files = sorted(
-        f for f in cfg.tools_dir.iterdir()
-        if f.is_file() and f.name not in _HIDDEN
-    )
+    files = sorted(f for f in cfg.tools_dir.iterdir() if f.is_file() and f.name not in _HIDDEN)
 
     if not files:
         console.print("No tools found.")

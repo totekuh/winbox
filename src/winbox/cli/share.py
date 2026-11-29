@@ -10,10 +10,9 @@ import click
 
 from winbox.cli import console, needs_vm
 from winbox.config import Config
-from winbox.ps import render_ps, ps_quote
-from winbox.validate import check_share_name, check_username, check_relative_path
-from winbox.vm import GuestAgent, VM
-
+from winbox.ps import ps_quote, render_ps
+from winbox.validate import check_relative_path, check_share_name, check_username
+from winbox.vm import VM, GuestAgent
 
 # ─── Validation (thin wrappers raising click-specific errors) ────────────────
 
@@ -133,10 +132,12 @@ def share_create(
 
     console.print(f"[blue][*][/] Creating share '{name}' at {path}...")
     result = ga.exec_powershell(
-        render_ps("share_create",
-                  share_name=ps_quote(name),
-                  path=ps_quote(path),
-                  access_params=access_params),
+        render_ps(
+            "share_create",
+            share_name=ps_quote(name),
+            path=ps_quote(path),
+            access_params=access_params,
+        ),
         timeout=30,
     )
     if result.exitcode != 0:
@@ -150,9 +151,7 @@ def share_create(
 @click.argument("name")
 @click.option("--purge", is_flag=True, help="Also delete the backing folder.")
 @needs_vm()
-def share_delete(
-    cfg: Config, vm: VM, ga: GuestAgent, name: str, purge: bool
-) -> None:
+def share_delete(cfg: Config, vm: VM, ga: GuestAgent, name: str, purge: bool) -> None:
     """Remove an SMB share.
 
     Use --purge to also delete the backing folder and its contents.
@@ -179,7 +178,9 @@ def share_delete(
             timeout=30,
         )
         if result.exitcode != 0:
-            console.print(f"[yellow][!][/] Share removed but folder cleanup failed: {result.stderr.strip()}")
+            console.print(
+                f"[yellow][!][/] Share removed but folder cleanup failed: {result.stderr.strip()}"
+            )
         else:
             console.print(f"[green][+][/] Backing folder {backing_path} deleted")
 
@@ -210,9 +211,7 @@ def share_list(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     help="Permission level (default: full).",
 )
 @needs_vm()
-def share_grant(
-    cfg: Config, vm: VM, ga: GuestAgent, name: str, user: str, permission: str
-) -> None:
+def share_grant(cfg: Config, vm: VM, ga: GuestAgent, name: str, user: str, permission: str) -> None:
     """Grant share access to a user.
 
     \b
@@ -224,10 +223,9 @@ def share_grant(
 
     console.print(f"[blue][*][/] Granting {ps_perm} access on '{name}' to {user}...")
     result = ga.exec_powershell(
-        render_ps("share_grant",
-                  share_name=ps_quote(name),
-                  account=ps_quote(user),
-                  permission=ps_perm),
+        render_ps(
+            "share_grant", share_name=ps_quote(name), account=ps_quote(user), permission=ps_perm
+        ),
         timeout=30,
     )
     if result.exitcode != 0:

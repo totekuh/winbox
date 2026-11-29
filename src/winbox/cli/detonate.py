@@ -29,7 +29,7 @@ from winbox.cli import console, needs_vm
 from winbox.cli.capture import pid_alive as _cap_pid_alive
 from winbox.cli.capture import read_pidfile as _cap_read_pidfile
 from winbox.config import Config
-from winbox.vm import GuestAgent, GuestAgentError, VM
+from winbox.vm import VM, GuestAgent, GuestAgentError
 
 
 def _ok(label: str, detail: str = "") -> None:
@@ -63,7 +63,8 @@ def _defender_realtime_on(ga: GuestAgent) -> bool | None:
     """True/False if Defender real-time protection is on, None if unknown."""
     try:
         result = ga.exec_powershell(
-            "(Get-MpComputerStatus).RealTimeProtectionEnabled", timeout=15,
+            "(Get-MpComputerStatus).RealTimeProtectionEnabled",
+            timeout=15,
         )
     except GuestAgentError:
         return None
@@ -151,8 +152,7 @@ def detonate_check(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     elif cfg.host_ip not in servers:
         _warn(
             "Guest DNS not pointed at sink",
-            f"configured: {', '.join(servers) or 'none'} — run "
-            f"`winbox dns set {cfg.host_ip}`",
+            f"configured: {', '.join(servers) or 'none'} — run `winbox dns set {cfg.host_ip}`",
         )
     elif sink_port is not None and sink_port != sk.DNS_PORT:
         _warn(

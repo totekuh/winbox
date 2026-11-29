@@ -5,11 +5,9 @@ from __future__ import annotations
 import textwrap
 from pathlib import Path
 
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
-
-
     _format_exec_result,
     _get_state,
 )
@@ -55,7 +53,9 @@ def upload(src: str, dst: str | None = None, timeout: int = 60) -> str:
 
     if dst is None:
         if is_dir:
-            return f"Uploaded {src_path.name}/ to Z:\\{src_path.name}\\ ({count} files, {total} bytes)"
+            return (
+                f"Uploaded {src_path.name}/ to Z:\\{src_path.name}\\ ({count} files, {total} bytes)"
+            )
         return f"Uploaded {src_path.name} to Z:\\{src_path.name} ({total} bytes)"
 
     vm_src = f"Z:\\{src_path.name}"

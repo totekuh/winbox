@@ -7,11 +7,11 @@ import time
 from typing import Any
 
 from winbox.kdbg.debugger.daemon._types import (
+    MAX_CAPTURE_BYTES_PER_TRACE,
     Breakpoint,
     CR3RestoreError,
     _CandidateReadFailed,
     _MemoryReadNeeded,
-    MAX_CAPTURE_BYTES_PER_TRACE,
 )
 from winbox.kdbg.debugger.predicate import (
     CaptureRead,
@@ -34,9 +34,7 @@ class _ActionMixin:
         """Build a closure for typed scalars and bounded raw captures."""
         rsp = self.rsp
         session = self
-        vcpu_hint = vcpu or (
-            self.stop.vcpu if self.stop is not None else self._pick_vcpu()
-        )
+        vcpu_hint = vcpu or (self.stop.vcpu if self.stop is not None else self._pick_vcpu())
         _UNMAPPED_SIGNS = (b"E14", b"E0E", b"E08", b"failed")
 
         def _read(addr: int, width: int = 8, *, raw: bool = False):
@@ -78,6 +76,7 @@ class _ActionMixin:
         vcpu: str | None = None,
     ):
         """Evaluate expressions with all successful reads under one CR3 swap."""
+
         def _probe_read(_addr: int, _width: int = 8, *, raw: bool = False):
             raise _MemoryReadNeeded()
 
@@ -86,9 +85,7 @@ class _ActionMixin:
         except _MemoryReadNeeded:
             pass
 
-        vcpu_hint = vcpu or (
-            self.stop.vcpu if self.stop is not None else self._pick_vcpu()
-        )
+        vcpu_hint = vcpu or (self.stop.vcpu if self.stop is not None else self._pick_vcpu())
         rsp = self.rsp
 
         def _direct_read(addr: int, width: int = 8, *, raw: bool = False):
@@ -118,8 +115,7 @@ class _ActionMixin:
         values: dict[str, str] = {}
         for expr_str, ast in zip(bp.actions, bp._action_asts):
             if isinstance(ast, CaptureRead) and (
-                bp.capture_bytes + bp.capture_bytes_per_hit
-                > MAX_CAPTURE_BYTES_PER_TRACE
+                bp.capture_bytes + bp.capture_bytes_per_hit > MAX_CAPTURE_BYTES_PER_TRACE
             ):
                 values[expr_str] = (
                     "error: capture trace byte budget exhausted "
@@ -133,13 +129,12 @@ class _ActionMixin:
                         rendered = "hex:" + val.data.hex()
                     elif val.kind == "ascii":
                         rendered = "ascii:" + "".join(
-                            chr(byte) if 32 <= byte < 127 else "."
-                            for byte in val.data
+                            chr(byte) if 32 <= byte < 127 else "." for byte in val.data
                         )
                     else:
-                        rendered = "utf16:" + val.data.decode(
-                            "utf-16-le", errors="replace"
-                        ).rstrip("\x00")
+                        rendered = "utf16:" + val.data.decode("utf-16-le", errors="replace").rstrip(
+                            "\x00"
+                        )
                     values[expr_str] = rendered
                 else:
                     values[expr_str] = f"0x{val:x}"
@@ -155,6 +150,7 @@ class _ActionMixin:
         vcpu: str,
     ) -> tuple[bool, dict[str, str] | None]:
         """Evaluate a fire's predicate and actions as one coherent batch."""
+
         def _evaluate(mem):
             truthy = True
             if bp._predicate is not None:
@@ -164,7 +160,10 @@ class _ActionMixin:
             return truthy, self._evaluate_action_values(bp, regs, mem)
 
         return self._evaluate_with_batched_reads(
-            regs, _evaluate, bp=bp, vcpu=vcpu,
+            regs,
+            _evaluate,
+            bp=bp,
+            vcpu=vcpu,
         )
 
     def _unfired_hw_bp_warnings(self, elapsed: float) -> dict[str, Any]:
@@ -217,6 +216,7 @@ class _ActionMixin:
     ) -> None:
         """Append one already-evaluated action result to the trace."""
         import json as _json
+
         rip = struct.unpack_from("<Q", regs, 128)[0]
         entry = {
             "hit": bp.trace_count,
@@ -256,4 +256,5 @@ class _ActionMixin:
 
     def _best_symbol_for_va(self, va: int) -> str | None:
         from winbox.kdbg.format import symbolicate_va
+
         return symbolicate_va(self.store, va)

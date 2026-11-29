@@ -10,17 +10,16 @@ from contextlib import contextmanager
 from typing import Any
 
 from winbox.config import Config
+from winbox.jobs import Job, JobMode, JobStore
+from winbox.kdbg.errors import bounded_details
 from winbox.vm import (
     VM,
-    VMState,
     GuestAgent,
     GuestAgentError,
     GuestAgentUnreachable,
     GuestExecAbandoned,
+    VMState,
 )
-from winbox.jobs import Job, JobMode, JobStore
-from winbox.kdbg.errors import bounded_details
-
 
 # ─── Research envelope ────────────────────────────────────────────────────────
 
@@ -56,26 +55,50 @@ def _research_error(exc: BaseException | str, *, operation: str) -> dict[str, An
         details = bounded_details(getattr(exc, "details", {}))
         recovery_by_code = {
             "no_session": ["Call kdbg_attach with the target PID, then retry."],
-            "stale_stop": ["Call kdbg_context at the current halt and retry without the stale cursor."],
+            "stale_stop": [
+                "Call kdbg_context at the current halt and retry without the stale cursor."
+            ],
             "busy": ["Poll the active operation or interrupt it before retrying."],
             "timeout": ["Check status before retrying with a bounded larger timeout."],
-            "worker_version_mismatch": ["Reload the MCP client or run kdbg_decomp_status, then retry."],
-            "identity_mismatch": ["Refresh the target module and symbols, then retry with the verified binary."],
+            "worker_version_mismatch": [
+                "Reload the MCP client or run kdbg_decomp_status, then retry."
+            ],
+            "identity_mismatch": [
+                "Refresh the target module and symbols, then retry with the verified binary."
+            ],
             "worker_not_running": ["Run kdbg_ghidra_run or retry the decompilation request."],
-            "stale_heartbeat": ["Inspect kdbg_decomp_status and restart the worker if the heartbeat remains stale."],
-            "analysis_required": ["Detach or continue the halted target, run kdbg_decomp_prepare for the verified module, then retry."],
-            "incomplete_result": ["Retry after the kernel list is stable, or set require_complete=false to inspect the validated prefix."],
-            "snapshot_budget_exceeded": ["Retry with a narrower scope or filter; the guest was already resumed."],
-            "cr3_poisoned": ["Detach without resuming and restore a safe VM snapshot or original CR3."],
+            "stale_heartbeat": [
+                "Inspect kdbg_decomp_status and restart the worker if the heartbeat remains stale."
+            ],
+            "analysis_required": [
+                "Detach or continue the halted target, run kdbg_decomp_prepare for the verified module, then retry."
+            ],
+            "incomplete_result": [
+                "Retry after the kernel list is stable, or set require_complete=false to inspect the validated prefix."
+            ],
+            "snapshot_budget_exceeded": [
+                "Retry with a narrower scope or filter; the guest was already resumed."
+            ],
+            "cr3_poisoned": [
+                "Detach without resuming and restore a safe VM snapshot or original CR3."
+            ],
         }
         recovery = recovery_by_code.get(code, [])
-    elif ("no kdbg session" in lower or "no session is attached" in lower
-            or "no kdbg daemon" in lower or "daemon is not running" in lower):
+    elif (
+        "no kdbg session" in lower
+        or "no session is attached" in lower
+        or "no kdbg daemon" in lower
+        or "daemon is not running" in lower
+    ):
         code = "no_session"
         recovery = ["Call kdbg_attach with the target PID, then retry."]
-    elif ("stop changed" in lower or "stale" in lower
-          or "continuation no longer matches" in lower
-          or "stop id" in lower and "does not match" in lower):
+    elif (
+        "stop changed" in lower
+        or "stale" in lower
+        or "continuation no longer matches" in lower
+        or "stop id" in lower
+        and "does not match" in lower
+    ):
         code = "stale_stop"
         retryable = True
         recovery = ["Call kdbg_context at the current halt and retry without the stale cursor."]
@@ -92,19 +115,36 @@ def _research_error(exc: BaseException | str, *, operation: str) -> dict[str, An
     elif "worker api" in lower or "reload/version" in lower:
         code = "worker_version_mismatch"
         recovery = ["Reload the MCP client or run kdbg_decomp_status, then retry."]
-    elif ("identity" in lower or "wrong build" in lower
-          or "exact cached pe" in lower or "codeview" in lower):
+    elif (
+        "identity" in lower
+        or "wrong build" in lower
+        or "exact cached pe" in lower
+        or "codeview" in lower
+    ):
         code = "identity_mismatch"
         recovery = ["Refresh the target module and symbols, then retry with the verified binary."]
-    elif ("not installed" in lower or "unavailable" in lower
-          or "not listening" in lower or "not found" in lower):
+    elif (
+        "not installed" in lower
+        or "unavailable" in lower
+        or "not listening" in lower
+        or "not found" in lower
+    ):
         code = "prerequisite_missing"
-        recovery = ["Inspect the relevant status tool and install or start the missing prerequisite."]
-    elif ("must be" in lower or "between" in lower or "at most" in lower
-          or "cap is" in lower or "mutually exclusive" in lower
-          or "invalid" in lower or "not a valid" in lower or "requires detail" in lower
-          or "too large" in lower
-          or "does not match the current job" in lower):
+        recovery = [
+            "Inspect the relevant status tool and install or start the missing prerequisite."
+        ]
+    elif (
+        "must be" in lower
+        or "between" in lower
+        or "at most" in lower
+        or "cap is" in lower
+        or "mutually exclusive" in lower
+        or "invalid" in lower
+        or "not a valid" in lower
+        or "requires detail" in lower
+        or "too large" in lower
+        or "does not match the current job" in lower
+    ):
         code = "invalid_argument"
     error = {
         "code": code,
@@ -165,6 +205,7 @@ def _ensure_vm_ready() -> tuple[Config, VM, GuestAgent]:
         vm.start()
     elif state == VMState.PAUSED:
         from winbox.kdbg.debugger.client import DaemonClient
+
         if DaemonClient(cfg).session_alive():
             raise RuntimeError(
                 "VM is halted by a kdbg debug session. "
@@ -185,6 +226,7 @@ def _ensure_vm_ready() -> tuple[Config, VM, GuestAgent]:
 
 
 # ─── Internal: guest-exec error translation ────────────────────────────────
+
 
 def _guest_error_message(exc: GuestAgentError, vm: VM) -> str:
     """Turn a guest-exec failure into an actionable one-liner for the client."""
@@ -213,6 +255,7 @@ def _guest_errors(vm: VM):
 
 
 # ─── Internal: Python execution ────────────────────────────────────────────
+
 
 def _exec_python(
     code: str,
@@ -254,8 +297,11 @@ def _exec_python(
                 result = ga.exec(f"python.exe {vm_script}", timeout=timeout)
             else:
                 result = ga.exec_argv(
-                    "python.exe", [vm_script], timeout=timeout,
-                    user=user, password=password,
+                    "python.exe",
+                    [vm_script],
+                    timeout=timeout,
+                    user=user,
+                    password=password,
                 )
         return {
             "exitcode": result.exitcode,
@@ -317,8 +363,11 @@ def _launch_bg_job(cfg: Config, launch, label: str) -> str:
     def _build(job_id: int) -> Job:
         pid = launch(job_id, nonce)
         return Job(
-            id=job_id, pid=pid, command=label,
-            mode=JobMode.BUFFERED, nonce=nonce,
+            id=job_id,
+            pid=pid,
+            command=label,
+            mode=JobMode.BUFFERED,
+            nonce=nonce,
         )
 
     job = store.claim(_build)
@@ -326,7 +375,10 @@ def _launch_bg_job(cfg: Config, launch, label: str) -> str:
 
 
 def _execution_json(result) -> str:
-    return _json.dumps({
-        "stdout": result.stdout, "stderr": result.stderr,
-        "exitcode": result.exitcode,
-    })
+    return _json.dumps(
+        {
+            "stdout": result.stdout,
+            "stderr": result.stderr,
+            "exitcode": result.exitcode,
+        }
+    )

@@ -9,40 +9,43 @@ from pathlib import Path
 
 import click
 
-from winbox.setup import installer
 from winbox.cli import console, ensure_running, needs_vm
-from winbox.config import Config, DISPLAY_MODES
+from winbox.config import DISPLAY_MODES, Config
 from winbox.osprofile import OS_PROFILES
-from winbox.vm import GuestAgent, GuestAgentError
+from winbox.setup import installer
 from winbox.setup.iso import download_iso
-from winbox.vm import VM
+from winbox.vm import VM, GuestAgent, GuestAgentError
 
 
 @click.command()
 @click.option(
-    "--iso", "windows_iso",
+    "--iso",
+    "windows_iso",
     type=click.Path(exists=True),
     help="Path to a Windows ISO (matching --os). Skips auto-download.",
 )
 @click.option("--yes", "-y", is_flag=True, help="Skip confirmation prompts.")
 @click.option(
-    "--os", "os_key",
+    "--os",
+    "os_key",
     type=click.Choice(sorted(OS_PROFILES)),
     default=None,
     help="Which Windows to build (default: server2022, or VM_OS from config).",
 )
 @click.option(
-    "--desktop", is_flag=True,
+    "--desktop",
+    is_flag=True,
     help="Server only: install Desktop Experience instead of Server Core "
-         "(needed for Office/GUI apps).",
+    "(needed for Office/GUI apps).",
 )
 @click.option(
-    "--display", "display",
+    "--display",
+    "display",
     type=click.Choice(list(DISPLAY_MODES)),
     default=None,
     help="VM display stack (default: vnc, or VM_DISPLAY from config). "
-         "'spice' adds QXL + spice-guest-tools for dynamic resolution and "
-         "host<->guest clipboard — workstation VMs only, NOT for detonation.",
+    "'spice' adds QXL + spice-guest-tools for dynamic resolution and "
+    "host<->guest clipboard — workstation VMs only, NOT for detonation.",
 )
 @click.pass_context
 def setup(

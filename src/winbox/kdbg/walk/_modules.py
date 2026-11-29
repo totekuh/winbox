@@ -9,7 +9,7 @@ from winbox.kdbg.debugger.reader import snapshot_operation
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.memory import PageWalkError, WalkCache, read_virt_cr3
 from winbox.kdbg.store import SymbolStoreError
-
+from winbox.kdbg.walk import _layout
 from winbox.kdbg.walk._records import (
     MAX_MODULES,
     MAX_USER_MODULES,
@@ -17,7 +17,6 @@ from winbox.kdbg.walk._records import (
     ProcessRecord,
     UserModuleRecord,
 )
-from winbox.kdbg.walk import _layout
 
 if TYPE_CHECKING:
     from winbox.kdbg.store import SymbolStore
@@ -58,7 +57,9 @@ def list_modules(
         except (HmpError, PageWalkError) as e:
             logger.warning(
                 "list_modules: walk truncated at LDR_DATA_TABLE_ENTRY 0x%x (%d returned): %s",
-                entry, len(results), e,
+                entry,
+                len(results),
+                e,
             )
             break
         results.append(ModuleRecord(name=name, base=base, size=size, entry=entry))
@@ -97,8 +98,10 @@ def _wow64_peb(
     if wow64_off is None:
         raise SymbolStoreError("_EPROCESS.WoW64Process is absent from nt types")
     wow64 = _layout._read_u64(
-        vm_name, target.directory_table_base,
-        target.eprocess + int(wow64_off), cache,
+        vm_name,
+        target.directory_table_base,
+        target.eprocess + int(wow64_off),
+        cache,
     )
     if wow64 == 0:
         return 0
@@ -107,7 +110,10 @@ def _wow64_peb(
     if peb_off is None:
         raise SymbolStoreError("_EWOW64PROCESS.Peb is absent from nt types")
     peb32 = _layout._read_u64(
-        vm_name, target.directory_table_base, wow64 + int(peb_off), cache,
+        vm_name,
+        target.directory_table_base,
+        wow64 + int(peb_off),
+        cache,
     )
     if peb32 >= (1 << 32):
         raise PageWalkError(f"invalid WoW64 PEB pointer 0x{peb32:x}")
@@ -115,7 +121,10 @@ def _wow64_peb(
 
 
 def _read_unicode_string32(
-    vm_name: str, cr3: int, va: int, cache: WalkCache,
+    vm_name: str,
+    cr3: int,
+    va: int,
+    cache: WalkCache,
 ) -> str:
     header = read_virt_cr3(vm_name, cr3, va, 8, cache=cache)
     if len(header) != 8:
@@ -126,9 +135,7 @@ def _read_unicode_string32(
     if length == 0:
         return ""
     if length & 1 or length > maximum or length > 0x2000 or buffer == 0:
-        raise PageWalkError(
-            f"invalid UNICODE_STRING32 length={length} maximum={maximum}"
-        )
+        raise PageWalkError(f"invalid UNICODE_STRING32 length={length} maximum={maximum}")
     raw = read_virt_cr3(vm_name, cr3, buffer, length, cache=cache)
     if len(raw) != length:
         raise PageWalkError(f"short UNICODE_STRING32 payload {len(raw)}/{length}")
@@ -168,14 +175,22 @@ def _list_wow64_modules(
         except (HmpError, PageWalkError) as exc:
             logger.warning(
                 "list_user_modules: WoW64 walk truncated at 0x%x in pid %d: %s",
-                entry, target.pid, exc,
+                entry,
+                target.pid,
+                exc,
             )
             break
         if base:
-            results.append(UserModuleRecord(
-                name=name, base=base, size=size, full_path=full, entry=entry,
-                architecture="x86",
-            ))
+            results.append(
+                UserModuleRecord(
+                    name=name,
+                    base=base,
+                    size=size,
+                    full_path=full,
+                    entry=entry,
+                    architecture="x86",
+                )
+            )
         flink = next_flink
     return results
 
@@ -223,7 +238,8 @@ def list_user_modules(
     except (HmpError, PageWalkError) as e:
         logger.warning(
             "list_user_modules: could not read PEB.Ldr list head for pid %d: %s",
-            target.pid, e,
+            target.pid,
+            e,
         )
         return []
 
@@ -238,23 +254,40 @@ def list_user_modules(
             base = _layout._read_u64(vm_name, target_cr3, entry + dll_base_off, cache)
             size = _layout._read_u32(vm_name, target_cr3, entry + size_off, cache)
             name = _layout._read_unicode_string(
-                vm_name, target_cr3, entry + base_name_off, store, cache,
+                vm_name,
+                target_cr3,
+                entry + base_name_off,
+                store,
+                cache,
             )
             full = _layout._read_unicode_string(
-                vm_name, target_cr3, entry + full_name_off, store, cache,
+                vm_name,
+                target_cr3,
+                entry + full_name_off,
+                store,
+                cache,
             )
         except (HmpError, PageWalkError) as e:
             logger.warning(
                 "list_user_modules: walk truncated at LDR_DATA_TABLE_ENTRY 0x%x "
                 "in pid %d (%d returned): %s",
-                entry, target.pid, len(results), e,
+                entry,
+                target.pid,
+                len(results),
+                e,
             )
             break
         if base != 0:
-            results.append(UserModuleRecord(
-                name=name, base=base, size=size, full_path=full, entry=entry,
-                architecture="x64",
-            ))
+            results.append(
+                UserModuleRecord(
+                    name=name,
+                    base=base,
+                    size=size,
+                    full_path=full,
+                    entry=entry,
+                    architecture="x64",
+                )
+            )
         flink = _layout._read_u64(vm_name, target_cr3, flink, cache)
     if len(results) >= MAX_USER_MODULES:
         logger.warning(
@@ -264,14 +297,16 @@ def list_user_modules(
     if len(results) < MAX_USER_MODULES:
         try:
             wow64_modules = _list_wow64_modules(
-                vm_name, store, target, cache,
+                vm_name,
+                store,
+                target,
+                cache,
                 limit=MAX_USER_MODULES - len(results),
             )
-            x86_identities = {
-                (module.base, module.name.casefold()) for module in wow64_modules
-            }
+            x86_identities = {(module.base, module.name.casefold()) for module in wow64_modules}
             results = [
-                module for module in results
+                module
+                for module in results
                 if (module.base, module.name.casefold()) not in x86_identities
             ]
             results.extend(wow64_modules)

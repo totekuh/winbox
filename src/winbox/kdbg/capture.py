@@ -16,16 +16,22 @@ from winbox.config import Config
 from winbox.kdbg.debugger.reader import debug_snapshot, snapshot_metadata, snapshot_phase
 from winbox.kdbg.memory import WalkCache
 from winbox.kdbg.objects import (
-    ObjectEvidenceError, ensure_object_layouts, handle_table_status, token_evidence,
+    ObjectEvidenceError,
+    ensure_object_layouts,
+    handle_table_status,
+    token_evidence,
 )
 from winbox.kdbg.presentation import filetime_utc, thread_presentation_fields
 from winbox.kdbg.store import SymbolStore
 from winbox.kdbg.vad import VadError, ensure_vad_layouts, list_vads
 from winbox.kdbg.walk import (
-    ProcessRecord, find_process, list_modules, list_processes_detailed,
-    list_threads, list_user_modules,
+    ProcessRecord,
+    find_process,
+    list_modules,
+    list_processes_detailed,
+    list_threads,
+    list_user_modules,
 )
-
 
 SCHEMA = "winbox.kdbg-capture/1"
 _NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
@@ -77,7 +83,8 @@ def _thread_record(thread: Any) -> dict[str, Any]:
 
 def _module_record(module: Any) -> dict[str, Any]:
     result = {
-        "base": f"0x{module.base:016x}", "size": module.size,
+        "base": f"0x{module.base:016x}",
+        "size": module.size,
         "name": module.name,
     }
     for field in ("path", "architecture"):
@@ -105,7 +112,11 @@ def _boot_identity(vm_name: str, store: SymbolStore, cache: WalkCache) -> dict[s
 
 
 def capture_process_in_snapshot(
-    cfg: Config, store: SymbolStore, pid: int, *, require_complete: bool = False,
+    cfg: Config,
+    store: SymbolStore,
+    pid: int,
+    *,
+    require_complete: bool = False,
 ) -> dict[str, Any]:
     """Build a bounded process capture while an existing snapshot is active."""
     cache = WalkCache()
@@ -126,8 +137,13 @@ def capture_process_in_snapshot(
     with snapshot_phase("vad_walk"):
         try:
             vads = list_vads(
-                cfg.vm_name, store, target, cache=cache, executable_only=True,
-                limit=256, probe_header=True,
+                cfg.vm_name,
+                store,
+                target,
+                cache=cache,
+                executable_only=True,
+                limit=256,
+                probe_header=True,
             )
             vads_value = vads.public()
             vads_error = None
@@ -182,7 +198,9 @@ def capture_process_in_snapshot(
     return result
 
 
-def capture_system_in_snapshot(cfg: Config, store: SymbolStore, *, require_complete: bool = False) -> dict[str, Any]:
+def capture_system_in_snapshot(
+    cfg: Config, store: SymbolStore, *, require_complete: bool = False
+) -> dict[str, Any]:
     cache = WalkCache()
     with snapshot_phase("process_walk"):
         walked = list_processes_detailed(cfg.vm_name, store, cache=cache)
@@ -203,7 +221,11 @@ def capture_system_in_snapshot(cfg: Config, store: SymbolStore, *, require_compl
 
 
 def capture_live(
-    cfg: Config, store: SymbolStore, *, profile: str, pid: int | None = None,
+    cfg: Config,
+    store: SymbolStore,
+    *,
+    profile: str,
+    pid: int | None = None,
     require_complete: bool = False,
 ) -> dict[str, Any]:
     if profile not in {"process", "system"}:
@@ -220,8 +242,11 @@ def capture_live(
         with snapshot_phase("capture"):
             payload = (
                 capture_process_in_snapshot(cfg, store, int(pid), require_complete=require_complete)
-                if profile == "process" else capture_system_in_snapshot(
-                    cfg, store, require_complete=require_complete,
+                if profile == "process"
+                else capture_system_in_snapshot(
+                    cfg,
+                    store,
+                    require_complete=require_complete,
                 )
             )
         metadata = snapshot_metadata(snapshot)
@@ -235,7 +260,9 @@ def capture_live(
     }
 
 
-def _boot_identity_for_capture(payload: dict[str, Any], cfg: Config, store: SymbolStore) -> dict[str, Any]:
+def _boot_identity_for_capture(
+    payload: dict[str, Any], cfg: Config, store: SymbolStore
+) -> dict[str, Any]:
     """Capture-safe identity already read during the stop when available.
 
     ``capture_live`` calls this only after resume, so it must use the saved
@@ -292,7 +319,9 @@ class CaptureStore:
         path = self.path(name)
         with self._exclusive(name):
             descriptor, temporary_name = tempfile.mkstemp(
-                prefix=f".{path.name}.", suffix=".tmp", dir=path.parent,
+                prefix=f".{path.name}.",
+                suffix=".tmp",
+                dir=path.parent,
             )
             temporary = Path(temporary_name)
             try:
@@ -305,7 +334,12 @@ class CaptureStore:
                 os.replace(temporary, path)
             finally:
                 temporary.unlink(missing_ok=True)
-        return {"name": name, "path": str(path), "schema": SCHEMA, "captured_at": capture.get("captured_at")}
+        return {
+            "name": name,
+            "path": str(path),
+            "schema": SCHEMA,
+            "captured_at": capture.get("captured_at"),
+        }
 
     def load(self, name: str) -> dict[str, Any]:
         path = self.path(name)
@@ -330,12 +364,14 @@ class CaptureStore:
         for path in entries[:128]:
             try:
                 value = self.load(path.stem)
-                rows.append({
-                    "name": path.stem, "profile": value.get("capture", {}).get("profile"),
-                    "captured_at": value.get("captured_at"), "size": path.stat().st_size,
-                })
+                rows.append(
+                    {
+                        "name": path.stem,
+                        "profile": value.get("capture", {}).get("profile"),
+                        "captured_at": value.get("captured_at"),
+                        "size": path.stat().st_size,
+                    }
+                )
             except (CaptureError, OSError):
                 continue
         return {"count": len(rows), "captures": rows}
-
-

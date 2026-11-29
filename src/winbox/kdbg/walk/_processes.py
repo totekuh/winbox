@@ -8,16 +8,15 @@ from typing import TYPE_CHECKING, Iterator
 from winbox.kdbg.debugger.reader import snapshot_operation
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.memory import PageWalkError, WalkCache, read_virt_cr3
-
+from winbox.kdbg.walk import _layout
 from winbox.kdbg.walk._records import (
     MAX_PROCESSES,
     ProcessRecord,
     ProcessWalkResult,
     ProcessWalkTruncation,
     _ProcessLayout,
+    _ProcessSpan,
 )
-from winbox.kdbg.walk import _layout
-from winbox.kdbg.walk._records import _ProcessSpan
 
 if TYPE_CHECKING:
     from winbox.kdbg.store import SymbolStore
@@ -43,18 +42,21 @@ def _process_layout(store: SymbolStore) -> _ProcessLayout:
     raw_user_dtb = kproc_fields.get("UserDirectoryTableBase", {}).get("off")
     user_dtb = (
         _layout._layout_field(kproc, "_KPROCESS", "UserDirectoryTableBase", 8).offset
-        if raw_user_dtb is not None else None
+        if raw_user_dtb is not None
+        else None
     )
     eproc_fields = eproc["fields"]
     raw_create_time = eproc_fields.get("CreateTime", {}).get("off")
     raw_exit_time = eproc_fields.get("ExitTime", {}).get("off")
     create_time = (
         _layout._layout_field(eproc, "_EPROCESS", "CreateTime", 8).offset
-        if raw_create_time is not None else None
+        if raw_create_time is not None
+        else None
     )
     exit_time = (
         _layout._layout_field(eproc, "_EPROCESS", "ExitTime", 8).offset
-        if raw_exit_time is not None else None
+        if raw_exit_time is not None
+        else None
     )
 
     fields = [(active_links, 16), (image_name, 15), (pid, 8), (dtb, 8)]
@@ -75,9 +77,7 @@ def _process_layout(store: SymbolStore) -> _ProcessLayout:
             f"struct size 0x{eproc_size:x}"
         )
     if field_end - field_start > 0x10000:
-        raise HmpError(
-            f"EPROCESS field span is implausibly large: 0x{field_end - field_start:x}"
-        )
+        raise HmpError(f"EPROCESS field span is implausibly large: 0x{field_end - field_start:x}")
 
     spans: list[_ProcessSpan] = []
     for offset, size in sorted(fields):
@@ -109,7 +109,11 @@ def _read_process_entry(
     chunks: list[tuple[_ProcessSpan, bytes]] = []
     for span in layout.spans:
         raw = read_virt_cr3(
-            vm_name, cr3, eprocess + span.start, span.size, cache=cache,
+            vm_name,
+            cr3,
+            eprocess + span.start,
+            span.size,
+            cache=cache,
         )
         if len(raw) != span.size:
             raise HmpError(
@@ -122,31 +126,32 @@ def _read_process_entry(
         for span, raw in chunks:
             if span.start <= offset and offset + size <= span.start + span.size:
                 start = offset - span.start
-                return raw[start:start + size]
+                return raw[start : start + size]
         raise HmpError(f"EPROCESS field at +0x{offset:x} is outside read spans")
 
     pid = int.from_bytes(field(layout.pid, 8), "little")
     dtb = int.from_bytes(field(layout.dtb, 8), "little")
-    name = field(layout.image_name, 15).split(b"\x00", 1)[0].decode(
-        "latin-1", errors="replace",
+    name = (
+        field(layout.image_name, 15)
+        .split(b"\x00", 1)[0]
+        .decode(
+            "latin-1",
+            errors="replace",
+        )
     )
     next_flink = int.from_bytes(field(layout.active_links, 8), "little")
     user_dtb = 0
     if layout.user_dtb is not None:
         raw_user_dtb = int.from_bytes(field(layout.user_dtb, 8), "little")
-        if (
-            raw_user_dtb != 0
-            and (raw_user_dtb & 0xFFF) == 0
-            and raw_user_dtb < (1 << 52)
-        ):
+        if raw_user_dtb != 0 and (raw_user_dtb & 0xFFF) == 0 and raw_user_dtb < (1 << 52):
             user_dtb = raw_user_dtb
     create_time = (
         int.from_bytes(field(layout.create_time, 8), "little")
-        if layout.create_time is not None else 0
+        if layout.create_time is not None
+        else 0
     )
     exit_time = (
-        int.from_bytes(field(layout.exit_time, 8), "little")
-        if layout.exit_time is not None else 0
+        int.from_bytes(field(layout.exit_time, 8), "little") if layout.exit_time is not None else 0
     )
     return ProcessRecord(
         pid=pid,
@@ -179,12 +184,18 @@ def _iter_processes(
         eproc = flink - layout.active_links
         try:
             record, next_flink = _read_process_entry(
-                vm_name, cr3, eproc, layout, cache,
+                vm_name,
+                cr3,
+                eproc,
+                layout,
+                cache,
             )
         except (HmpError, PageWalkError) as e:
             logger.warning(
                 "list_processes: walk truncated at EPROCESS 0x%x (%d returned): %s",
-                eproc, count, e,
+                eproc,
+                count,
+                e,
             )
             break
         count += 1
@@ -229,13 +240,22 @@ def list_processes_detailed(
     seen: set[int] = set()
 
     def partial(
-        stage: str, reason: str, *, link: int | None = None, eprocess: int | None = None,
+        stage: str,
+        reason: str,
+        *,
+        link: int | None = None,
+        eprocess: int | None = None,
     ) -> ProcessWalkResult:
         return ProcessWalkResult(
-            records, False, reason,
+            records,
+            False,
+            reason,
             ProcessWalkTruncation(
-                stage=stage, reason=reason, returned=len(records),
-                link=link, eprocess=eprocess,
+                stage=stage,
+                reason=reason,
+                returned=len(records),
+                link=link,
+                eprocess=eprocess,
             ),
         )
 
@@ -252,8 +272,10 @@ def list_processes_detailed(
         eprocess = flink - layout.active_links
         if not _layout._is_kernel_pointer(eprocess):
             return partial(
-                "entry", f"invalid EPROCESS pointer 0x{eprocess:x}",
-                link=flink, eprocess=eprocess,
+                "entry",
+                f"invalid EPROCESS pointer 0x{eprocess:x}",
+                link=flink,
+                eprocess=eprocess,
             )
         try:
             record, flink = _read_process_entry(vm_name, cr3, eprocess, layout, cache)
@@ -301,6 +323,10 @@ def read_process_identity(
     head = store.resolve("PsActiveProcessHead")
     kernel_cr3, _, selected_cache = _layout._read_kernel_list_head(vm_name, head, None)
     record, _ = _read_process_entry(
-        vm_name, kernel_cr3, eprocess, layout, cache or selected_cache,
+        vm_name,
+        kernel_cr3,
+        eprocess,
+        layout,
+        cache or selected_cache,
     )
     return record

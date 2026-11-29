@@ -6,7 +6,6 @@ import bisect
 from dataclasses import dataclass
 from typing import Iterable
 
-
 SCHEMA = "winbox.kdbg-static-search/1"
 XREF_SCHEMA = "winbox.kdbg-direct-call-xrefs/1"
 MAX_QUERY_CHARS = 256
@@ -48,7 +47,7 @@ def _hex(value: int) -> str:
 
 
 def _bounded_text(value: str, limit: int = 260) -> str:
-    return value if len(value) <= limit else value[:limit - 3] + "..."
+    return value if len(value) <= limit else value[: limit - 3] + "..."
 
 
 def _validate_module(module: object, *, required: bool = True) -> str:

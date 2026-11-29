@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING
 
 from winbox.vm.net import VMNetMixin
 from winbox.vm.virsh import (  # noqa: F401 — re-exported
-    VMState, agent_channel_connected, virsh_run,
+    VMState,
+    agent_channel_connected,
+    virsh_run,
 )
 
 if TYPE_CHECKING:
@@ -147,12 +149,17 @@ class VM(VMNetMixin):
 
     def snapshot_create(self, name: str) -> None:
         result = virsh_run(
-            "snapshot-create-as", self.name, name,
-            "--description", f"winbox snapshot: {name}",
+            "snapshot-create-as",
+            self.name,
+            name,
+            "--description",
+            f"winbox snapshot: {name}",
             check=False,
         )
         if result.returncode != 0:
-            msg = result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
+            msg = (
+                result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
+            )
             raise RuntimeError(msg)
 
     def snapshot_revert(self, name: str) -> None:

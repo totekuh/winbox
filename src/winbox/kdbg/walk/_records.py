@@ -7,7 +7,6 @@ from typing import Any
 
 from winbox.kdbg.hmp import HmpError
 
-
 MAX_PROCESSES = 4096
 MAX_MODULES = 1024
 MAX_USER_MODULES = 1024
@@ -319,5 +318,3 @@ class _WaitLayout:
     wait_block_object: _ThreadField
     dispatcher_type: _ThreadField
     mutant_owner_thread: _ThreadField
-
-

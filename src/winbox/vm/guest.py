@@ -7,19 +7,20 @@ import time
 import uuid
 from typing import TYPE_CHECKING
 
+from winbox.vm.guest_transport import GuestAgentBase
 from winbox.vm.guest_types import (  # noqa: F401 — re-exported
-    ExecResult,
-    GuestAgentError,
-    GuestAgentUnreachable,
-    GuestExecAbandoned,
-    GuestExecTimeout,
-    RUNEX_PATH,
     _LAUNCH_RETRIES,
     _LAUNCH_RETRY_DELAY,
     _MAX_STALE_DISCARDS,
     _MAX_TRANSIENT_ERRORS,
     _NEVER_SPAWNED_PID,
     _UNKNOWN_PID_PROBE_ATTEMPTS,
+    RUNEX_PATH,
+    ExecResult,
+    GuestAgentError,
+    GuestAgentUnreachable,
+    GuestExecAbandoned,
+    GuestExecTimeout,
     _clixml_to_text,
     _decode_b64,
     _decode_clixml_escapes,
@@ -28,7 +29,6 @@ from winbox.vm.guest_types import (  # noqa: F401 — re-exported
     _strip_nonce,
     _validate_credentials,
 )
-from winbox.vm.guest_transport import GuestAgentBase
 
 if TYPE_CHECKING:
     from winbox.config import Config
@@ -165,16 +165,17 @@ class GuestAgent(GuestAgentBase):
 
         deadline = time.monotonic() + timeout
         ret = self._poll_exec(
-            pid, deadline=deadline, timeout=timeout,
-            poll_interval=poll_interval, resolve=resolve,
+            pid,
+            deadline=deadline,
+            timeout=timeout,
+            poll_interval=poll_interval,
+            resolve=resolve,
         )
         stdout = _decode_b64(ret.get("out-data", ""))
         exitcode = ret.get("exitcode", -1)
         stderr = _decode_b64(ret.get("err-data", ""))
 
-        return ExecResult(
-            exitcode=exitcode, stdout=_strip_nonce(stdout, nonce), stderr=stderr
-        )
+        return ExecResult(exitcode=exitcode, stdout=_strip_nonce(stdout, nonce), stderr=stderr)
 
     def exec_argv(
         self,
@@ -218,10 +219,12 @@ class GuestAgent(GuestAgentBase):
                 return ret
             first_poll = False
             try:
-                behind = self._raw_command({
-                    "execute": "guest-exec-status",
-                    "arguments": {"pid": pid},
-                })
+                behind = self._raw_command(
+                    {
+                        "execute": "guest-exec-status",
+                        "arguments": {"pid": pid},
+                    }
+                )
             except GuestAgentError:
                 return ret
             behind_ret = behind.get("return", {})
@@ -233,8 +236,11 @@ class GuestAgent(GuestAgentBase):
 
         deadline = time.monotonic() + timeout
         ret = self._poll_exec(
-            pid, deadline=deadline, timeout=timeout,
-            poll_interval=poll_interval, resolve=resolve,
+            pid,
+            deadline=deadline,
+            timeout=timeout,
+            poll_interval=poll_interval,
+            resolve=resolve,
         )
 
         exitcode = ret.get("exitcode", -1)
@@ -242,7 +248,9 @@ class GuestAgent(GuestAgentBase):
         stderr = _decode_b64(ret.get("err-data", ""))
         if user is not None or path.casefold() == RUNEX_PATH.casefold():
             exitcode = _normalized_runex_exitcode(
-                exitcode, stdout, stderr,
+                exitcode,
+                stdout,
+                stderr,
             )
 
         return ExecResult(exitcode=exitcode, stdout=stdout, stderr=stderr)
@@ -263,7 +271,10 @@ class GuestAgent(GuestAgentBase):
             result = self.exec(cmd, timeout=timeout)
         else:
             result = self.exec(
-                cmd, timeout=timeout, user=user, password=password,
+                cmd,
+                timeout=timeout,
+                user=user,
+                password=password,
             )
         return ExecResult(
             exitcode=result.exitcode,

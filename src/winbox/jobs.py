@@ -107,7 +107,8 @@ class JobStore:
         data = json.dumps([j.to_dict() for j in self._jobs.values()], indent=2)
         # Atomic write: temp file + rename to prevent corruption on crash
         fd, tmp = tempfile.mkstemp(
-            dir=str(self._path.parent), suffix=".tmp",
+            dir=str(self._path.parent),
+            suffix=".tmp",
         )
         try:
             with os.fdopen(fd, "w") as f:
@@ -169,8 +170,11 @@ class JobStore:
             self._load()
             job_id = max(self._jobs, default=0) + 1
             placeholder = Job(
-                id=job_id, pid=0, command="(spawning)",
-                mode=JobMode.BUFFERED, status=JobStatus.RUNNING,
+                id=job_id,
+                pid=0,
+                command="(spawning)",
+                mode=JobMode.BUFFERED,
+                status=JobStatus.RUNNING,
             )
             self._jobs[job_id] = placeholder
             self._save()
@@ -184,9 +188,7 @@ class JobStore:
             if job.id != job_id:
                 del self._jobs[job_id]
                 self._save()
-                raise ValueError(
-                    f"build() must return Job with id={job_id}, got {job.id}"
-                )
+                raise ValueError(f"build() must return Job with id={job_id}, got {job.id}")
             self._jobs[job.id] = job
             self._save()
         return job

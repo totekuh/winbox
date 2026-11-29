@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 from winbox.config import Config
-from winbox.kdbg.errors import bounded_details, parse_error_info
 from winbox.kdbg.debugger.daemon import (
     lock_path,
     session_path,
@@ -28,6 +27,7 @@ from winbox.kdbg.debugger.protocol import (
     read_line,
     request,
 )
+from winbox.kdbg.errors import bounded_details, parse_error_info
 
 
 class ClientError(RuntimeError):
@@ -68,6 +68,7 @@ class DaemonClient:
         daemon death, so stale lock files don't fool us.
         """
         import fcntl
+
         path = lock_path(self.cfg)
         if not path.exists():
             return False
@@ -140,14 +141,17 @@ class DaemonClient:
                 raise ClientError(
                     f"kdbg daemon unreachable ({e}); "
                     "the daemon may have died — re-run `winbox kdbg attach <pid>`",
-                    code="daemon_unreachable", retryable=True,
+                    code="daemon_unreachable",
+                    retryable=True,
                 ) from e
             try:
                 s.sendall(encode(request(op, **args)))
                 line = read_line(s)
             except ProtocolError as e:
                 raise ClientError(
-                    f"reply parse: {e}", code="invalid_response", retryable=True,
+                    f"reply parse: {e}",
+                    code="invalid_response",
+                    retryable=True,
                 ) from e
             except OSError as e:
                 # The daemon can die *after* we connect — tearing down a
@@ -157,7 +161,8 @@ class DaemonClient:
                 raise ClientError(
                     f"kdbg daemon went away mid-request ({e}); "
                     "re-run `winbox kdbg attach <pid>` if you still need a session",
-                    code="daemon_unreachable", retryable=True,
+                    code="daemon_unreachable",
+                    retryable=True,
                 ) from e
         finally:
             try:
@@ -169,15 +174,19 @@ class DaemonClient:
             reply = decode(line)
         except ProtocolError as e:
             raise ClientError(
-                f"reply parse: {e}", code="invalid_response", retryable=True,
+                f"reply parse: {e}",
+                code="invalid_response",
+                retryable=True,
             ) from e
 
         if not reply.get("ok"):
             info = parse_error_info(reply.get("error_info"))
             if info is not None:
                 raise ClientError(
-                    info["message"], code=info["code"],
-                    retryable=info["retryable"], details=info["details"],
+                    info["message"],
+                    code=info["code"],
+                    retryable=info["retryable"],
+                    details=info["details"],
                 )
             raise ClientError(reply.get("error") or "daemon returned error")
         return reply.get("result") or {}

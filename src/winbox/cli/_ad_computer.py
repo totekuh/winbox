@@ -5,10 +5,10 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console, needs_vm
-from winbox.cli.ad import ad, _require_server
+from winbox.cli.ad import _require_server, ad
 from winbox.config import Config
 from winbox.ps import render_ps
-from winbox.vm import GuestAgent, VM
+from winbox.vm import VM, GuestAgent
 
 
 @ad.group("computer")

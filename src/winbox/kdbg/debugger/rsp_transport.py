@@ -98,7 +98,7 @@ class _RspTransport:
         if not self._inbuf:
             try:
                 chunk = self._sock.recv(self._CHUNK)
-            except socket.timeout as e:
+            except TimeoutError as e:
                 raise RspError("read timed out") from e
             except OSError as e:
                 raise RspError(f"recv failed: {e}") from e
@@ -157,8 +157,7 @@ class _RspTransport:
             if not self._noack:
                 self._send_raw(b"-")
             raise RspError(
-                f"checksum mismatch: got 0x{cs_expected:02x}, "
-                f"computed 0x{cs_actual:02x}"
+                f"checksum mismatch: got 0x{cs_expected:02x}, computed 0x{cs_actual:02x}"
             )
 
         if not self._noack:

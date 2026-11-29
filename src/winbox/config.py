@@ -67,9 +67,7 @@ class Config:
         try:
             return OS_PROFILES[self.vm_os]
         except KeyError:
-            logger.warning(
-                "unknown vm_os %r — falling back to %r", self.vm_os, DEFAULT_OS
-            )
+            logger.warning("unknown vm_os %r — falling back to %r", self.vm_os, DEFAULT_OS)
             return OS_PROFILES[DEFAULT_OS]
 
     @property
@@ -210,15 +208,16 @@ class Config:
             if "=" not in line:
                 logger.warning(
                     "%s:%d: ignoring malformed line (no '='): %r",
-                    path, lineno, line,
+                    path,
+                    lineno,
+                    line,
                 )
                 continue
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
             if len(value) >= 2 and (
-                (value[0] == '"' and value[-1] == '"')
-                or (value[0] == "'" and value[-1] == "'")
+                (value[0] == '"' and value[-1] == '"') or (value[0] == "'" and value[-1] == "'")
             ):
                 value = value[1:-1]
 
@@ -226,7 +225,10 @@ class Config:
             if attr is None:
                 logger.warning(
                     "%s:%d: unknown config key %r (known: %s)",
-                    path, lineno, key, ", ".join(sorted(mapping)),
+                    path,
+                    lineno,
+                    key,
+                    ", ".join(sorted(mapping)),
                 )
                 continue
             # Expand ~ and env vars, but never for credential fields: a
@@ -241,7 +243,10 @@ class Config:
                 except ValueError:
                     logger.warning(
                         "%s:%d: %s expects an integer, got %r — keeping default",
-                        path, lineno, key, value,
+                        path,
+                        lineno,
+                        key,
+                        value,
                     )
                     continue
                 if parsed <= 0:
@@ -250,7 +255,10 @@ class Config:
                     # than 0". Reject upfront.
                     logger.warning(
                         "%s:%d: %s must be > 0 (got %d) — keeping default",
-                        path, lineno, key, parsed,
+                        path,
+                        lineno,
+                        key,
+                        parsed,
                     )
                     continue
                 setattr(cfg, attr, parsed)
@@ -262,7 +270,11 @@ class Config:
                 if value not in OS_PROFILES:
                     logger.warning(
                         "%s:%d: %s must be one of %s (got %r) — keeping default",
-                        path, lineno, key, ", ".join(sorted(OS_PROFILES)), value,
+                        path,
+                        lineno,
+                        key,
+                        ", ".join(sorted(OS_PROFILES)),
+                        value,
                     )
                     continue
                 setattr(cfg, attr, value)
@@ -278,7 +290,11 @@ class Config:
                 if value not in DISPLAY_MODES:
                     logger.warning(
                         "%s:%d: %s must be one of %s (got %r) — keeping default",
-                        path, lineno, key, ", ".join(sorted(DISPLAY_MODES)), value,
+                        path,
+                        lineno,
+                        key,
+                        ", ".join(sorted(DISPLAY_MODES)),
+                        value,
                     )
                     continue
                 setattr(cfg, attr, value)

@@ -59,7 +59,11 @@ class VMNetMixin:
         return None
 
     def net_set_link(
-        self, state: str, *, live: bool = True, config: bool = True,
+        self,
+        state: str,
+        *,
+        live: bool = True,
+        config: bool = True,
     ) -> None:
         """Set the link state ('up' or 'down') of every NIC, persistently."""
         if state not in ("up", "down"):
@@ -76,7 +80,12 @@ class VMNetMixin:
                 )
             for mac in macs:
                 result = virsh_run(
-                    "domif-setlink", self.name, mac, state, "--config", check=False,
+                    "domif-setlink",
+                    self.name,
+                    mac,
+                    state,
+                    "--config",
+                    check=False,
                 )
                 if result.returncode != 0:
                     raise RuntimeError(
@@ -85,26 +94,25 @@ class VMNetMixin:
                     )
 
         if live:
-            prefix = (
-                f"link {state} persisted for next boot but" if config
-                else f"link {state}"
-            )
+            prefix = f"link {state} persisted for next boot but" if config else f"link {state}"
             macs = self.nic_macs()
             if not macs:
-                raise RuntimeError(
-                    f"{prefix} NOT applied live: no network interface found"
-                )
+                raise RuntimeError(f"{prefix} NOT applied live: no network interface found")
             for mac in macs:
                 result = virsh_run(
-                    "domif-setlink", self.name, mac, state, check=False,
+                    "domif-setlink",
+                    self.name,
+                    mac,
+                    state,
+                    check=False,
                 )
                 if result.returncode != 0:
-                    raise RuntimeError(
-                        f"{prefix} NOT applied live ({mac}): {_virsh_err(result)}"
-                    )
+                    raise RuntimeError(f"{prefix} NOT applied live ({mac}): {_virsh_err(result)}")
 
     def net_link_states(
-        self, *, config: bool = False,
+        self,
+        *,
+        config: bool = False,
     ) -> list[tuple[str, str | None]]:
         """Per-NIC ``(MAC, 'up' | 'down' | None)`` for a single scope."""
         states: list[tuple[str, str | None]] = []

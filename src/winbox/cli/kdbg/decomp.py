@@ -21,13 +21,18 @@ from winbox.config import Config
 @click.option("--after", type=click.IntRange(0, 20), default=5, show_default=True)
 @click.option("--full", is_flag=True, help="Include the complete containing function.")
 @click.option(
-    "--binary", type=click.Path(path_type=Path, exists=True, dir_okay=False),
-    default=None, help="Exact host-side PE; otherwise use the symbols cache.",
+    "--binary",
+    type=click.Path(path_type=Path, exists=True, dir_okay=False),
+    default=None,
+    help="Exact host-side PE; otherwise use the symbols cache.",
 )
 @click.option("--timeout", type=click.IntRange(5, 300), default=60, show_default=True)
 @click.option(
-    "--analysis-timeout", type=click.IntRange(5, 1800), default=900,
-    show_default=True, help="Cold import/auto-analysis budget.",
+    "--analysis-timeout",
+    type=click.IntRange(5, 1800),
+    default=900,
+    show_default=True,
+    help="Cold import/auto-analysis budget.",
 )
 @click.option(
     "--detail",
@@ -51,10 +56,15 @@ from winbox.config import Config
 )
 @click.option("--instruction-bytes", is_flag=True, help="Include raw instruction bytes.")
 @click.option("--runtime-vas", is_flag=True, help="Include repeated static/runtime VAs.")
-@click.option("--callers", is_flag=True, help="Include static direct callers from the exact cached PE.")
-@click.option("--callees", is_flag=True, help="Include static direct callees from the exact cached PE.")
 @click.option(
-    "--allow-cold", is_flag=True,
+    "--callers", is_flag=True, help="Include static direct callers from the exact cached PE."
+)
+@click.option(
+    "--callees", is_flag=True, help="Include static direct callees from the exact cached PE."
+)
+@click.option(
+    "--allow-cold",
+    is_flag=True,
     help="Permit cold Ghidra analysis while the debugger target remains halted.",
 )
 @click.pass_context
@@ -89,6 +99,7 @@ def kdbg_decomp(
     offline first or pass --allow-cold deliberately.
     """
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, query_decomp
 
     cfg: Config = ctx.obj["cfg"]
@@ -129,6 +140,7 @@ def kdbg_decomp(
 def kdbg_decomp_status(ctx: click.Context) -> None:
     """Show Docker/PyGhidra API, JVM, and project-cache status."""
     import json as _json
+
     from winbox.kdbg.decomp import worker_status
 
     cfg: Config = ctx.obj["cfg"]
@@ -145,8 +157,13 @@ def kdbg_ghidra() -> None:
 
 def _ghidra_lifecycle(ctx: click.Context, operation: str, **kwargs) -> None:
     import json as _json
+
     from winbox.kdbg.decomp import (
-        DecompError, install_service, start_service, stop_service, worker_status,
+        DecompError,
+        install_service,
+        start_service,
+        stop_service,
+        worker_status,
     )
 
     cfg: Config = ctx.obj["cfg"]
@@ -200,7 +217,9 @@ def kdbg_ghidra_status(ctx: click.Context) -> None:
 def kdbg_ghidra_cache(ctx: click.Context) -> None:
     """List content-keyed binary/project cache usage and LRU age."""
     import json as _json
+
     from winbox.kdbg.decomp import cache_inventory
+
     click.echo(_json.dumps(cache_inventory(ctx.obj["cfg"]), indent=2))
 
 
@@ -213,18 +232,28 @@ def kdbg_ghidra_cache(ctx: click.Context) -> None:
 @click.option("--apply", is_flag=True, help="Delete selected entries; default is dry-run.")
 @click.pass_context
 def kdbg_ghidra_prune(
-    ctx: click.Context, max_bytes: int, older_than_days: float,
-    sha256s: tuple[str, ...], projects: tuple[str, ...], modules: tuple[str, ...],
+    ctx: click.Context,
+    max_bytes: int,
+    older_than_days: float,
+    sha256s: tuple[str, ...],
+    projects: tuple[str, ...],
+    modules: tuple[str, ...],
     apply: bool,
 ) -> None:
     """Preview or apply exact-selector and bounded LRU cache pruning."""
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, prune_cache
+
     try:
         result = prune_cache(
-            ctx.obj["cfg"], max_bytes=max_bytes,
-            older_than_days=older_than_days, sha256=sha256s,
-            project=projects, module=modules, dry_run=not apply,
+            ctx.obj["cfg"],
+            max_bytes=max_bytes,
+            older_than_days=older_than_days,
+            sha256=sha256s,
+            project=projects,
+            module=modules,
+            dry_run=not apply,
         )
     except DecompError as exc:
         console.print(f"[red][-][/] {exc}")
@@ -238,7 +267,9 @@ def kdbg_ghidra_prune(
 def kdbg_ghidra_repair(ctx: click.Context, digest: str) -> None:
     """Delete and rebuild one exact digest-keyed Ghidra project cache."""
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, repair_cache
+
     try:
         result = repair_cache(ctx.obj["cfg"], sha256=digest)
     except DecompError as exc:
@@ -250,33 +281,45 @@ def kdbg_ghidra_repair(ctx: click.Context, digest: str) -> None:
 @kdbg_ghidra.command("prepare")
 @click.argument("module", default="all")
 @click.option(
-    "--analysis-timeout", type=click.IntRange(5, 1800), default=900,
+    "--analysis-timeout",
+    type=click.IntRange(5, 1800),
+    default=900,
     show_default=True,
 )
 @click.option("--background", is_flag=True, help="Return a durable job token immediately.")
 @click.option("--force-enrichment", is_flag=True, help="Re-extract the exact PDB sidecar.")
 @click.pass_context
 def kdbg_ghidra_prepare(
-    ctx: click.Context, module: str, analysis_timeout: int,
-    background: bool, force_enrichment: bool,
+    ctx: click.Context,
+    module: str,
+    analysis_timeout: int,
+    background: bool,
+    force_enrichment: bool,
 ) -> None:
     """Analyze one cached MODULE (or all) without a debugger stop."""
     import json as _json
+
     from winbox.kdbg.decomp import (
-        DecompError, prepare_decomp, start_prepare_background,
+        DecompError,
+        prepare_decomp,
+        start_prepare_background,
     )
+
     try:
         if background:
             from winbox.kdbg.decomp.service import _prepare_modules
+
             selected = _prepare_modules(ctx.obj["cfg"], module)
             result = start_prepare_background(
-                ctx.obj["cfg"], modules=selected,
+                ctx.obj["cfg"],
+                modules=selected,
                 analysis_timeout=analysis_timeout,
                 force_enrichment=force_enrichment,
             )
         else:
             result = prepare_decomp(
-                ctx.obj["cfg"], module=module,
+                ctx.obj["cfg"],
+                module=module,
                 analysis_timeout=analysis_timeout,
                 force_enrichment=force_enrichment,
             )
@@ -292,7 +335,9 @@ def kdbg_ghidra_prepare(
 def kdbg_ghidra_prepare_status(ctx: click.Context, token: str) -> None:
     """Read the latest or token-selected background prepare job."""
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, prepare_status
+
     try:
         result = prepare_status(ctx.obj["cfg"], token=token)
     except DecompError as exc:
@@ -308,10 +353,14 @@ def kdbg_ghidra_prepare_status(ctx: click.Context, token: str) -> None:
 def kdbg_ghidra_cancel(ctx: click.Context, request_id: str, token: str) -> None:
     """Cooperatively cancel the active analysis or decompilation."""
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, cancel_decomp
+
     try:
         result = cancel_decomp(
-            ctx.obj["cfg"], request_id=request_id, token=token,
+            ctx.obj["cfg"],
+            request_id=request_id,
+            token=token,
         )
     except DecompError as exc:
         console.print(f"[red][-][/] {exc}")

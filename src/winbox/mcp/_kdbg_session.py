@@ -4,23 +4,23 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp import _common as _mcp_common
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
 )
-from winbox.kdbg.debugger.client import DaemonClient as _DaemonClient
 from winbox.kdbg.debugger.client import ClientError as _ClientError
+from winbox.kdbg.debugger.client import DaemonClient as _DaemonClient
 from winbox.kdbg.debugger.daemon import DaemonError as _DaemonError
 from winbox.kdbg.debugger.daemon import fork_daemon as _fork_daemon
 from winbox.kdbg.debugger.reader import stop_reader as _kdbg_stop_reader
 from winbox.kdbg.hmp import HmpError as _KdbgHmpError
-from winbox.vm import VMState
-
+from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
 from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.vm import VMState
 
 
 def _kdbg_client(cfg) -> "_DaemonClient":
@@ -42,8 +42,11 @@ def _kdbg_cfg_only():
 
 @mcp.tool()
 def kdbg_attach(
-    pid: int, port: int = 1234, staging_policy: str = "full",
-    preflight: bool = False, prewarm: bool = False,
+    pid: int,
+    port: int = 1234,
+    staging_policy: str = "full",
+    preflight: bool = False,
+    prewarm: bool = False,
     apply_intents: bool = False,
 ) -> dict[str, Any]:
     """Attach a kdbg debugging session to a Windows process via the gdbstub.
@@ -76,7 +79,8 @@ def kdbg_attach(
     """
     if not isinstance(apply_intents, bool):
         return _research_error(
-            "apply_intents must be a boolean", operation="kdbg_attach",
+            "apply_intents must be a boolean",
+            operation="kdbg_attach",
         )
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
     client = _kdbg_client(cfg)
@@ -91,21 +95,29 @@ def kdbg_attach(
 
     from winbox.kdbg.staging import (
         StagingError as _KdbgStagingError,
+    )
+    from winbox.kdbg.staging import (
         preflight_user_module_staging as _kdbg_preflight_staging,
+    )
+    from winbox.kdbg.staging import (
         prepare_user_module_manifest as _kdbg_prepare_manifest,
     )
+
     try:
         from winbox.kdbg.breakpoint_intent import (
             BreakpointIntentError,
             BreakpointIntentStore,
         )
+
         intent_snapshot = (
-            BreakpointIntentStore(cfg).inventory()["intents"]
-            if apply_intents else None
+            BreakpointIntentStore(cfg).inventory()["intents"] if apply_intents else None
         )
         if preflight:
             plan = _kdbg_preflight_staging(
-                cfg, _kdbg_get_store(), pid, policy=staging_policy,
+                cfg,
+                _kdbg_get_store(),
+                pid,
+                policy=staging_policy,
             )
             plan["prewarm_requested"] = bool(prewarm)
             plan["breakpoint_intents"] = {
@@ -115,17 +127,24 @@ def kdbg_attach(
             }
             return _research_ok(plan)
         manifest = _kdbg_prepare_manifest(
-            cfg, ga, _kdbg_get_store(), pid,
-            enrich_symbols=staging_policy == "full", policy=staging_policy,
+            cfg,
+            ga,
+            _kdbg_get_store(),
+            pid,
+            enrich_symbols=staging_policy == "full",
+            policy=staging_policy,
         )
     except (
-        _KdbgStagingError, _KdbgStoreError, _KdbgSymbolLoadError,
+        _KdbgStagingError,
+        _KdbgStoreError,
+        _KdbgSymbolLoadError,
         BreakpointIntentError,
     ) as e:
         return _research_error(e, operation="kdbg_attach")
 
     _kdbg_stop_reader(cfg)
     from winbox.kdbg.hmp import gdbstub_has_client
+
     if gdbstub_has_client(port):
         return _research_error(
             f"another gdb client is already connected to port {port}. "
@@ -135,7 +154,10 @@ def kdbg_attach(
 
     try:
         daemon_pid = _fork_daemon(
-            cfg, pid, gdbstub_port=port, module_manifest=manifest,
+            cfg,
+            pid,
+            gdbstub_port=port,
+            module_manifest=manifest,
             breakpoint_intents=intent_snapshot,
         )
     except _DaemonError as e:
@@ -155,20 +177,21 @@ def kdbg_attach(
         result["breakpoint_intents"] = info["breakpoint_intents"]
     if prewarm:
         from winbox.kdbg.decomp import DecompError, start_prepare_background
-        modules = sorted({
-            item.store_name for item in manifest.modules if item.store_build
-        })
+
+        modules = sorted({item.store_name for item in manifest.modules if item.store_build})
         try:
             if not modules:
                 raise DecompError("no symbol-enriched exact modules are available")
             result["prewarm"] = start_prepare_background(cfg, modules=modules)
         except DecompError as exc:
             result["prewarm_error"] = _research_error(
-                exc, operation="kdbg_decomp_prepare",
+                exc,
+                operation="kdbg_decomp_prepare",
             )["error"]
 
     try:
         from winbox import hvci as _hvci
+
         hvci_state = _hvci.status(ga)
         if hvci_state.hvci_enabled:
             result["warning"] = (
@@ -237,8 +260,12 @@ def kdbg_bp_intent_add(
 
     try:
         result = BreakpointIntentStore(_kdbg_cfg_only()).add(
-            target, mode=mode, condition=condition, wp_type=wp_type,
-            wp_size=wp_size, actions=actions,
+            target,
+            mode=mode,
+            condition=condition,
+            wp_type=wp_type,
+            wp_size=wp_size,
+            actions=actions,
         )
         return _research_ok(result)
     except BreakpointIntentError as exc:
@@ -268,9 +295,7 @@ def kdbg_bp_intent_remove(intent_id: int) -> dict[str, Any]:
     )
 
     try:
-        return _research_ok(
-            BreakpointIntentStore(_kdbg_cfg_only()).remove(intent_id)
-        )
+        return _research_ok(BreakpointIntentStore(_kdbg_cfg_only()).remove(intent_id))
     except BreakpointIntentError as exc:
         return _research_error(exc, operation="kdbg_bp_intent_remove")
 

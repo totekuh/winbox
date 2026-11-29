@@ -26,7 +26,6 @@ from pathlib import Path
 from winbox import data as _data
 from winbox.vm import virsh_run
 
-
 FILTER_NAME = "winbox-isolate"
 FILTER_XML = "winbox-isolate.xml"
 FILTER_IPV4_NAME = "winbox-isolate-ipv4"
@@ -46,6 +45,7 @@ def _filter_signature(root: ET.Element) -> tuple:
     element, and discards comments. So compare only what changes behavior —
     the chain, the referenced sub-filters, and the ordered rules.
     """
+
     def attrs(el: ET.Element) -> tuple:
         return tuple(sorted(el.attrib.items()))
 
@@ -93,7 +93,10 @@ def _define_one(filename: str, name: str, render_kwargs: dict | None = None) -> 
     if render_kwargs:
         body = _data.render(filename, **render_kwargs)
         with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".xml", delete=False, encoding="utf-8",
+            mode="w",
+            suffix=".xml",
+            delete=False,
+            encoding="utf-8",
         ) as tmp:
             tmp.write(body)
             tmp_path = tmp.name
@@ -125,7 +128,9 @@ def _define_one(filename: str, name: str, render_kwargs: dict | None = None) -> 
             result = virsh_run("nwfilter-define", define_arg, check=False)
 
         if result.returncode != 0:
-            msg = result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
+            msg = (
+                result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
+            )
             raise RuntimeError(f"Failed to define nwfilter '{name}': {msg}")
     finally:
         for p in cleanup_paths:
@@ -149,11 +154,13 @@ def ensure_filter_defined(cfg=None) -> None:
     """
     if cfg is None:
         from winbox.config import Config
+
         cfg = Config()
 
     _validate_allow_subnet(cfg.vm_subnet, cfg.vm_subnet_mask)
     _define_one(
-        FILTER_IPV4_XML, FILTER_IPV4_NAME,
+        FILTER_IPV4_XML,
+        FILTER_IPV4_NAME,
         render_kwargs={"subnet": cfg.vm_subnet, "mask": cfg.vm_subnet_mask},
     )
     _define_one(FILTER_XML, FILTER_NAME)
@@ -176,8 +183,7 @@ def _validate_allow_subnet(subnet: str, mask) -> None:
         net = ipaddress.IPv4Network(f"{subnet}/{prefix}", strict=False)
     except (ValueError, TypeError) as e:
         raise RuntimeError(
-            f"refusing to define nwfilter: invalid isolation subnet "
-            f"{subnet!r}/{mask!r}: {e}"
+            f"refusing to define nwfilter: invalid isolation subnet {subnet!r}/{mask!r}: {e}"
         )
     # A /8 (16M hosts) is already generous for a libvirt NAT network; anything
     # wider, or a non-private range, is almost certainly a misconfiguration that
@@ -256,17 +262,24 @@ def _update_device(
     try:
         xml_bytes = ET.tostring(iface, encoding="utf-8")
         with tempfile.NamedTemporaryFile(
-            mode="wb", suffix=".xml", delete=False,
+            mode="wb",
+            suffix=".xml",
+            delete=False,
         ) as tmp:
             tmp.write(xml_bytes)
             tmp_path = tmp.name
 
         result = virsh_run(
-            "update-device", vm_name, tmp_path, *flags,
+            "update-device",
+            vm_name,
+            tmp_path,
+            *flags,
             check=False,
         )
         if result.returncode != 0:
-            msg = result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
+            msg = (
+                result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
+            )
             raise RuntimeError(f"virsh update-device failed: {msg}")
     finally:
         if tmp_path is not None:
@@ -333,14 +346,12 @@ def filters_enforcing(cfg=None) -> bool:
     """
     if cfg is None:
         from winbox.config import Config
+
         cfg = Config()
-    ipv4_body = _data.render(
-        FILTER_IPV4_XML, subnet=cfg.vm_subnet, mask=cfg.vm_subnet_mask
-    )
+    ipv4_body = _data.render(FILTER_IPV4_XML, subnet=cfg.vm_subnet, mask=cfg.vm_subnet_mask)
     root_body = _data.read(FILTER_XML)
-    return (
-        _defined_filter_matches(FILTER_IPV4_NAME, ipv4_body)
-        and _defined_filter_matches(FILTER_NAME, root_body)
+    return _defined_filter_matches(FILTER_IPV4_NAME, ipv4_body) and _defined_filter_matches(
+        FILTER_NAME, root_body
     )
 
 

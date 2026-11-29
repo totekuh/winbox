@@ -4,47 +4,76 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-from winbox.mcp._kdbg_infra import _kdbg_get_store
-from winbox.mcp._kdbg_threads import (
-    _kdbg_thread_record,
-    _kdbg_current_vcpu_record,
-)
-
-from winbox.vm import VMState
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
+)
+from winbox.kdbg import (
     WalkCache as _KdbgWalkCache,
+)
+from winbox.kdbg import (
     ensure_types_loaded as _kdbg_ensure_types_loaded,
+)
+from winbox.kdbg.debugger.reader import (
+    debug_snapshot as _kdbg_debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _kdbg_snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError as _KdbgHmpError
 from winbox.kdbg.presentation import filetime_utc as _kdbg_filetime_utc
 from winbox.kdbg.thread_triage import (
     GlobalThreadTriageError as _KdbgGlobalThreadTriageError,
+)
+from winbox.kdbg.thread_triage import (
     GlobalThreadTriageIncomplete as _KdbgGlobalThreadTriageIncomplete,
+)
+from winbox.kdbg.thread_triage import (
     triage_all_process_threads as _kdbg_triage_all_process_threads,
 )
 from winbox.kdbg.vad import (
     VadError as _KdbgVadError,
-    ensure_vad_layouts as _kdbg_ensure_vad_layouts,
 )
-from winbox.kdbg.debugger.reader import (
-    debug_snapshot as _kdbg_debug_snapshot,
-    snapshot_metadata as _kdbg_snapshot_metadata,
+from winbox.kdbg.vad import (
+    ensure_vad_layouts as _kdbg_ensure_vad_layouts,
 )
 from winbox.kdbg.walk import (
     ThreadWalkIncomplete as _KdbgThreadWalkIncomplete,
+)
+from winbox.kdbg.walk import (
     find_process as _kdbg_find_process,
+)
+from winbox.kdbg.walk import (
     list_current_vcpu_threads as _kdbg_list_current_vcpu_threads,
+)
+from winbox.kdbg.walk import (
     list_modules as _kdbg_list_modules,
+)
+from winbox.kdbg.walk import (
     list_threads as _kdbg_list_threads,
+)
+from winbox.kdbg.walk import (
     list_user_modules as _kdbg_list_user_modules,
+)
+from winbox.kdbg.walk import (
     resolve_thread_start_addresses as _kdbg_resolve_thread_start_addresses,
+)
+from winbox.kdbg.walk import (
     select_threads as _kdbg_select_threads,
+)
+from winbox.kdbg.walk import (
     thread_walk_truncation as _kdbg_thread_walk_truncation,
 )
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
+from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.mcp._kdbg_threads import (
+    _kdbg_current_vcpu_record,
+    _kdbg_thread_record,
+)
+from winbox.vm import VMState
 
 
 def _kdbg_triage_module(module: Any) -> dict[str, Any]:
@@ -70,19 +99,23 @@ def _kdbg_triage_unmapped_rows(threads: Any, attributions: dict[int, Any]) -> li
         ):
             if value.mapping not in {"kernel_unmapped", "user_not_in_loader_module"}:
                 continue
-            rows.append({
-                "tid": thread.tid,
-                "ethread": f"0x{thread.ethread:016x}",
-                "field": field,
-                "address": f"0x{value.address:016x}",
-                "mapping": value.mapping,
-            })
+            rows.append(
+                {
+                    "tid": thread.tid,
+                    "ethread": f"0x{thread.ethread:016x}",
+                    "field": field,
+                    "address": f"0x{value.address:016x}",
+                    "mapping": value.mapping,
+                }
+            )
     return rows
 
 
 @mcp.tool()
 def kdbg_triage(
-    pid: int, thread_limit: int = 16, require_complete: bool = False,
+    pid: int,
+    thread_limit: int = 16,
+    require_complete: bool = False,
 ) -> dict[str, Any]:
     """Capture one bounded, coherent process-research snapshot.
 
@@ -100,13 +133,15 @@ def kdbg_triage(
     """
     if not 1 <= thread_limit <= 64:
         return _research_error(
-            "thread_limit must be between 1 and 64", operation="kdbg_triage",
+            "thread_limit must be between 1 and 64",
+            operation="kdbg_triage",
         )
     cfg, vm, _ = _get_state()
     state = vm.state()
     if state not in (VMState.RUNNING, VMState.PAUSED):
         return _research_error(
-            f"VM is not running (state: {state.value})", operation="kdbg_triage",
+            f"VM is not running (state: {state.value})",
+            operation="kdbg_triage",
         )
     try:
         if not isinstance(require_complete, bool):
@@ -125,29 +160,46 @@ def kdbg_triage(
             if require_complete and not walked.complete:
                 raise _KdbgThreadWalkIncomplete(walked)
             selected = _kdbg_select_threads(
-                walked.threads, sort="context-switches", limit=thread_limit,
+                walked.threads,
+                sort="context-switches",
+                limit=thread_limit,
             )
             kernel_modules = _kdbg_list_modules(cfg.vm_name, store, cache=cache)
             module_error: str | None = None
             try:
                 _kdbg_ensure_types_loaded(
-                    cfg, store, ["_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS"], module="nt",
+                    cfg,
+                    store,
+                    ["_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS"],
+                    module="nt",
                 )
                 user_modules = _kdbg_list_user_modules(
-                    cfg.vm_name, store, target, cache=cache,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    cache=cache,
                 )
             except (_KdbgStoreError, _KdbgSymbolLoadError, _KdbgHmpError) as exc:
                 user_modules = []
                 module_error = str(exc)
             attributions, attribution_warnings = _kdbg_resolve_thread_start_addresses(
-                cfg.vm_name, store, target, selected.threads, cache=cache,
-                kernel_modules=kernel_modules, user_modules=user_modules,
+                cfg.vm_name,
+                store,
+                target,
+                selected.threads,
+                cache=cache,
+                kernel_modules=kernel_modules,
+                user_modules=user_modules,
             )
             current_vcpus: list[Any] = []
             current_vcpus_error: str | None = None
             try:
                 current_vcpus = _kdbg_list_current_vcpu_threads(
-                    cfg.vm_name, store, target, threads=walked.threads, cache=cache,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    threads=walked.threads,
+                    cache=cache,
                 )
             except (_KdbgStoreError, _KdbgHmpError) as exc:
                 current_vcpus_error = str(exc)
@@ -157,13 +209,18 @@ def kdbg_triage(
 
     running_by_ethread: dict[int, list[int]] = {}
     for current in current_vcpus:
-        if current.status == "current" and current.in_target_process and current.ethread is not None:
+        if (
+            current.status == "current"
+            and current.in_target_process
+            and current.ethread is not None
+        ):
             running_by_ethread.setdefault(current.ethread, []).append(current.vcpu)
     module_limit = 64
     result: dict[str, Any] = {
         "snapshot": "single_rsp_stop",
         "process": {
-            "pid": target.pid, "name": target.name,
+            "pid": target.pid,
+            "name": target.name,
             "eprocess": f"0x{target.eprocess:016x}",
             "dtb": f"0x{target.directory_table_base:012x}",
             "create_time": target.create_time,
@@ -183,9 +240,11 @@ def kdbg_triage(
         },
         "threads": [
             _kdbg_thread_record(
-                thread, attribution=attributions.get(thread.ethread),
+                thread,
+                attribution=attributions.get(thread.ethread),
                 running_on_vcpus=running_by_ethread.get(thread.ethread, ()),
-            ) for thread in selected.threads
+            )
+            for thread in selected.threads
         ],
         "current_vcpus": [_kdbg_current_vcpu_record(current) for current in current_vcpus],
         "user_modules": {
@@ -237,7 +296,8 @@ def kdbg_thread_triage(
     state = vm.state()
     if state not in (VMState.RUNNING, VMState.PAUSED):
         return _research_error(
-            f"VM is not running (state: {state.value})", operation="kdbg_thread_triage",
+            f"VM is not running (state: {state.value})",
+            operation="kdbg_thread_triage",
         )
     try:
         if not isinstance(require_complete, bool):
@@ -249,17 +309,24 @@ def kdbg_thread_triage(
                 pass
         with _kdbg_debug_snapshot(cfg) as snapshot:
             result = _kdbg_triage_all_process_threads(
-                cfg.vm_name, _kdbg_get_store(), cache=_KdbgWalkCache(),
-                process_cap=process_cap, total_thread_cap=total_thread_cap,
-                sample_per_process=sample_per_process, result_limit=result_limit,
+                cfg.vm_name,
+                _kdbg_get_store(),
+                cache=_KdbgWalkCache(),
+                process_cap=process_cap,
+                total_thread_cap=total_thread_cap,
+                sample_per_process=sample_per_process,
+                result_limit=result_limit,
                 resolve=resolve,
             )
             if require_complete and not result["scope"]["complete"]:
                 raise _KdbgGlobalThreadTriageIncomplete(result)
             result["snapshot_metadata"] = _kdbg_snapshot_metadata(snapshot)
     except (
-        _KdbgGlobalThreadTriageError, _KdbgGlobalThreadTriageIncomplete,
-        _KdbgVadError, _KdbgStoreError, _KdbgHmpError,
+        _KdbgGlobalThreadTriageError,
+        _KdbgGlobalThreadTriageIncomplete,
+        _KdbgVadError,
+        _KdbgStoreError,
+        _KdbgHmpError,
     ) as exc:
         return _research_error(exc, operation="kdbg_thread_triage")
     return _research_ok(result)

@@ -54,29 +54,40 @@ def _print_stop(reason: str, info: dict) -> None:
 
 @kdbg.command("attach")
 @click.argument("pid", type=int)
-@click.option("--port", default=1234, show_default=True,
-              help="gdbstub port the daemon will connect to.")
 @click.option(
-    "--staging-policy", type=click.Choice(("full", "binaries", "cached-only")),
-    default="full", show_default=True,
+    "--port", default=1234, show_default=True, help="gdbstub port the daemon will connect to."
+)
+@click.option(
+    "--staging-policy",
+    type=click.Choice(("full", "binaries", "cached-only")),
+    default="full",
+    show_default=True,
     help="Artifact work before attach; full preserves complete unwind quality.",
 )
 @click.option(
-    "--preflight", is_flag=True,
+    "--preflight",
+    is_flag=True,
     help="Print a bounded staging plan without copying artifacts or attaching.",
 )
 @click.option(
-    "--prewarm", is_flag=True,
+    "--prewarm",
+    is_flag=True,
     help="Start offline Ghidra analysis in the background after attach.",
 )
 @click.option(
-    "--apply-intents", is_flag=True,
+    "--apply-intents",
+    is_flag=True,
     help="Explicitly resolve and install saved module-relative breakpoint intents.",
 )
 @click.pass_context
 def kdbg_attach(
-    ctx: click.Context, pid: int, port: int, staging_policy: str,
-    preflight: bool, prewarm: bool, apply_intents: bool,
+    ctx: click.Context,
+    pid: int,
+    port: int,
+    staging_policy: str,
+    preflight: bool,
+    prewarm: bool,
+    apply_intents: bool,
 ) -> None:
     """Attach a kdbg debugging session to PID via the gdbstub.
 
@@ -111,18 +122,23 @@ def kdbg_attach(
     ga = GuestAgent(cfg)
     try:
         import json as _json
+
         from winbox.kdbg.breakpoint_intent import BreakpointIntentStore
         from winbox.kdbg.staging import (
-            preflight_user_module_staging, prepare_user_module_manifest,
+            preflight_user_module_staging,
+            prepare_user_module_manifest,
         )
+
         store = SymbolStore(cfg.symbols_dir)
         intent_snapshot = (
-            BreakpointIntentStore(cfg).inventory()["intents"]
-            if apply_intents else None
+            BreakpointIntentStore(cfg).inventory()["intents"] if apply_intents else None
         )
         if preflight:
             plan = preflight_user_module_staging(
-                cfg, store, pid, policy=staging_policy,
+                cfg,
+                store,
+                pid,
+                policy=staging_policy,
             )
             plan["prewarm_requested"] = bool(prewarm)
             plan["breakpoint_intents"] = {
@@ -141,8 +157,13 @@ def kdbg_attach(
             )
 
         manifest = prepare_user_module_manifest(
-            cfg, ga, store, pid, enrich_symbols=staging_policy == "full",
-            policy=staging_policy, progress=report,
+            cfg,
+            ga,
+            store,
+            pid,
+            enrich_symbols=staging_policy == "full",
+            policy=staging_policy,
+            progress=report,
         )
     except Exception as e:
         console.print(f"[red][-][/] automatic module staging failed: {e}")
@@ -156,7 +177,10 @@ def kdbg_attach(
 
     try:
         daemon_pid = fork_daemon(
-            cfg, pid, gdbstub_port=port, module_manifest=manifest,
+            cfg,
+            pid,
+            gdbstub_port=port,
+            module_manifest=manifest,
             breakpoint_intents=intent_snapshot,
         )
     except DaemonError as e:
@@ -195,22 +219,21 @@ def kdbg_attach(
                 )
     if prewarm:
         from winbox.kdbg.decomp import DecompError, start_prepare_background
-        modules = sorted({
-            item.store_name for item in manifest.modules if item.store_build
-        })
+
+        modules = sorted({item.store_name for item in manifest.modules if item.store_build})
         try:
             if not modules:
                 raise DecompError("no symbol-enriched exact modules are available")
             job = start_prepare_background(cfg, modules=modules)
             console.print(
-                f"    [dim]offline Ghidra prewarm token={job['token']} "
-                f"modules={len(modules)}[/]"
+                f"    [dim]offline Ghidra prewarm token={job['token']} modules={len(modules)}[/]"
             )
         except DecompError as exc:
             console.print(f"[yellow][!][/] background prewarm not started: {exc}")
 
     try:
         from winbox import hvci as _hvci
+
         if _hvci.status(ga).hvci_enabled:
             console.print(
                 "[yellow][!][/] HVCI is enabled — kernel breakpoints will not work. "
@@ -247,6 +270,7 @@ def kdbg_session(ctx: click.Context) -> None:
 def kdbg_target_status(ctx: click.Context) -> None:
     """Probe whether the originally attached process is alive, exiting, or gone."""
     import json as _json
+
     try:
         result = _client(ctx.obj["cfg"]).call("target_status")
     except ClientError as exc:

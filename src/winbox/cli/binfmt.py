@@ -41,9 +41,7 @@ def binfmt_enable(ctx: click.Context, no_persist: bool) -> None:
     console.print("[green][+][/] .exe files will now execute via winbox")
 
     if not no_persist:
-        console.print(
-            f"[green][+][/] Persistent across reboots ({binfmt_mod.BINFMT_PERSIST})"
-        )
+        console.print(f"[green][+][/] Persistent across reboots ({binfmt_mod.BINFMT_PERSIST})")
 
     count = binfmt_mod.mark_tools_executable(cfg)
     if count:
@@ -97,7 +95,9 @@ def binfmt_status(ctx: click.Context) -> None:
         console.print(f"[green][+][/] Handler: {handler}")
     elif registered:
         console.print("[yellow][!][/] Handler: not found")
-        console.print("    [yellow]Warning: registered but handler missing — re-run [bold]winbox binfmt enable[/][/]")
+        console.print(
+            "    [yellow]Warning: registered but handler missing — re-run [bold]winbox binfmt enable[/][/]"
+        )
     else:
         console.print("[dim]·[/] Handler: not found")
 

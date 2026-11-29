@@ -54,6 +54,7 @@ def net_status(vm: VM, ga: GuestAgent) -> NetStatus:
     else:
         try:
             from winbox.vm import GuestAgentError
+
             try:
                 result = ga.exec_powershell(
                     "@(Get-NetRoute -DestinationPrefix '0.0.0.0/0' "

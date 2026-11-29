@@ -36,8 +36,7 @@ import click
 from rich.console import Console
 
 from winbox.config import Config
-from winbox.vm import GuestAgent, GuestAgentError
-from winbox.vm import VM, VMState
+from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 
 console = Console()
 
@@ -71,6 +70,7 @@ def needs_vm(*, auto_start: bool = True):
         def my_command(cfg, vm, ga):
             ...
     """
+
     def decorator(fn):
         @functools.wraps(fn)
         @click.pass_context
@@ -105,7 +105,9 @@ def needs_vm(*, auto_start: bool = True):
                     )
                     raise SystemExit(1)
             return fn(cfg, vm, ga, *args, **kwargs)
+
         return wrapped
+
     return decorator
 
 
@@ -341,12 +343,16 @@ def _discover_and_register() -> None:
     # `--help` output groups stay stable regardless of file-system traversal
     # order.
     section_order = [
-        "VM Lifecycle", "Execute", "Files", "Network", "Active Directory",
-        "Target", "Malware Analysis", "Integrations",
+        "VM Lifecycle",
+        "Execute",
+        "Files",
+        "Network",
+        "Active Directory",
+        "Target",
+        "Malware Analysis",
+        "Integrations",
     ]
-    GroupedCli.SECTIONS = [
-        (s, sections[s]) for s in section_order if s in sections
-    ] + [
+    GroupedCli.SECTIONS = [(s, sections[s]) for s in section_order if s in sections] + [
         (s, sections[s]) for s in sections if s not in section_order
     ]
 

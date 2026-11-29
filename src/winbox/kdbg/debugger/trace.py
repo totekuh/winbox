@@ -12,10 +12,10 @@ from winbox.kdbg.debugger.trace_summary import (  # noqa: F401 — re-exported
     MAX_SUMMARY_EXPRESSIONS,
     MAX_SUMMARY_TEXT_BYTES,
     MAX_TRACKED_VALUES,
-    _Summary,
     _is_error,
     _numeric,
     _selected_values,
+    _Summary,
     _value_matches,
 )
 
@@ -38,13 +38,11 @@ def _decode_entry(line: bytes | None) -> dict[str, Any] | None:
         return None
     hit = entry.get("hit")
     values = entry.get("values")
-    if (isinstance(hit, bool) or not isinstance(hit, int)
-            or not 0 <= hit <= 0x7FFF_FFFF_FFFF_FFFF):
+    if isinstance(hit, bool) or not isinstance(hit, int) or not 0 <= hit <= 0x7FFF_FFFF_FFFF_FFFF:
         return None
     if not isinstance(values, dict):
         return None
-    if not all(isinstance(k, str) and isinstance(v, str)
-               for k, v in values.items()):
+    if not all(isinstance(k, str) and isinstance(v, str) for k, v in values.items()):
         return None
     return entry
 
@@ -116,9 +114,7 @@ def _matches(
     selected = _selected_values(entry, expression)
     if not selected:
         return False
-    if value is not None and not any(
-        _value_matches(actual, value) for actual in selected.values()
-    ):
+    if value is not None and not any(_value_matches(actual, value) for actual in selected.values()):
         return False
     if errors_only and not any(_is_error(actual) for actual in selected.values()):
         return False
@@ -195,9 +191,7 @@ def query_trace(
             matched = len(entries)
         truncated = total > len(entries)
     else:
-        recent: deque[tuple[dict[str, Any], int]] | None = (
-            deque() if from_hit is None else None
-        )
+        recent: deque[tuple[dict[str, Any], int]] | None = deque() if from_hit is None else None
         recent_bytes = 0
         page_closed = False
         for line in _iter_forward_lines(trace_path):
@@ -208,7 +202,9 @@ def query_trace(
             if from_hit is not None and entry["hit"] < from_hit:
                 continue
             if not _matches(
-                entry, expression=expression, value=value,
+                entry,
+                expression=expression,
+                value=value,
                 errors_only=errors_only,
             ):
                 continue

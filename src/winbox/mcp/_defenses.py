@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import json as _json
 
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
-
+    GuestAgentError,
     _format_exec_result,
     _guest_errors,
-    GuestAgentError,
 )
 
 
@@ -138,6 +137,7 @@ def av_disable(confirm: bool = False) -> str:
         pass
 
     import time as _time
+
     _time.sleep(10)
     try:
         ga.wait(timeout=120)
@@ -175,13 +175,17 @@ def hvci_status(timeout: int = 15) -> str:
 
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
     s = hvci.status(ga)
-    return _json.dumps({
-        "vbs": "on" if s.vbs_enabled else "off",
-        "hvci": "on" if s.hvci_enabled else "off",
-        "hypervisor_off": s.hypervisor_off,
-        "note": ("kernel breakpoints will not work while HVCI is on"
-                 if s.hvci_enabled else None),
-    }, indent=2)
+    return _json.dumps(
+        {
+            "vbs": "on" if s.vbs_enabled else "off",
+            "hvci": "on" if s.hvci_enabled else "off",
+            "hypervisor_off": s.hypervisor_off,
+            "note": (
+                "kernel breakpoints will not work while HVCI is on" if s.hvci_enabled else None
+            ),
+        },
+        indent=2,
+    )
 
 
 @mcp.tool()
@@ -201,9 +205,7 @@ def hvci_disable(confirm: bool = False) -> str:
     from winbox import hvci
 
     if not confirm:
-        return (
-            "pass confirm=true to disable HVCI/VBS (will reboot the VM)"
-        )
+        return "pass confirm=true to disable HVCI/VBS (will reboot the VM)"
 
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
     s = hvci.status(ga)
@@ -218,14 +220,14 @@ def hvci_disable(confirm: bool = False) -> str:
         pass
 
     import time as _time
+
     _time.sleep(10)
     try:
         ga.wait(timeout=120)
     except GuestAgentError:
         return (
             "HVCI registry keys set and reboot issued, but the guest agent "
-            "did not come back within 120s. Check with: virsh console "
-            + cfg.vm_name
+            "did not come back within 120s. Check with: virsh console " + cfg.vm_name
         )
 
     s = hvci.status(ga)
@@ -254,9 +256,7 @@ def hvci_enable(confirm: bool = False) -> str:
     from winbox import hvci
 
     if not confirm:
-        return (
-            "pass confirm=true to enable HVCI/VBS (will reboot the VM)"
-        )
+        return "pass confirm=true to enable HVCI/VBS (will reboot the VM)"
 
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
     s = hvci.status(ga)
@@ -271,23 +271,20 @@ def hvci_enable(confirm: bool = False) -> str:
         pass
 
     import time as _time
+
     _time.sleep(10)
     try:
         ga.wait(timeout=120)
     except GuestAgentError:
         return (
             "HVCI registry keys set and reboot issued, but the guest agent "
-            "did not come back within 120s. Check with: virsh console "
-            + cfg.vm_name
+            "did not come back within 120s. Check with: virsh console " + cfg.vm_name
         )
 
     s = hvci.status(ga)
     if s.hvci_enabled:
         return "HVCI enabled successfully"
-    return (
-        "HVCI registry set but not active — may need Secure Boot "
-        "enabled in UEFI"
-    )
+    return "HVCI registry set but not active — may need Secure Boot enabled in UEFI"
 
 
 @mcp.tool()
@@ -355,14 +352,14 @@ def applocker_disable(confirm: bool = False) -> str:
         pass
 
     import time as _time
+
     _time.sleep(10)
     try:
         ga.wait(timeout=120)
     except GuestAgentError:
         return (
             "AppLocker policy cleared and reboot issued, but the guest agent "
-            "did not come back within 120s. Check with: virsh console "
-            + cfg.vm_name
+            "did not come back within 120s. Check with: virsh console " + cfg.vm_name
         )
 
     try:

@@ -14,8 +14,15 @@ from rich.console import Console
 
 from winbox import data as _data
 from winbox.setup.installer.downloads import (
-    LIGOLO_AGENT_EXE, OPENSSH_ZIP, PYTHON_EMBED_ZIP, PYTHON_EXE, RUNEX_EXE,
-    SPICE_TOOLS_EXE, VIRTIOFS_EXE, WINFSP_MSI, X64DBG_ZIP,
+    LIGOLO_AGENT_EXE,
+    OPENSSH_ZIP,
+    PYTHON_EMBED_ZIP,
+    PYTHON_EXE,
+    RUNEX_EXE,
+    SPICE_TOOLS_EXE,
+    VIRTIOFS_EXE,
+    WINFSP_MSI,
+    X64DBG_ZIP,
     _virtiofs_cache_path,
 )
 from winbox.vm import VM, GuestAgent, GuestAgentError
@@ -60,7 +67,9 @@ def provision_vm_disk(cfg: Config) -> None:
 
         missing_files = []
         for path, label in [
-            (openssh_zip, "OpenSSH"), (winfsp_msi, "WinFsp"), (virtiofs_exe, "virtiofs"),
+            (openssh_zip, "OpenSSH"),
+            (winfsp_msi, "WinFsp"),
+            (virtiofs_exe, "virtiofs"),
             (runex_exe, "RunEx"),
             required_python,
         ]:
@@ -130,11 +139,15 @@ def provision_vm_disk(cfg: Config) -> None:
         # Mount the Windows partition explicitly (its index comes from the
         # profile's disk layout) and upload; no inspection required.
         win_part = f"/dev/sda{cfg.profile.install_partition_id}"
-        _guestfish(cfg.disk_path, env, [
-            f"mount {win_part} /",
-            f"upload {zip_path} /provision.zip",
-            f"upload {bootstrap_tmp} /bootstrap.ps1",
-        ])
+        _guestfish(
+            cfg.disk_path,
+            env,
+            [
+                f"mount {win_part} /",
+                f"upload {zip_path} /provision.zip",
+                f"upload {bootstrap_tmp} /bootstrap.ps1",
+            ],
+        )
 
         if cfg.profile.disable_defender_offline:
             _disable_defender_offline(cfg, tmpdir_path, env, win_part)
@@ -154,7 +167,11 @@ def _guestfish(disk_path: Path, env: dict[str, str], commands: list[str]) -> Non
     script = "run\n" + "\n".join(commands) + "\n"
     result = subprocess.run(
         ["guestfish", "--rw", "-a", str(disk_path)],
-        input=script, text=True, capture_output=True, env=env, check=False,
+        input=script,
+        text=True,
+        capture_output=True,
+        env=env,
+        check=False,
     )
     if result.returncode != 0:
         msg = result.stderr.strip() or result.stdout.strip() or f"exit {result.returncode}"
@@ -278,7 +295,7 @@ def boot_for_provisioning(cfg: Config) -> None:
     console.print("[blue][*][/] Running bootstrap.ps1 via guest agent...")
     console.print("    This may take 5-10 minutes.")
     bootstrap_pid = ga.exec_detached(
-        'powershell.exe -ExecutionPolicy Bypass -NoProfile -File C:\\bootstrap.ps1',
+        "powershell.exe -ExecutionPolicy Bypass -NoProfile -File C:\\bootstrap.ps1",
     )
 
     # Sanity probe: bootstrap.ps1's first action is `Start-Transcript -Path
@@ -320,9 +337,7 @@ def boot_for_provisioning(cfg: Config) -> None:
     # Win11 provisioning (Python 3.13 + x64dbg + OpenSSH + WinFsp installs) runs
     # slower than Server 2022, so allow more headroom before declaring a hang.
     if not vm.wait_shutdown(timeout=900):
-        console.print(
-            f"[yellow][!][/] Provisioning timed out (VM did not shut down in 600s)"
-        )
+        console.print(f"[yellow][!][/] Provisioning timed out (VM did not shut down in 600s)")
         console.print(
             f"    bootstrap.ps1 PID inside VM: {bootstrap_pid} "
             f"(check with: virsh console {cfg.vm_name})"

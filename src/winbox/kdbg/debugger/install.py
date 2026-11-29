@@ -172,14 +172,14 @@ def install_user_breakpoint(
             body = b"G" + bytes(masquerade).hex().encode("ascii")
             resp = cli._exchange(body)
             if resp != b"OK":
-                raise InstallError(
-                    f"G-packet (set CR3 0x{candidate_cr3:x}) rejected: {resp!r}"
-                )
+                raise InstallError(f"G-packet (set CR3 0x{candidate_cr3:x}) rejected: {resp!r}")
             swapped = True
 
             # Sanity check QEMU actually applied it.
             verify = struct.unpack_from(
-                "<Q", cli.read_registers(), _CR3_OFFSET_IN_G,
+                "<Q",
+                cli.read_registers(),
+                _CR3_OFFSET_IN_G,
             )[0]
             if verify != candidate_cr3:
                 raise InstallError(
@@ -221,11 +221,10 @@ def install_user_breakpoint(
                             f"[kdbg-install] FATAL: CR3 restore G-packet rejected "
                             f"({resp!r}); vCPU {vcpu} still holds masqueraded "
                             f"CR3 0x{candidate_cr3:x} — DO NOT resume",
-                            file=sys.stderr, flush=True,
+                            file=sys.stderr,
+                            flush=True,
                         )
-                        raise InstallError(
-                            "CR3 restore failed during install; daemon poisoned"
-                        )
+                        raise InstallError("CR3 restore failed during install; daemon poisoned")
                 except InstallError:
                     raise
                 except Exception as e:  # noqa: BLE001
@@ -233,11 +232,10 @@ def install_user_breakpoint(
                         f"[kdbg-install] FATAL: CR3 restore raised "
                         f"{type(e).__name__}: {e}; vCPU {vcpu} still holds "
                         f"masqueraded CR3 0x{candidate_cr3:x} — DO NOT resume",
-                        file=sys.stderr, flush=True,
+                        file=sys.stderr,
+                        flush=True,
                     )
-                    raise InstallError(
-                        "CR3 restore failed during install; daemon poisoned"
-                    ) from e
+                    raise InstallError("CR3 restore failed during install; daemon poisoned") from e
 
     # Every candidate exhausted without mapping user_va.
     tried_str = ", ".join(f"0x{c:x}" for c in tried)

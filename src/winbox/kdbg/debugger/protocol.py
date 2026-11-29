@@ -28,32 +28,33 @@ from typing import Any
 
 from winbox.kdbg.errors import make_error_info
 
-
 # Single source of truth for valid operations. The daemon validates
 # requests against this set before dispatching, and the CLI uses these
 # constants directly.
-OPS: frozenset[str] = frozenset({
-    "status",       # daemon health + target info
-    "target_status", # bounded EPROCESS/PID/create-time liveness probe
-    "bp_add",       # install bp at sym/VA
-    "bp_list",      # enumerate installed bps
-    "bp_remove",    # remove bp by id
-    "bp_trace",     # read trace log for a bp with actions
-    "cont",         # resume; blocks daemon-side until next stop in target
-    "step",         # single-step the firing vCPU once
-    "step_over",    # step over call/syscall — temp bp at next insn + cont
-    "step_out",     # step out of function — temp bp at [rsp] return addr + cont
-    "interrupt",    # async halt (for breaking out of cont)
-    "regs",         # current register state at last halt
-    "mem",          # read memory in target's CR3
-    "write_mem",    # write hex bytes to memory in target's CR3
-    "stack",        # read N qwords from RSP
-    "bt",           # basic backtrace
-    "module_at",    # resolve a live VA through fresh loader-list walks
-    "decomp_snapshot", # atomically pin address + module to a stop epoch
-    "context",      # bounded stop triage in one epoch-consistent response
-    "detach",       # graceful shutdown
-})
+OPS: frozenset[str] = frozenset(
+    {
+        "status",  # daemon health + target info
+        "target_status",  # bounded EPROCESS/PID/create-time liveness probe
+        "bp_add",  # install bp at sym/VA
+        "bp_list",  # enumerate installed bps
+        "bp_remove",  # remove bp by id
+        "bp_trace",  # read trace log for a bp with actions
+        "cont",  # resume; blocks daemon-side until next stop in target
+        "step",  # single-step the firing vCPU once
+        "step_over",  # step over call/syscall — temp bp at next insn + cont
+        "step_out",  # step out of function — temp bp at [rsp] return addr + cont
+        "interrupt",  # async halt (for breaking out of cont)
+        "regs",  # current register state at last halt
+        "mem",  # read memory in target's CR3
+        "write_mem",  # write hex bytes to memory in target's CR3
+        "stack",  # read N qwords from RSP
+        "bt",  # basic backtrace
+        "module_at",  # resolve a live VA through fresh loader-list walks
+        "decomp_snapshot",  # atomically pin address + module to a stop epoch
+        "context",  # bounded stop triage in one epoch-consistent response
+        "detach",  # graceful shutdown
+    }
+)
 
 WATCHPOINT_TYPES = ("write", "read", "access")
 WATCHPOINT_SIZES = (1, 2, 4, 8)
@@ -117,7 +118,10 @@ def reply_err(
     reply: dict[str, Any] = {"ok": False, "error": bounded_message}
     if code is not None:
         reply["error_info"] = make_error_info(
-            bounded_message, code=code, retryable=retryable, details=details,
+            bounded_message,
+            code=code,
+            retryable=retryable,
+            details=details,
         )
     return reply
 
@@ -134,14 +138,10 @@ def read_line(sock, *, max_bytes: int = MAX_LINE_BYTES) -> bytes:
     while True:
         chunk = sock.recv(4096)
         if not chunk:
-            raise ProtocolError(
-                f"connection closed before newline (read {len(buf)} bytes)"
-            )
+            raise ProtocolError(f"connection closed before newline (read {len(buf)} bytes)")
         buf.extend(chunk)
         nl = buf.find(b"\n")
         if nl >= 0:
             return bytes(buf[:nl])
         if len(buf) > max_bytes:
-            raise ProtocolError(
-                f"line too long: {len(buf)} bytes without newline"
-            )
+            raise ProtocolError(f"line too long: {len(buf)} bytes without newline")

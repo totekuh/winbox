@@ -26,6 +26,8 @@ honour the same on receive.
 
 from __future__ import annotations
 
+from winbox.kdbg.debugger.rsp_protocol import _RspProtocol
+from winbox.kdbg.debugger.rsp_transport import _RspTransport
 from winbox.kdbg.debugger.rsp_types import (  # noqa: F401 — re-exported
     RspError,
     StopReply,
@@ -33,8 +35,6 @@ from winbox.kdbg.debugger.rsp_types import (  # noqa: F401 — re-exported
     _escape,
     _unescape,
 )
-from winbox.kdbg.debugger.rsp_protocol import _RspProtocol
-from winbox.kdbg.debugger.rsp_transport import _RspTransport
 
 _DEFAULT_TIMEOUT = _RspTransport._DEFAULT_TIMEOUT
 
@@ -112,12 +112,9 @@ class RspClient(_RspProtocol):
             return
         offset = 0
         while offset < len(data):
-            chunk = data[offset:offset + self._MEM_CHUNK]
+            chunk = data[offset : offset + self._MEM_CHUNK]
             cur = addr + offset
-            body = (
-                f"M{cur:x},{len(chunk):x}:".encode("ascii")
-                + chunk.hex().encode("ascii")
-            )
+            body = f"M{cur:x},{len(chunk):x}:".encode("ascii") + chunk.hex().encode("ascii")
             resp = self._exchange(body)
             if resp != b"OK":
                 raise RspError(f"M failed at 0x{cur:x}: {resp!r}")

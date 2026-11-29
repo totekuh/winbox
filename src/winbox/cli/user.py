@@ -9,8 +9,8 @@ import click
 from winbox.cli import console, needs_vm
 from winbox.cli.share import _validate_username
 from winbox.config import Config
-from winbox.ps import render_ps, ps_quote
-from winbox.vm import GuestAgent, VM
+from winbox.ps import ps_quote, render_ps
+from winbox.vm import VM, GuestAgent
 
 
 @click.group()
@@ -52,11 +52,13 @@ def user_create(
 
     console.print(f"[blue][*][/] Creating user '{username}'...")
     result = ga.exec_powershell(
-        render_ps("user_create",
-                  username=ps_quote(username),
-                  pass_b64=pass_b64,
-                  full_name=ps_quote(full_name),
-                  no_expire=no_expire),
+        render_ps(
+            "user_create",
+            username=ps_quote(username),
+            pass_b64=pass_b64,
+            full_name=ps_quote(full_name),
+            no_expire=no_expire,
+        ),
         timeout=30,
     )
     if result.exitcode != 0:

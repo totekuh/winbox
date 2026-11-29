@@ -16,6 +16,11 @@ are active, so reader/daemon startup enforces the CET safety gate.
 
 from __future__ import annotations
 
+# ── Compatibility parser for historical HMP fixtures ───────────────────
+# `xp /<N>bx 0xADDR` prints lines like:
+#   0000000000123000: 0x48 0x89 0x5c 0x24 0x10 0x57 0x48 0x83 ...
+# We parse any line of that shape into (address, [bytes]).
+import re
 from dataclasses import dataclass, field
 
 from winbox.kdbg.debugger.reader import (
@@ -24,14 +29,6 @@ from winbox.kdbg.debugger.reader import (
     snapshot_operation,
 )
 from winbox.kdbg.hmp import HmpError
-
-
-# ── Compatibility parser for historical HMP fixtures ───────────────────
-
-# `xp /<N>bx 0xADDR` prints lines like:
-#   0000000000123000: 0x48 0x89 0x5c 0x24 0x10 0x57 0x48 0x83 ...
-# We parse any line of that shape into (address, [bytes]).
-import re
 
 _HEX_LINE_RE = re.compile(
     r"^\s*([0-9A-Fa-f]{1,16})\s*:\s*((?:0x[0-9A-Fa-f]{2}\s*)+)",
@@ -85,8 +82,7 @@ def read_phys(
         data = snapshot.read_physical(cursor, take)
         if len(data) < take:
             raise ReaderError(
-                f"RSP physical read truncated: asked {take} bytes at "
-                f"0x{cursor:x}, got {len(data)}"
+                f"RSP physical read truncated: asked {take} bytes at 0x{cursor:x}, got {len(data)}"
             )
         out += data[:take]
         remaining -= take
@@ -121,8 +117,7 @@ def read_virt_current(
         data = snapshot.read_virtual(snapshot.current_cr3, cursor, take)
         if len(data) < take:
             raise ReaderError(
-                f"RSP virtual read truncated: asked {take} bytes at "
-                f"0x{cursor:x}, got {len(data)}"
+                f"RSP virtual read truncated: asked {take} bytes at 0x{cursor:x}, got {len(data)}"
             )
         out += data[:take]
         remaining -= take
@@ -277,6 +272,7 @@ def read_virt_cr3(
 # Live in memory.py instead of walk.py so any future walker (handle table,
 # DPC queue, etc.) doesn't have to reinvent them.
 
+
 def read_u64(vm_name: str, cr3: int, va: int, cache: WalkCache | None = None) -> int:
     """Read 8 little-endian bytes from VA in CR3 and return the unsigned int."""
     return int.from_bytes(read_virt_cr3(vm_name, cr3, va, 8, cache=cache), "little")
@@ -323,9 +319,7 @@ def read_unicode_string(
     in scope and can look them up once per walk) so this primitive doesn't
     depend on the symbol-store layer.
     """
-    length = int.from_bytes(
-        read_virt_cr3(vm_name, cr3, va + length_off, 2, cache=cache), "little"
-    )
+    length = int.from_bytes(read_virt_cr3(vm_name, cr3, va + length_off, 2, cache=cache), "little")
     if length == 0:
         return ""
     # Cap absurd values so a bogus read can't hang the walker.

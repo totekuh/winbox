@@ -61,9 +61,7 @@ def _verify_runex(ga: GuestAgent) -> None:
         timeout=30,
     )
     if result.exitcode != 0 or RUNEX_SHA256 not in result.stdout.lower():
-        raise RuntimeError(
-            "RunEx is missing or corrupt in the guest. Re-run 'winbox provision'."
-        )
+        raise RuntimeError("RunEx is missing or corrupt in the guest. Re-run 'winbox provision'.")
     console.print("[green][+][/] Guest RunEx verified")
 
 
@@ -79,9 +77,7 @@ def _verify_provisioning(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     try:
         ga.wait(timeout=420)
     except GuestAgentError as e:
-        raise RuntimeError(
-            f"VM came back up but guest agent is unreachable: {e}"
-        ) from e
+        raise RuntimeError(f"VM came back up but guest agent is unreachable: {e}") from e
 
     sentinel_check = ga.exec(
         f"if exist {PROVISION_SENTINEL} (echo OK) else (echo MISSING)",
@@ -152,7 +148,7 @@ def register_nwfilter(cfg: Config) -> None:
     Ensures `winbox net isolate` can attach the filter without needing
     a separate registration step. Safe to re-run.
     """
-    from winbox.nwfilter import ensure_filter_defined, FILTER_NAME
+    from winbox.nwfilter import FILTER_NAME, ensure_filter_defined
 
     console.print(f"[blue][*][/] Registering libvirt nwfilter '{FILTER_NAME}'...")
     try:
@@ -175,7 +171,7 @@ def attach_default_filter(cfg: Config) -> None:
     Idempotent. Failures are a warning, not a hard abort — the user can
     always `winbox net isolate` manually later.
     """
-    from winbox.nwfilter import attach_filter, FILTER_NAME
+    from winbox.nwfilter import FILTER_NAME, attach_filter
 
     vm = VM(cfg)
     console.print(f"[blue][*][/] Isolating VM by default (attaching '{FILTER_NAME}')...")

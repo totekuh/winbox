@@ -8,7 +8,6 @@ import subprocess
 import time
 from typing import TYPE_CHECKING
 
-from winbox.vm.lifecycle import agent_channel_connected
 from winbox.vm.guest_types import (
     _LAUNCH_RETRIES,
     _LAUNCH_RETRY_DELAY,
@@ -24,6 +23,7 @@ from winbox.vm.guest_types import (
     _is_unreachable,
     _normalized_runex_exitcode,
 )
+from winbox.vm.lifecycle import agent_channel_connected
 
 logger = logging.getLogger(__name__)
 
@@ -41,10 +41,14 @@ class GuestAgentBase:
         """Send a raw command to the guest agent and return parsed JSON."""
         result = subprocess.run(
             [
-                "virsh", "-c", "qemu:///system",
-                "qemu-agent-command", self.vm_name,
+                "virsh",
+                "-c",
+                "qemu:///system",
+                "qemu-agent-command",
+                self.vm_name,
                 json.dumps(payload),
-                "--timeout", str(timeout),
+                "--timeout",
+                str(timeout),
             ],
             capture_output=True,
             text=True,
@@ -76,9 +80,7 @@ class GuestAgentBase:
         deadline = time.monotonic() + timeout
         while not self.ping():
             if time.monotonic() >= deadline:
-                raise GuestAgentError(
-                    f"Guest agent not responding after {timeout}s"
-                )
+                raise GuestAgentError(f"Guest agent not responding after {timeout}s")
             time.sleep(interval)
 
     def _start_guest_exec(self, payload: dict) -> int:
@@ -89,8 +91,10 @@ class GuestAgentBase:
             except GuestAgentUnreachable as e:
                 if attempt < _LAUNCH_RETRIES - 1:
                     logger.debug(
-                        "guest-exec launch unreachable (attempt %d/%d), "
-                        "retrying: %s", attempt + 1, _LAUNCH_RETRIES, e,
+                        "guest-exec launch unreachable (attempt %d/%d), retrying: %s",
+                        attempt + 1,
+                        _LAUNCH_RETRIES,
+                        e,
                     )
                     time.sleep(_LAUNCH_RETRY_DELAY)
                     continue
@@ -104,14 +108,17 @@ class GuestAgentBase:
     def _kill_and_reap(self, pid: int) -> None:
         """Kill a runaway process tree and free every slot it leaves behind."""
         try:
-            response = self._raw_command({
-                "execute": "guest-exec",
-                "arguments": {
-                    "path": "taskkill",
-                    "arg": ["/PID", str(pid), "/T", "/F"],
-                    "capture-output": False,
+            response = self._raw_command(
+                {
+                    "execute": "guest-exec",
+                    "arguments": {
+                        "path": "taskkill",
+                        "arg": ["/PID", str(pid), "/T", "/F"],
+                        "capture-output": False,
+                    },
                 },
-            }, timeout=5)
+                timeout=5,
+            )
             kill_pid = response.get("return", {}).get("pid")
             if kill_pid is not None:
                 self.reap(kill_pid)
@@ -152,10 +159,7 @@ class GuestAgentBase:
                 consecutive_errors = 0
             except GuestAgentError as e:
                 consecutive_errors += 1
-                if (
-                    consecutive_errors > _MAX_TRANSIENT_ERRORS
-                    or time.monotonic() >= deadline
-                ):
+                if consecutive_errors > _MAX_TRANSIENT_ERRORS or time.monotonic() >= deadline:
                     self._kill_and_reap(pid)
                     raise GuestExecAbandoned(
                         f"Lost contact with the guest agent while waiting on "
@@ -184,7 +188,9 @@ class GuestAgentBase:
                     "discarded a foreign guest-exec result on PID %s "
                     "(recycled PID collided with an abandoned result); "
                     "discard %d/%d",
-                    pid, stale_discards, _MAX_STALE_DISCARDS,
+                    pid,
+                    stale_discards,
+                    _MAX_STALE_DISCARDS,
                 )
                 if stale_discards >= _MAX_STALE_DISCARDS:
                     self._kill_and_reap(pid)
@@ -196,9 +202,7 @@ class GuestAgentBase:
                 continue
             if time.monotonic() >= deadline:
                 self._kill_and_reap(pid)
-                raise GuestExecTimeout(
-                    f"Command timed out after {timeout}s (PID {pid})", pid=pid
-                )
+                raise GuestExecTimeout(f"Command timed out after {timeout}s (PID {pid})", pid=pid)
             time.sleep(poll_interval)
 
     def _errors_on_unknown_pid(self) -> bool:
@@ -206,10 +210,13 @@ class GuestAgentBase:
         last: GuestAgentUnreachable | None = None
         for attempt in range(_UNKNOWN_PID_PROBE_ATTEMPTS):
             try:
-                self._raw_command({
-                    "execute": "guest-exec-status",
-                    "arguments": {"pid": _NEVER_SPAWNED_PID},
-                }, timeout=5)
+                self._raw_command(
+                    {
+                        "execute": "guest-exec-status",
+                        "arguments": {"pid": _NEVER_SPAWNED_PID},
+                    },
+                    timeout=5,
+                )
             except GuestAgentUnreachable as e:
                 last = e
                 if attempt < _UNKNOWN_PID_PROBE_ATTEMPTS - 1:
@@ -237,7 +244,9 @@ class GuestAgentBase:
         return {
             "exited": ret.get("exited", False),
             "exitcode": _normalized_runex_exitcode(
-                exitcode, stdout, stderr,
+                exitcode,
+                stdout,
+                stderr,
             ),
             "stdout": stdout,
             "stderr": stderr,

@@ -5,8 +5,8 @@ from __future__ import annotations
 import json as _json
 
 from winbox.ad import require_server, wait_for_dfsr
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
     _format_exec_result,
     _guest_errors,
@@ -47,7 +47,8 @@ def ad_dfs_create(namespace: str, target: str, timeout: int = 120) -> str:
 
     with _guest_errors(vm):
         install = ga.exec_powershell(
-            render_ps("ad_dfs_install"), timeout=timeout,
+            render_ps("ad_dfs_install"),
+            timeout=timeout,
         )
     if install.exitcode != 0:
         return _format_exec_result(install)
@@ -59,9 +60,7 @@ def ad_dfs_create(namespace: str, target: str, timeout: int = 120) -> str:
 
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("ad_dfs_create",
-                      namespace=ps_quote(namespace),
-                      target=ps_quote(target)),
+            render_ps("ad_dfs_create", namespace=ps_quote(namespace), target=ps_quote(target)),
             timeout=timeout,
         )
     if result.exitcode != 0:
@@ -95,7 +94,7 @@ def ad_dfs_add_target(
     script = (
         f"$domain = (Get-ADDomain -Server localhost).DNSRoot\n"
         f"New-DfsnFolder "
-        f"-Path \"\\\\$domain\\{ps_quote(namespace)}\\{ps_quote(folder)}\" "
+        f'-Path "\\\\$domain\\{ps_quote(namespace)}\\{ps_quote(folder)}" '
         f"-TargetPath '{ps_quote(target)}' "
         f"-ErrorAction Stop"
     )
@@ -104,12 +103,14 @@ def ad_dfs_add_target(
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "namespace": namespace,
-        "folder": folder,
-        "target": target,
-        "added": True,
-    })
+    return _json.dumps(
+        {
+            "namespace": namespace,
+            "folder": folder,
+            "target": target,
+            "added": True,
+        }
+    )
 
 
 @mcp.tool()
@@ -128,12 +129,12 @@ def ad_dfs_delete(namespace: str, timeout: int = 30) -> str:
 
     script = (
         f"$domain = (Get-ADDomain -Server localhost).DNSRoot\n"
-        f"$root = \"\\\\$domain\\{ps_quote(namespace)}\"\n"
-        f"Get-DfsnFolder -Path \"$root\\*\" -EA SilentlyContinue | "
+        f'$root = "\\\\$domain\\{ps_quote(namespace)}"\n'
+        f'Get-DfsnFolder -Path "$root\\*" -EA SilentlyContinue | '
         f"ForEach-Object {{ Remove-DfsnFolder -Path $_.Path -Force }}\n"
         f"try {{ Remove-DfsnRoot -Path $root -Force -EA Stop }}\n"
         f"catch {{\n"
-        f"  $dn = \"CN={ps_quote(namespace)},CN=Dfs-Configuration,CN=System,\"\n"
+        f'  $dn = "CN={ps_quote(namespace)},CN=Dfs-Configuration,CN=System,"\n'
         f"  $dn += (Get-ADDomain -Server localhost).DistinguishedName\n"
         f"  Remove-ADObject -Identity $dn -Server localhost -Recursive "
         f"-Confirm:$false -EA Stop\n"
@@ -162,7 +163,7 @@ def ad_dfs_list(timeout: int = 30) -> str:
         "$out = @()\n"
         "foreach ($root in $roots) {\n"
         "    $entry = @{ path = $root.Path; state = $root.State.ToString(); folders = @() }\n"
-        "    $folders = Get-DfsnFolder -Path \"$($root.Path)\\*\" -ErrorAction SilentlyContinue\n"
+        '    $folders = Get-DfsnFolder -Path "$($root.Path)\\*" -ErrorAction SilentlyContinue\n'
         "    foreach ($f in $folders) {\n"
         "        $targets = Get-DfsnFolderTarget -Path $f.Path -ErrorAction SilentlyContinue\n"
         "        foreach ($t in $targets) {\n"

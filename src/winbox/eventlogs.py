@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-
 _DURATION_RE = re.compile(r"^(\d+)([smhdw])$")
 _DURATION_UNITS = {
     "s": "seconds",
@@ -75,13 +74,10 @@ def parse_since(s: str, *, now: datetime | None = None) -> datetime:
     try:
         dt = datetime.fromisoformat(s)
     except ValueError as e:
-        raise ValueError(
-            f"invalid --since: {s!r} (use Nh/Nm/Nd/Nw or ISO 8601)"
-        ) from e
+        raise ValueError(f"invalid --since: {s!r} (use Nh/Nm/Nd/Nw or ISO 8601)") from e
     if dt.tzinfo is not None:
         raise ValueError(
-            f"invalid --since: {s!r} (timezone offsets not supported; "
-            "pass guest-local naive time)"
+            f"invalid --since: {s!r} (timezone offsets not supported; pass guest-local naive time)"
         )
     return dt
 
@@ -102,9 +98,7 @@ def build_powershell(q: EventQuery) -> str:
     propagate.
     """
     parts = [f"LogName={_ps_string_array(q.logs)}"]
-    parts.append(
-        "StartTime=[datetime]'" + q.since.strftime("%Y-%m-%dT%H:%M:%S") + "'"
-    )
+    parts.append("StartTime=[datetime]'" + q.since.strftime("%Y-%m-%dT%H:%M:%S") + "'")
     if q.ids:
         parts.append(f"Id={_ps_int_array(q.ids)}")
     if q.provider:
@@ -194,7 +188,7 @@ def build_clear_powershell(
         "foreach ($n in $names) {"
         " $out = wevtutil cl $n 2>&1;"
         " if ($LASTEXITCODE -eq 0) { $ok++ }"
-        " else { $fail++; $errs += \"$($n): $out\" }"
+        ' else { $fail++; $errs += "$($n): $out" }'
         "}"
         "[pscustomobject]@{cleared=$ok;failed=$fail;total=$names.Count;errors=$errs}"
         " | ConvertTo-Json -Compress"
@@ -258,9 +252,7 @@ def _short_time(s: str | None) -> str:
             except (ValueError, OSError, OverflowError):
                 return s[:19]
     try:
-        return datetime.fromisoformat(s.replace("Z", "+00:00")).strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).strftime("%Y-%m-%d %H:%M:%S")
     except ValueError:
         return s[:19]
 

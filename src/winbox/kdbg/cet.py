@@ -25,14 +25,17 @@ from typing import TYPE_CHECKING, Any
 
 from winbox.config import Config
 from winbox.kdbg.cet_domain import (
-    CetSafetyError, _define_domain, _inactive_domain, _insert_cpu,
-    _restore_domain_cpu, _stage_cet_ss_disable,
+    CetSafetyError,
+    _define_domain,
+    _inactive_domain,
+    _insert_cpu,
+    _restore_domain_cpu,
+    _stage_cet_ss_disable,
 )
 from winbox.vm import virsh_run
 
 if TYPE_CHECKING:
     from winbox.vm import GuestAgent
-
 
 
 @dataclass(frozen=True)
@@ -49,9 +52,7 @@ class CetStatus:
     @property
     def safe_for_debug(self) -> bool:
         return (
-            self.system_policy_off
-            and not self.enabled_processes
-            and not self.unqueryable_processes
+            self.system_policy_off and not self.enabled_processes and not self.unqueryable_processes
         )
 
 
@@ -67,9 +68,7 @@ def format_status(status: CetStatus) -> str:
     if status.enabled_processes:
         parts.append("active_sample=" + ",".join(status.enabled_processes[:5]))
     if status.unqueryable_processes:
-        parts.append(
-            "unqueryable_sample=" + ",".join(status.unqueryable_processes[:5])
-        )
+        parts.append("unqueryable_sample=" + ",".join(status.unqueryable_processes[:5]))
     return ", ".join(parts)
 
 
@@ -173,9 +172,7 @@ def _powershell_json(ga: GuestAgent, script: str, *, timeout: int = 30) -> Any:
     try:
         return json.loads(result.stdout.strip())
     except (TypeError, json.JSONDecodeError) as exc:
-        raise CetSafetyError(
-            f"CET query/update returned invalid JSON: {result.stdout!r}"
-        ) from exc
+        raise CetSafetyError(f"CET query/update returned invalid JSON: {result.stdout!r}") from exc
 
 
 def query_status(ga: GuestAgent) -> CetStatus:
@@ -184,13 +181,9 @@ def query_status(ga: GuestAgent) -> CetStatus:
         raise CetSafetyError("CET status response was not an object")
     enabled = data.get("EnabledProcesses", [])
     unqueryable = data.get("UnqueryableProcesses", [])
-    if not isinstance(enabled, list) or not all(
-        isinstance(item, str) for item in enabled
-    ):
+    if not isinstance(enabled, list) or not all(isinstance(item, str) for item in enabled):
         raise CetSafetyError("CET status EnabledProcesses was not a string list")
-    if not isinstance(unqueryable, list) or not all(
-        isinstance(item, str) for item in unqueryable
-    ):
+    if not isinstance(unqueryable, list) or not all(isinstance(item, str) for item in unqueryable):
         raise CetSafetyError("CET status UnqueryableProcesses was not a string list")
     return CetStatus(
         user_shadow_stack=str(data.get("UserShadowStack") or "UNKNOWN"),
@@ -203,25 +196,22 @@ def query_status(ga: GuestAgent) -> CetStatus:
 def require_safe(cfg: Config, ga: GuestAgent | None = None) -> CetStatus:
     if ga is None:
         from winbox.vm import GuestAgent
+
         ga = GuestAgent(cfg)
     status = query_status(ga)
     if not status.safe_for_debug:
         details = []
         if not status.system_policy_off:
-            details.append(
-                f"the system default is {status.user_shadow_stack}, not OFF"
-            )
+            details.append(f"the system default is {status.user_shadow_stack}, not OFF")
         if status.enabled_processes:
             details.append(
                 f"{len(status.enabled_processes)} running process(es) have "
-                "user shadow stacks active: "
-                + ", ".join(status.enabled_processes[:5])
+                "user shadow stacks active: " + ", ".join(status.enabled_processes[:5])
             )
         if status.unqueryable_processes:
             details.append(
                 f"{len(status.unqueryable_processes)} running process(es) "
-                "could not be queried: "
-                + ", ".join(status.unqueryable_processes[:5])
+                "could not be queried: " + ", ".join(status.unqueryable_processes[:5])
             )
         raise CetSafetyError(
             "unsafe QEMU/KVM debugger state: " + "; ".join(details) + ". "
@@ -254,7 +244,6 @@ def _write_backup(
     return path
 
 
-
 def prepare(cfg: Config, ga: GuestAgent) -> Path | None:
     """Disable CET-SS in Windows and at the VM CPU boundary.
 
@@ -273,9 +262,7 @@ def prepare(cfg: Config, ga: GuestAgent) -> Path | None:
                 f"refusing to overwrite unreadable CET backup {path}: {exc}"
             ) from exc
         if existing.get("vm_name") != cfg.vm_name:
-            raise CetSafetyError(
-                f"CET backup {path} belongs to VM {existing.get('vm_name')!r}"
-            )
+            raise CetSafetyError(f"CET backup {path} belongs to VM {existing.get('vm_name')!r}")
         values = existing.get("values")
         if not isinstance(values, dict):
             raise CetSafetyError(f"CET backup {path} has invalid policy values")
@@ -337,12 +324,14 @@ def _restore_script(values: dict[str, str | None]) -> str:
                 "-ErrorAction SilentlyContinue"
             )
         else:
-            lines.extend([
-                f"$bytes = [Convert]::FromBase64String('{value}')",
-                f"New-ItemProperty -LiteralPath $key -Name '{name}' "
-                "-PropertyType Binary -Value $bytes -Force | Out-Null",
-            ])
-    lines.append("'{\"restored\":true,\"reboot_required\":true}'")
+            lines.extend(
+                [
+                    f"$bytes = [Convert]::FromBase64String('{value}')",
+                    f"New-ItemProperty -LiteralPath $key -Name '{name}' "
+                    "-PropertyType Binary -Value $bytes -Force | Out-Null",
+                ]
+            )
+    lines.append('\'{"restored":true,"reboot_required":true}\'')
     return "\n".join(lines)
 
 

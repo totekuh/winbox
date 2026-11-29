@@ -8,18 +8,17 @@ from winbox.kdbg.debugger.reader import snapshot_operation
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.memory import PageWalkError, WalkCache, read_virt_cr3
 from winbox.kdbg.store import SymbolStoreError
-
+from winbox.kdbg.walk import _layout
 from winbox.kdbg.walk._records import (
+    _KTHREAD_STATES,
+    _KWAIT_REASONS,
     MAX_THREADS_PER_PROCESS,
     ProcessRecord,
     ThreadFilterError,
     ThreadRecord,
     ThreadWalkResult,
     ThreadWalkTruncation,
-    _KTHREAD_STATES,
-    _KWAIT_REASONS,
 )
-from winbox.kdbg.walk import _layout
 
 if TYPE_CHECKING:
     from winbox.kdbg.store import SymbolStore
@@ -37,7 +36,11 @@ def _read_thread_entry(
     chunks = []
     for span in layout.spans:
         raw = read_virt_cr3(
-            vm_name, cr3, ethread + span.start, span.size, cache=cache,
+            vm_name,
+            cr3,
+            ethread + span.start,
+            span.size,
+            cache=cache,
         )
         if len(raw) != span.size:
             raise HmpError(
@@ -49,15 +52,20 @@ def _read_thread_entry(
     def field(name: str) -> bytes:
         wanted = layout.fields[name]
         for span, raw in chunks:
-            if span.start <= wanted.offset and wanted.offset + wanted.size <= span.start + span.size:
+            if (
+                span.start <= wanted.offset
+                and wanted.offset + wanted.size <= span.start + span.size
+            ):
                 start = wanted.offset - span.start
-                return raw[start:start + wanted.size]
+                return raw[start : start + wanted.size]
         raise HmpError(f"ETHREAD field {name} is outside read spans")
 
     list_entry = field("thread_list_entry")
     next_flink = int.from_bytes(list_entry[:8], "little")
     previous_blink = int.from_bytes(list_entry[8:], "little")
-    if next_flink != target.eprocess + layout.thread_list_head and not _layout._is_kernel_pointer(next_flink):
+    if next_flink != target.eprocess + layout.thread_list_head and not _layout._is_kernel_pointer(
+        next_flink
+    ):
         raise HmpError(f"invalid ETHREAD list pointer 0x{next_flink:x}")
     if previous_blink != previous_link:
         raise HmpError(
@@ -69,9 +77,7 @@ def _read_thread_entry(
     client_pid = int.from_bytes(cid[:8], "little")
     tid = int.from_bytes(cid[8:], "little")
     if client_pid != target.pid:
-        raise HmpError(
-            f"ETHREAD 0x{ethread:x} belongs to pid {client_pid}, expected {target.pid}"
-        )
+        raise HmpError(f"ETHREAD 0x{ethread:x} belongs to pid {client_pid}, expected {target.pid}")
     if tid == 0:
         raise HmpError(f"ETHREAD 0x{ethread:x} has a zero client thread id")
 
@@ -117,7 +123,8 @@ def list_threads(
     if target.pid <= 0 or target.eprocess <= 0:
         raise HmpError("invalid target process record for thread walk")
     if max_threads is not None and (
-        not isinstance(max_threads, int) or isinstance(max_threads, bool)
+        not isinstance(max_threads, int)
+        or isinstance(max_threads, bool)
         or not 1 <= max_threads <= MAX_THREADS_PER_PROCESS
     ):
         raise ThreadFilterError(
@@ -127,7 +134,9 @@ def list_threads(
     layout = _layout._thread_layout(store)
     process_head = store.resolve("PsActiveProcessHead")
     kernel_cr3, _, selected_cache = _layout._read_kernel_list_head(
-        vm_name, process_head, None,
+        vm_name,
+        process_head,
+        None,
     )
     cache = cache or selected_cache
     head = target.eprocess + layout.thread_list_head
@@ -150,47 +159,75 @@ def list_threads(
     while flink != head:
         if flink == 0:
             return _partial_thread_walk(
-                results, "link", "ThreadListHead contained a null link", link=flink,
+                results,
+                "link",
+                "ThreadListHead contained a null link",
+                link=flink,
             )
         if not _layout._is_kernel_pointer(flink):
             return _partial_thread_walk(
-                results, "link", f"invalid ETHREAD list pointer 0x{flink:x}", link=flink,
+                results,
+                "link",
+                f"invalid ETHREAD list pointer 0x{flink:x}",
+                link=flink,
             )
         if flink in seen:
             return _partial_thread_walk(
-                results, "link", f"cycle detected at ETHREAD list entry 0x{flink:x}", link=flink,
+                results,
+                "link",
+                f"cycle detected at ETHREAD list entry 0x{flink:x}",
+                link=flink,
             )
         if len(results) >= thread_cap:
             return _partial_thread_walk(
-                results, "cap", f"hit thread cap={thread_cap}", link=flink,
+                results,
+                "cap",
+                f"hit thread cap={thread_cap}",
+                link=flink,
             )
         seen.add(flink)
         ethread = flink - layout.thread_list_entry
         if not _layout._is_kernel_pointer(ethread):
             return _partial_thread_walk(
-                results, "entry", f"invalid ETHREAD pointer 0x{ethread:x}",
-                link=flink, ethread=ethread,
+                results,
+                "entry",
+                f"invalid ETHREAD pointer 0x{ethread:x}",
+                link=flink,
+                ethread=ethread,
             )
         try:
             record, flink = _read_thread_entry(
-                vm_name, kernel_cr3, ethread, target, layout, cache, previous_link,
+                vm_name,
+                kernel_cr3,
+                ethread,
+                target,
+                layout,
+                cache,
+                previous_link,
             )
         except (HmpError, PageWalkError, SymbolStoreError) as exc:
             return _partial_thread_walk(
-                results, "entry", str(exc), link=flink, ethread=ethread,
+                results,
+                "entry",
+                str(exc),
+                link=flink,
+                ethread=ethread,
             )
         if record.tid in seen_tids:
             return _partial_thread_walk(
-                results, "identity",
+                results,
+                "identity",
                 f"duplicate live ETHREAD client thread id {record.tid}",
-                link=flink, ethread=ethread,
+                link=flink,
+                ethread=ethread,
             )
         seen_tids.add(record.tid)
         results.append(record)
         previous_link = ethread + layout.thread_list_entry
     if head_blink != previous_link:
         return _partial_thread_walk(
-            results, "head",
+            results,
+            "head",
             f"ThreadListHead Blink 0x{head_blink:x}, expected 0x{previous_link:x}",
             link=head,
         )
@@ -206,8 +243,14 @@ def _partial_thread_walk(
     ethread: int | None = None,
 ) -> ThreadWalkResult:
     return ThreadWalkResult(
-        threads, False, reason,
+        threads,
+        False,
+        reason,
         ThreadWalkTruncation(
-            stage=stage, reason=reason, returned=len(threads), link=link, ethread=ethread,
+            stage=stage,
+            reason=reason,
+            returned=len(threads),
+            link=link,
+            ethread=ethread,
         ),
     )

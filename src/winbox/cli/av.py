@@ -8,8 +8,7 @@ from winbox import defender
 from winbox.cli import console, needs_vm, reboot_and_wait
 from winbox.config import Config
 from winbox.defender import DefenderError
-from winbox.vm import GuestAgent, GuestAgentError
-from winbox.vm import VM
+from winbox.vm import VM, GuestAgent, GuestAgentError
 
 
 def _step(msg: str) -> None:
@@ -32,15 +31,14 @@ def av_enable(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     and VirtIO-FS share so winbox commands keep working.
     Undo with: winbox av disable
     """
+
     def _enable():
         try:
             return defender.enable(ga, progress=_step)
         except DefenderError as e:
             console.print(f"[red][-][/] {e}:")
             if e.result is not None:
-                console.print(
-                    f"    {e.result.stdout.strip()}", markup=False, highlight=False
-                )
+                console.print(f"    {e.result.stdout.strip()}", markup=False, highlight=False)
             raise SystemExit(1)
 
     outcome = _enable()
@@ -80,7 +78,8 @@ def av_enable(cfg: Config, vm: VM, ga: GuestAgent) -> None:
             _restart_clearing_tamper_protection(cfg, vm, ga)
         else:
             reboot_and_wait(
-                cfg, ga,
+                cfg,
+                ga,
                 msg="Rebooting so the SCM picks up the restored service start types...",
             )
         if _enable().reboot_required:
@@ -97,7 +96,8 @@ def av_enable(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     # Reboot once to make the claim true rather than merely optimistic.
     if not _defender_fully_on(ga):
         reboot_and_wait(
-            cfg, ga,
+            cfg,
+            ga,
             msg="Rebooting so the boot-start filter driver loads...",
         )
 
@@ -105,9 +105,7 @@ def av_enable(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     if "Defender: ON" in status:
         console.print("[green][+][/] Defender enabled (real-time, AMSI, behavior monitoring)")
     else:
-        console.print(
-            "[yellow][!][/] Defender enabled, but not every protection is active:"
-        )
+        console.print("[yellow][!][/] Defender enabled, but not every protection is active:")
         if status:
             console.print(status, markup=False, highlight=False)
     console.print("    QEMU GA and Z:\\ excluded — winbox commands still work")
@@ -146,8 +144,7 @@ def _power_off_or_refuse(vm: VM, ga: GuestAgent) -> None:
     if vm.wait_shutdown(timeout=60):
         return
     console.print(
-        "[red][-][/] VM would not shut down; refusing to edit a disk "
-        "that may still be in use."
+        "[red][-][/] VM would not shut down; refusing to edit a disk that may still be in use."
     )
     raise SystemExit(1)
 
@@ -196,9 +193,7 @@ def _disable_via_offline_hive(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     if "Defender: off" in out or "Defender: OFF" in out:
         console.print("[green][+][/] Defender disabled (services off at boot)")
     else:
-        console.print(
-            "[yellow][!][/] Offline edit applied, but Defender still reports active:"
-        )
+        console.print("[yellow][!][/] Offline edit applied, but Defender still reports active:")
         if out:
             console.print(out, markup=False, highlight=False)
 
@@ -303,8 +298,7 @@ def av_disable(cfg: Config, vm: VM, ga: GuestAgent) -> None:
         console.print("[green][+][/] Defender disabled")
     else:
         console.print(
-            "[yellow][!][/] Registry keys set and VM rebooted, but Defender still "
-            "reports active:"
+            "[yellow][!][/] Registry keys set and VM rebooted, but Defender still reports active:"
         )
         if out:
             console.print(out, markup=False, highlight=False)

@@ -22,10 +22,11 @@ from winbox.config import Config
 from winbox.kdbg.debugger.predicate import (
     CaptureRead,
     PredicateSyntaxError,
+)
+from winbox.kdbg.debugger.predicate import (
     parse as parse_predicate,
 )
 from winbox.kdbg.debugger.protocol import WATCHPOINT_SIZES, WATCHPOINT_TYPES
-
 
 SCHEMA = "winbox.kdbg-breakpoint-intents/1"
 MAX_INTENTS = 256
@@ -43,8 +44,13 @@ class BreakpointIntentError(RuntimeError):
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace(
-        "+00:00", "Z",
+    return (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="microseconds")
+        .replace(
+            "+00:00",
+            "Z",
+        )
     )
 
 
@@ -56,9 +62,7 @@ def normalize_target(target: object) -> str:
         raise BreakpointIntentError("intent target exceeds 260 characters")
     match = _TARGET_RE.fullmatch(target.strip())
     if match is None:
-        raise BreakpointIntentError(
-            "intent target must use module+0xoffset syntax"
-        )
+        raise BreakpointIntentError("intent target must use module+0xoffset syntax")
     offset = int(match.group("offset"), 16)
     if offset >= 1 << 64:
         raise BreakpointIntentError("intent offset exceeds uint64")
@@ -91,12 +95,8 @@ def normalize_spec(
 
     if isinstance(wp_type, str) and not wp_type.strip():
         wp_type = None
-    if wp_type is not None and (
-        not isinstance(wp_type, str) or wp_type not in WATCHPOINT_TYPES
-    ):
-        raise BreakpointIntentError(
-            "intent wp_type must be 'write', 'read', 'access', or null"
-        )
+    if wp_type is not None and (not isinstance(wp_type, str) or wp_type not in WATCHPOINT_TYPES):
+        raise BreakpointIntentError("intent wp_type must be 'write', 'read', 'access', or null")
     if isinstance(wp_size, bool) or not isinstance(wp_size, int):
         raise BreakpointIntentError("intent wp_size must be 1, 2, 4, or 8")
     if wp_type is not None and wp_size not in WATCHPOINT_SIZES:
@@ -111,21 +111,15 @@ def normalize_spec(
     else:
         raise BreakpointIntentError("intent actions must be a list of strings")
     if len(action_list) > MAX_ACTIONS:
-        raise BreakpointIntentError(
-            f"intent actions may contain at most {MAX_ACTIONS} expressions"
-        )
+        raise BreakpointIntentError(f"intent actions may contain at most {MAX_ACTIONS} expressions")
     capture_bytes = 0
     for index, expression in enumerate(action_list):
         if not isinstance(expression, str):
-            raise BreakpointIntentError(
-                f"bad intent action[{index}]: expression must be a string"
-            )
+            raise BreakpointIntentError(f"bad intent action[{index}]: expression must be a string")
         try:
             parsed = parse_predicate(expression, allow_capture=True)
         except PredicateSyntaxError as exc:
-            raise BreakpointIntentError(
-                f"bad intent action[{index}]: {exc}"
-            ) from exc
+            raise BreakpointIntentError(f"bad intent action[{index}]: {exc}") from exc
         if isinstance(parsed, CaptureRead):
             capture_bytes += parsed.capture_length
     if capture_bytes > MAX_CAPTURE_BYTES_PER_HIT:
@@ -223,15 +217,20 @@ class BreakpointIntentStore:
                 raise BreakpointIntentError("intent store contains an invalid or duplicate id")
             seen.add(intent_id)
             spec = normalize_spec(
-                raw.get("target"), mode=raw.get("mode"),
-                condition=raw.get("condition"), wp_type=raw.get("wp_type"),
-                wp_size=raw.get("wp_size"), actions=raw.get("actions"),
+                raw.get("target"),
+                mode=raw.get("mode"),
+                condition=raw.get("condition"),
+                wp_type=raw.get("wp_type"),
+                wp_size=raw.get("wp_size"),
+                actions=raw.get("actions"),
             )
-            normalized.append({
-                "id": intent_id,
-                **spec,
-                "created_at": str(raw.get("created_at") or ""),
-            })
+            normalized.append(
+                {
+                    "id": intent_id,
+                    **spec,
+                    "created_at": str(raw.get("created_at") or ""),
+                }
+            )
         if seen and next_id <= max(seen):
             raise BreakpointIntentError("intent store next_id is corrupt")
         return {
@@ -245,7 +244,9 @@ class BreakpointIntentStore:
     def _write_unlocked(self, payload: dict[str, Any]) -> None:
         try:
             descriptor, temporary_name = tempfile.mkstemp(
-                prefix=".breakpoint-intents.", suffix=".tmp", dir=self.root,
+                prefix=".breakpoint-intents.",
+                suffix=".tmp",
+                dir=self.root,
             )
         except OSError as exc:
             raise BreakpointIntentError(f"could not create intent store: {exc}") from exc
@@ -289,8 +290,12 @@ class BreakpointIntentStore:
         actions: object = None,
     ) -> dict[str, Any]:
         spec = normalize_spec(
-            target, mode=mode, condition=condition, wp_type=wp_type,
-            wp_size=wp_size, actions=actions,
+            target,
+            mode=mode,
+            condition=condition,
+            wp_type=wp_type,
+            wp_size=wp_size,
+            actions=actions,
         )
         with self._exclusive():
             payload = self._load_unlocked()

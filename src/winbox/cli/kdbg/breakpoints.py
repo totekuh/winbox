@@ -18,7 +18,9 @@ from winbox.kdbg.debugger.protocol import WATCHPOINT_SIZES, WATCHPOINT_TYPES
 @click.option("--condition", default=None, help="Breakpoint predicate expression.")
 @click.option("--watch", "wp_type", type=click.Choice(("write", "read", "access")))
 @click.option("--size", "wp_size", type=click.Choice((1, 2, 4, 8)), default=1, show_default=True)
-@click.option("--action", "actions", multiple=True, help="Persist an action expression; repeatable.")
+@click.option(
+    "--action", "actions", multiple=True, help="Persist an action expression; repeatable."
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.pass_context
 def kdbg_bp_intent_add(
@@ -33,6 +35,7 @@ def kdbg_bp_intent_add(
 ) -> None:
     """Save a detached module+offset breakpoint intent without touching the VM."""
     import json as _json
+
     from winbox.kdbg.breakpoint_intent import (
         BreakpointIntentError,
         BreakpointIntentStore,
@@ -40,8 +43,12 @@ def kdbg_bp_intent_add(
 
     try:
         record = BreakpointIntentStore(ctx.obj["cfg"]).add(
-            target, mode=mode, condition=condition, wp_type=wp_type,
-            wp_size=wp_size, actions=actions,
+            target,
+            mode=mode,
+            condition=condition,
+            wp_type=wp_type,
+            wp_size=wp_size,
+            actions=actions,
         )
     except BreakpointIntentError as exc:
         console.print(f"[red][-][/] {exc}")
@@ -59,6 +66,7 @@ def kdbg_bp_intent_add(
 def kdbg_bp_intents(ctx: click.Context, as_json: bool) -> None:
     """List durable breakpoint intents; this never touches the VM."""
     import json as _json
+
     from winbox.kdbg.breakpoint_intent import (
         BreakpointIntentError,
         BreakpointIntentStore,
@@ -87,6 +95,7 @@ def kdbg_bp_intents(ctx: click.Context, as_json: bool) -> None:
 def kdbg_bp_intent_rm(ctx: click.Context, intent_id: int, as_json: bool) -> None:
     """Remove one durable breakpoint intent without touching the VM."""
     import json as _json
+
     from winbox.kdbg.breakpoint_intent import (
         BreakpointIntentError,
         BreakpointIntentStore,
@@ -106,8 +115,10 @@ def kdbg_bp_intent_rm(ctx: click.Context, intent_id: int, as_json: bool) -> None
 @kdbg.command("bp")
 @click.argument("target", metavar="VA_OR_SYMBOL")
 @click.option(
-    "--mode", type=click.Choice(["hw", "soft"], case_sensitive=False),
-    default="hw", show_default=True,
+    "--mode",
+    type=click.Choice(["hw", "soft"], case_sensitive=False),
+    default="hw",
+    show_default=True,
     help=(
         "Breakpoint mechanism. 'hw' uses CPU debug registers (Z1) — "
         "PG-safe and anti-debug-invisible, limit 4 per vCPU. "
@@ -115,7 +126,9 @@ def kdbg_bp_intent_rm(ctx: click.Context, intent_id: int, as_json: bool) -> None
     ),
 )
 @click.option(
-    "--condition", "condition", default=None,
+    "--condition",
+    "condition",
+    default=None,
     help=(
         "Optional predicate evaluated server-side on every in-target "
         "fire. False -> silent-cont (no halt surfaced). True -> halt. "
@@ -126,18 +139,24 @@ def kdbg_bp_intent_rm(ctx: click.Context, intent_id: int, as_json: bool) -> None
     ),
 )
 @click.option(
-    "--watch", "wp_type",
+    "--watch",
+    "wp_type",
     type=click.Choice(WATCHPOINT_TYPES, case_sensitive=False),
     default=None,
     help="Install a hardware watchpoint (Z2/Z3/Z4) instead of an execution bp.",
 )
 @click.option(
-    "--size", "wp_size", type=click.Choice(WATCHPOINT_SIZES),
-    default=1, show_default=True,
+    "--size",
+    "wp_size",
+    type=click.Choice(WATCHPOINT_SIZES),
+    default=1,
+    show_default=True,
     help="Watched byte width; meaningful only with --watch.",
 )
 @click.option(
-    "--action", "actions", multiple=True,
+    "--action",
+    "actions",
+    multiple=True,
     help="Expression/capture to log on every hit; repeat up to 16 times.",
 )
 @click.pass_context

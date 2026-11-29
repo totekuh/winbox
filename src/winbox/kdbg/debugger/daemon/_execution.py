@@ -7,14 +7,13 @@ import time
 from contextlib import suppress
 from typing import Any
 
+from winbox.kdbg.debugger.daemon._helpers import _decode_regs
 from winbox.kdbg.debugger.install import _CR3_OFFSET_IN_G
 from winbox.kdbg.debugger.predicate import PredicateRuntimeError
 from winbox.kdbg.debugger.rsp import RspError
-from winbox.kdbg.debugger.daemon._helpers import _decode_regs
 
 
 class _ExecutionMixin:
-
     def op_cont(self, timeout: float = 30.0) -> dict[str, Any]:
         """Resume; block until next stop in any of target's CR3s."""
         accepted_cr3s = self.target.cr3_set
@@ -26,8 +25,7 @@ class _ExecutionMixin:
         # halted from the attach. The VM was never resumed, so honor the
         # interrupt against the current stop instead of resuming and running
         # to the full timeout — otherwise the job never cancels.
-        if (self._interrupt_pending
-                and self.run_state == "halted" and self.stop is not None):
+        if self._interrupt_pending and self.run_state == "halted" and self.stop is not None:
             self._interrupt_pending = False
             result = {"reason": "interrupt", **self._stop_summary()}
             result.update(self._unfired_hw_bp_warnings(0.0))
@@ -104,9 +102,7 @@ class _ExecutionMixin:
                 if time.monotonic() >= deadline:
                     result = {"reason": "timeout", **self._stop_summary()}
                     result["target_liveness"] = self._probe_target_liveness()
-                    result.update(self._unfired_hw_bp_warnings(
-                        time.monotonic() - _cont_start
-                    ))
+                    result.update(self._unfired_hw_bp_warnings(time.monotonic() - _cont_start))
                     return result
                 continue
 
@@ -116,7 +112,9 @@ class _ExecutionMixin:
             if bp is not None and (bp._predicate is not None or bp._action_asts):
                 try:
                     truthy, action_values = self._evaluate_breakpoint_expressions(
-                        bp, regs, vcpu=firing_vcpu,
+                        bp,
+                        regs,
+                        vcpu=firing_vcpu,
                     )
                 except PredicateRuntimeError as e:
                     bp.predicate_errors += 1
@@ -134,9 +132,7 @@ class _ExecutionMixin:
                     if time.monotonic() >= deadline:
                         result = {"reason": "timeout", **self._stop_summary()}
                         result["target_liveness"] = self._probe_target_liveness()
-                        result.update(self._unfired_hw_bp_warnings(
-                            time.monotonic() - _cont_start
-                        ))
+                        result.update(self._unfired_hw_bp_warnings(time.monotonic() - _cont_start))
                         return result
                     continue
                 if bp._predicate is not None:
@@ -155,9 +151,7 @@ class _ExecutionMixin:
                 if time.monotonic() >= deadline:
                     result = {"reason": "timeout", **self._stop_summary()}
                     result["target_liveness"] = self._probe_target_liveness()
-                    result.update(self._unfired_hw_bp_warnings(
-                        time.monotonic() - _cont_start
-                    ))
+                    result.update(self._unfired_hw_bp_warnings(time.monotonic() - _cont_start))
                     return result
                 continue
 
@@ -170,13 +164,13 @@ class _ExecutionMixin:
             raise RuntimeError("not halted; cont first")
         vcpu = self.stop.vcpu
         suspended_bp = self.bps.get(self._bp_by_va.get(self.stop.rip, -1))
-        if suspended_bp is not None and (
-            not suspended_bp.hw or suspended_bp.wp_type is not None
-        ):
+        if suspended_bp is not None and (not suspended_bp.hw or suspended_bp.wp_type is not None):
             suspended_bp = None
         if suspended_bp is not None:
             self.rsp.remove_breakpoint(
-                suspended_bp.va, kind=1, hardware=True,
+                suspended_bp.va,
+                kind=1,
+                hardware=True,
             )
 
         def restore_suspended_bp() -> None:
@@ -184,7 +178,9 @@ class _ExecutionMixin:
                 return
             try:
                 self.rsp.insert_breakpoint(
-                    suspended_bp.va, kind=1, hardware=True,
+                    suspended_bp.va,
+                    kind=1,
+                    hardware=True,
                 )
             except Exception:
                 self.bps.pop(suspended_bp.bp_id, None)
@@ -244,8 +240,9 @@ class _ExecutionMixin:
 
     _STEP_OVER_MNEMONICS = frozenset({"call", "syscall", "sysenter"})
 
-    def _run_to(self, target_rip: int, *, timeout: float, reason: str,
-                label: str) -> dict[str, Any]:
+    def _run_to(
+        self, target_rip: int, *, timeout: float, reason: str, label: str
+    ) -> dict[str, Any]:
         """Plant temp hw bp at target_rip, cont until hit, remove."""
         try:
             self.rsp.insert_breakpoint(target_rip, kind=1, hardware=True)
@@ -273,7 +270,8 @@ class _ExecutionMixin:
                     except RspError:
                         self._mark_indeterminate()
                     suffix = (
-                        "VM re-halted" if self.run_state == "halted"
+                        "VM re-halted"
+                        if self.run_state == "halted"
                         else "recovery halt failed; state is indeterminate"
                     )
                     raise RuntimeError(
@@ -302,8 +300,7 @@ class _ExecutionMixin:
             with suppress(RspError):
                 self.rsp.remove_breakpoint(target_rip, kind=1, hardware=True)
 
-        return {"reason": reason, **({label: True} if label else {}),
-                **self._stop_summary()}
+        return {"reason": reason, **({label: True} if label else {}), **self._stop_summary()}
 
     def op_step_over(self, timeout: float = 10) -> dict[str, Any]:
         """Step over a call/syscall: temp bp at next instruction, cont, remove."""
@@ -315,6 +312,7 @@ class _ExecutionMixin:
 
         try:
             import capstone
+
             mode = capstone.CS_MODE_32 if self._is_x86_stop() else capstone.CS_MODE_64
             md = capstone.Cs(capstone.CS_ARCH_X86, mode)
             insn = next(md.disasm(raw, rip), None)
@@ -328,8 +326,7 @@ class _ExecutionMixin:
             return self.op_step()
 
         next_rip = rip + insn.size
-        result = self._run_to(next_rip, timeout=timeout,
-                              reason="step_over", label="")
+        result = self._run_to(next_rip, timeout=timeout, reason="step_over", label="")
         result["stepped_over"] = insn.mnemonic
         return result
 
@@ -343,8 +340,7 @@ class _ExecutionMixin:
         ret_addr = int.from_bytes(ret_bytes, "little")
         if ret_addr == 0:
             raise RuntimeError("return address at [rsp] is 0 — stack may be corrupt")
-        return self._run_to(ret_addr, timeout=timeout,
-                            reason="step_out", label="")
+        return self._run_to(ret_addr, timeout=timeout, reason="step_out", label="")
 
     def op_interrupt(self, arm: bool = False) -> dict[str, Any]:
         """Halt a running VM via raw ``\\x03`` on the RSP socket.
@@ -389,7 +385,5 @@ class _ExecutionMixin:
 
     def op_regs(self) -> dict[str, Any]:
         if self.stop is None:
-            raise RuntimeError(
-                f"registers unavailable while target state is {self.run_state}"
-            )
+            raise RuntimeError(f"registers unavailable while target state is {self.run_state}")
         return _decode_regs(self.stop.raw_regs)
