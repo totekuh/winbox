@@ -318,5 +318,3 @@ class _WaitLayout:
     wait_block_object: _ThreadField
     dispatcher_type: _ThreadField
     mutant_owner_thread: _ThreadField
-
-

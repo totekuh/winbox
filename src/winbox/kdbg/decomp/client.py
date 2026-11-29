@@ -96,14 +96,16 @@ class DecompClient(_DecompLifecycleMixin):
 
             manager = DockerManager(self.cfg)
             result = manager.status(timeout=2.0 if quick else 15.0)
-            result.update({
-                "running": self.worker_alive(),
-                "active_backend": self.active_backend(),
-                "active_worker_api": self.active_worker_api(),
-                "responsive": False,
-                "cache_dir": str(cache_dir(self.cfg)),
-                "project_dir": str(docker_projects(self.cfg)),
-            })
+            result.update(
+                {
+                    "running": self.worker_alive(),
+                    "active_backend": self.active_backend(),
+                    "active_worker_api": self.active_worker_api(),
+                    "responsive": False,
+                    "cache_dir": str(cache_dir(self.cfg)),
+                    "project_dir": str(docker_projects(self.cfg)),
+                }
+            )
             result.update(self._session_liveness(running=result["running"]))
             admission = operation_admission(self.cfg)
             result["admission"] = admission
@@ -152,8 +154,7 @@ class DecompClient(_DecompLifecycleMixin):
         if discovery_error:
             result["error"] = discovery_error
         if result["running"] and not (
-            result["active_backend"] in {None, "host"}
-            and result["active_worker_api"] == WORKER_API
+            result["active_backend"] in {None, "host"} and result["active_worker_api"] == WORKER_API
         ):
             if result["active_worker_api"] != WORKER_API:
                 result["error"] = (
@@ -193,7 +194,11 @@ class DecompClient(_DecompLifecycleMixin):
         """Run one worker operation with immediate, visible admission control."""
         if op == "status":
             return self._call(
-                op, start=start, timeout=timeout, request_id=request_id, **args,
+                op,
+                start=start,
+                timeout=timeout,
+                request_id=request_id,
+                **args,
             )
         details = {
             "request_id": request_id[:64],
@@ -202,18 +207,28 @@ class DecompClient(_DecompLifecycleMixin):
         }
         try:
             with admit_operation(
-                runtime_dir(self.cfg), f"decomp-{protocol_family()}",
-                operation=op, owner="decomp_worker", details=details,
+                runtime_dir(self.cfg),
+                f"decomp-{protocol_family()}",
+                operation=op,
+                owner="decomp_worker",
+                details=details,
             ) as lease:
                 result = self._call(
-                    op, start=start, timeout=timeout, request_id=request_id, **args,
+                    op,
+                    start=start,
+                    timeout=timeout,
+                    request_id=request_id,
+                    **args,
                 )
                 result = dict(result)
                 result["operation_metadata"] = lease.metadata()
                 return result
         except OperationBusyError as exc:
             raise DecompError(
-                exc, code=exc.code, retryable=exc.retryable, details=exc.details,
+                exc,
+                code=exc.code,
+                retryable=exc.retryable,
+                details=exc.details,
             ) from exc
 
     def _call(
@@ -247,7 +262,8 @@ class DecompClient(_DecompLifecycleMixin):
                 f"worker API {self.active_worker_api() or 'legacy'} owns the "
                 f"{protocol_family()} namespace but API {WORKER_API} is required; "
                 "refusing automatic shutdown or downgrade. Reload/version-align "
-                "the client and worker.", code="worker_version_mismatch",
+                "the client and worker.",
+                code="worker_version_mismatch",
             )
         if op in {"decompile", "prepare"} and selected_backend == "docker":
             args = dict(args)
@@ -263,9 +279,12 @@ class DecompClient(_DecompLifecycleMixin):
                     )
                 if not self.worker_alive() and start:
                     self._start_worker()
-        payload = json.dumps(
-            {"request_id": request_id, "op": op, "args": args}, separators=(",", ":")
-        ).encode("utf-8") + b"\n"
+        payload = (
+            json.dumps(
+                {"request_id": request_id, "op": op, "args": args}, separators=(",", ":")
+            ).encode("utf-8")
+            + b"\n"
+        )
         if len(payload) > MAX_REQUEST_BYTES:
             raise DecompError(
                 f"decomp request exceeds {MAX_REQUEST_BYTES} bytes",
@@ -277,7 +296,8 @@ class DecompClient(_DecompLifecycleMixin):
                 if not start:
                     raise DecompError(
                         "PyGhidra worker is not running",
-                        code="worker_not_running", retryable=True,
+                        code="worker_not_running",
+                        retryable=True,
                     )
                 self._start_worker()
             try:
@@ -294,26 +314,31 @@ class DecompClient(_DecompLifecycleMixin):
                     continue
                 raise DecompError(
                     f"PyGhidra worker communication failed: {exc}",
-                    code="worker_communication", retryable=True,
+                    code="worker_communication",
+                    retryable=True,
                 ) from exc
             if reply.get("request_id") != request_id:
                 raise DecompError(
                     "PyGhidra worker returned a mismatched request id",
-                    code="invalid_response", retryable=True,
+                    code="invalid_response",
+                    retryable=True,
                 )
             if not reply.get("ok"):
                 info = parse_error_info(reply.get("error_info"))
                 if info is not None:
                     raise DecompError(
-                        info["message"], code=info["code"],
-                        retryable=info["retryable"], details=info["details"],
+                        info["message"],
+                        code=info["code"],
+                        retryable=info["retryable"],
+                        details=info["details"],
                     )
                 raise DecompError(str(reply.get("error") or "PyGhidra worker failed"))
             result = reply.get("result")
             if not isinstance(result, dict):
                 raise DecompError(
                     "PyGhidra worker returned a malformed result",
-                    code="invalid_response", retryable=True,
+                    code="invalid_response",
+                    retryable=True,
                 )
             if op == "shutdown":
                 deadline = time.monotonic() + 10.0
@@ -327,18 +352,23 @@ class DecompClient(_DecompLifecycleMixin):
         try:
             with maintenance_lock(self.cfg):
                 reply = self._exchange(
-                    json.dumps({
-                        "request_id": request_id, "op": "shutdown", "args": {},
-                    }, separators=(",", ":")).encode() + b"\n", timeout=10.0
+                    json.dumps(
+                        {
+                            "request_id": request_id,
+                            "op": "shutdown",
+                            "args": {},
+                        },
+                        separators=(",", ":"),
+                    ).encode()
+                    + b"\n",
+                    timeout=10.0,
                 )
         except (OSError, DecompError) as exc:
             raise DecompError(
                 f"could not migrate active {active} worker to {selected}: {exc}"
             ) from exc
         if not reply.get("ok"):
-            raise DecompError(
-                f"active {active} worker refused migration: {reply.get('error')}"
-            )
+            raise DecompError(f"active {active} worker refused migration: {reply.get('error')}")
         deadline = time.monotonic() + 10.0
         while self.worker_alive() and time.monotonic() < deadline:
             time.sleep(0.05)

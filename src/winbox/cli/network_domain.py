@@ -24,7 +24,9 @@ def domain() -> None:
 @click.option("--ns", "ns_ip", required=True, help="DNS server IP for domain resolution.")
 @click.option("--user", required=True, help="Domain user (e.g. Administrator).")
 @click.option(
-    "--password", prompt=True, hide_input=True,
+    "--password",
+    prompt=True,
+    hide_input=True,
     help="Domain user password (prompted if not given).",
 )
 @needs_vm()
@@ -56,7 +58,8 @@ def domain_join(
     console.print(f"[green][+][/] DNS set to {ns_ip}")
 
     verify = ga.exec_powershell(
-        f"Resolve-DnsName {name} -DnsOnly -ErrorAction Stop", timeout=15,
+        f"Resolve-DnsName {name} -DnsOnly -ErrorAction Stop",
+        timeout=15,
     )
     if verify.exitcode != 0:
         console.print(f"[red][-][/] Cannot resolve {name} via {ns_ip}")

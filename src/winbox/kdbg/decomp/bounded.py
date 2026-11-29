@@ -23,7 +23,10 @@ def _terminate_and_reap(process: subprocess.Popen) -> None:
 
 
 def _bounded_command(
-    command: list[str], *, timeout: float, max_stdout: int,
+    command: list[str],
+    *,
+    timeout: float,
+    max_stdout: int,
     max_stderr: int = 2048,
     cancel_requested: Callable[[], bool] | None = None,
 ) -> tuple[bytes, bytes, int]:
@@ -32,8 +35,10 @@ def _bounded_command(
         raise ValueError("invalid bounded-command limits")
     try:
         process = subprocess.Popen(
-            command, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             close_fds=True,
         )
     except FileNotFoundError:
@@ -59,12 +64,16 @@ def _bounded_command(
             stream.close()
 
     stdout_thread = threading.Thread(
-        target=drain, args=(process.stdout, stdout, max_stdout),
-        kwargs={"enforce": True}, daemon=True,
+        target=drain,
+        args=(process.stdout, stdout, max_stdout),
+        kwargs={"enforce": True},
+        daemon=True,
     )
     stderr_thread = threading.Thread(
-        target=drain, args=(process.stderr, stderr, max_stderr),
-        kwargs={"enforce": False}, daemon=True,
+        target=drain,
+        args=(process.stderr, stderr, max_stderr),
+        kwargs={"enforce": False},
+        daemon=True,
     )
     stdout_thread.start()
     stderr_thread.start()
@@ -99,16 +108,20 @@ def _bounded_command(
             _terminate_and_reap(process)
             raise DecompError(
                 "PDB extraction pipe did not close after child exit",
-                code="pdb_enrichment_failed", retryable=True,
+                code="pdb_enrichment_failed",
+                retryable=True,
             )
     if cancelled:
         raise DecompError(
-            "PDB enrichment was cancelled", code="cancelled", retryable=True,
+            "PDB enrichment was cancelled",
+            code="cancelled",
+            retryable=True,
         )
     if timed_out:
         raise DecompError(
             f"PDB enrichment timed out after {timeout:g}s",
-            code="analysis_timeout", retryable=True,
+            code="analysis_timeout",
+            retryable=True,
         )
     if overflow.is_set() or len(stdout) > max_stdout:
         raise DecompError(

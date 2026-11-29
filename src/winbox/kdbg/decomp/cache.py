@@ -104,28 +104,36 @@ def cache_inventory(cfg: Config) -> dict[str, Any]:
         name = str(value.get("project_name") or "")
         project_names = _project_names(projects, digest, name)
         project_paths = [
-            path for project in project_names
+            path
+            for project in project_names
             for path in (projects / f"{project}.gpr", projects / f"{project}.rep")
         ]
         entry_files = _entry_files(root, projects, digest, project_names)
         owned_files.update(entry_files)
         size = _files_size(entry_files)
-        entries.append({
-            "sha256": digest, "binary_name": value.get("binary_name"),
-            "project_name": name or None,
-            "last_used": _safe_float(value.get("last_used")) or None,
-            "related_projects": project_names,
-            "size_bytes": size, "binary_present": binary is not None,
-            "verified_snapshot_present": verified is not None,
-            "project_present": any(p.exists() for p in project_paths),
-            "analysis_profile": value.get("analysis_profile"),
-            "ghidra_version": value.get("ghidra_version"),
-        })
+        entries.append(
+            {
+                "sha256": digest,
+                "binary_name": value.get("binary_name"),
+                "project_name": name or None,
+                "last_used": _safe_float(value.get("last_used")) or None,
+                "related_projects": project_names,
+                "size_bytes": size,
+                "binary_present": binary is not None,
+                "verified_snapshot_present": verified is not None,
+                "project_present": any(p.exists() for p in project_paths),
+                "analysis_profile": value.get("analysis_profile"),
+                "ghidra_version": value.get("ghidra_version"),
+            }
+        )
     discovered: set[str] = set()
     for path in binaries.glob("*"):
         digest = path.name.split(".", 1)[0]
-        if (path.is_file() and not path.name.endswith((".lock", ".part"))
-                and _DIGEST.fullmatch(digest)):
+        if (
+            path.is_file()
+            and not path.name.endswith((".lock", ".part"))
+            and _DIGEST.fullmatch(digest)
+        ):
             discovered.add(digest)
     for path in projects.glob("*.gpr"):
         name = path.stem
@@ -146,7 +154,8 @@ def cache_inventory(cfg: Config) -> dict[str, Any]:
         project_names = _project_names(projects, digest)
         name = project_names[0] if project_names else None
         project_paths = [
-            path for project in project_names
+            path
+            for project in project_names
             for path in (projects / f"{project}.gpr", projects / f"{project}.rep")
         ]
         entry_files = _entry_files(root, projects, digest, project_names)
@@ -157,28 +166,37 @@ def cache_inventory(cfg: Config) -> dict[str, Any]:
             if path is not None:
                 with contextlib.suppress(OSError):
                     mtimes.append(path.stat().st_mtime)
-        entries.append({
-            "sha256": digest, "binary_name": binary.name if binary else None,
-            "project_name": name, "last_used": max(mtimes) if mtimes else None,
-            "related_projects": project_names,
-            "size_bytes": size, "binary_present": binary is not None,
-            "verified_snapshot_present": verified is not None,
-            "project_present": any(p.exists() for p in project_paths),
-            "analysis_profile": "legacy-unknown", "ghidra_version": None,
-        })
+        entries.append(
+            {
+                "sha256": digest,
+                "binary_name": binary.name if binary else None,
+                "project_name": name,
+                "last_used": max(mtimes) if mtimes else None,
+                "related_projects": project_names,
+                "size_bytes": size,
+                "binary_present": binary is not None,
+                "verified_snapshot_present": verified is not None,
+                "project_present": any(p.exists() for p in project_paths),
+                "analysis_profile": "legacy-unknown",
+                "ghidra_version": None,
+            }
+        )
     total = _tree_size(root) + _tree_size(projects)
     unattributed, unattributed_count, unattributed_bytes = _unattributed_inventory(
-        root, projects, owned_files,
+        root,
+        projects,
+        owned_files,
     )
     owned_bytes = _files_size(owned_files)
     return {
-        "schema": "winbox.decomp-cache/1", "total_bytes": total,
+        "schema": "winbox.decomp-cache/1",
+        "total_bytes": total,
         "owned_bytes": owned_bytes,
         "overhead_bytes": max(0, total - owned_bytes),
-        "entry_count": len(entries), "entries": sorted(
-            entries, key=lambda x: _safe_float(x.get("last_used")), reverse=True
-        ),
-        "binary_dir": str(binaries), "project_dir": str(projects),
+        "entry_count": len(entries),
+        "entries": sorted(entries, key=lambda x: _safe_float(x.get("last_used")), reverse=True),
+        "binary_dir": str(binaries),
+        "project_dir": str(projects),
         "unattributed_files": unattributed,
         "unattributed_file_count": unattributed_count,
         "unattributed_bytes": unattributed_bytes,

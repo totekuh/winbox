@@ -11,8 +11,14 @@ from winbox.kdbg.walk._records import (
 )
 
 _THREAD_SORTS = {
-    "tid", "state", "wait", "priority", "context-switches", "start",
-    "win32-start", "create-time",
+    "tid",
+    "state",
+    "wait",
+    "priority",
+    "context-switches",
+    "start",
+    "win32-start",
+    "create-time",
 }
 
 
@@ -31,7 +37,8 @@ def _enum_filter(value: str | int | None, names: dict[int, str], label: str) -> 
         except ValueError:
             wanted = "".join(char for char in text.casefold() if char.isalnum())
             matches = [
-                raw for raw, name in names.items()
+                raw
+                for raw, name in names.items()
                 if "".join(char for char in name.casefold() if char.isalnum()) == wanted
             ]
             if len(matches) != 1:
@@ -75,12 +82,10 @@ def select_threads(
             wait_counts[wait_key] = wait_counts.get(wait_key, 0) + 1
 
     matched = [
-        thread for thread in threads
+        thread
+        for thread in threads
         if (wanted_state is None or thread.state == wanted_state)
-        and (
-            wanted_wait is None
-            or (thread.state == 5 and thread.wait_reason == wanted_wait)
-        )
+        and (wanted_wait is None or (thread.state == 5 and thread.wait_reason == wanted_wait))
     ]
     if sort == "tid":
         matched.sort(key=lambda thread: (thread.tid, thread.ethread))

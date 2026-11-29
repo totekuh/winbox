@@ -24,13 +24,17 @@ def repair_cache(cfg: Config, *, sha256: str) -> dict[str, Any]:
     digest = str(sha256 or "").strip().lower()
     if not _DIGEST.fullmatch(digest):
         raise DecompError(
-            f"invalid sha256 selector: {digest[:80]}", code="invalid_argument",
+            f"invalid sha256 selector: {digest[:80]}",
+            code="invalid_argument",
         )
     return DecompClient(cfg).call("repair", sha256=digest, timeout=900.0)
 
 
 def prune_cache(
-    cfg: Config, *, max_bytes: int = 0, older_than_days: float = 0,
+    cfg: Config,
+    *,
+    max_bytes: int = 0,
+    older_than_days: float = 0,
     sha256: list[str] | tuple[str, ...] | str | None = None,
     project: list[str] | tuple[str, ...] | str | None = None,
     module: list[str] | tuple[str, ...] | str | None = None,
@@ -38,23 +42,31 @@ def prune_cache(
 ) -> dict[str, Any]:
     if max_bytes < 0 or older_than_days < 0:
         raise DecompError(
-            "cache prune limits must not be negative", code="invalid_argument",
+            "cache prune limits must not be negative",
+            code="invalid_argument",
         )
     selectors = _normalize_selectors(sha256=sha256, project=project, module=module)
     if max_bytes == 0 and older_than_days == 0 and not any(selectors.values()):
         raise DecompError(
             "max_bytes, older_than_days, sha256, project, or module must be supplied "
-            "for cache prune", code="invalid_argument",
+            "for cache prune",
+            code="invalid_argument",
         )
     if dry_run:
         return _prune_cache(
-            cfg, max_bytes=max_bytes, older_than_days=older_than_days,
-            selectors=selectors, dry_run=True,
+            cfg,
+            max_bytes=max_bytes,
+            older_than_days=older_than_days,
+            selectors=selectors,
+            dry_run=True,
         )
     with maintenance_lock(cfg):
         return _prune_cache(
-            cfg, max_bytes=max_bytes, older_than_days=older_than_days,
-            selectors=selectors, dry_run=False,
+            cfg,
+            max_bytes=max_bytes,
+            older_than_days=older_than_days,
+            selectors=selectors,
+            dry_run=False,
         )
 
 
@@ -77,19 +89,27 @@ def _normalize_selectors(*, sha256, project, module) -> dict[str, list[str]]:
     invalid_digest = next((value for value in digests if not _DIGEST.fullmatch(value)), None)
     if invalid_digest is not None:
         raise DecompError(
-            f"invalid sha256 selector: {invalid_digest[:80]}", code="invalid_argument",
+            f"invalid sha256 selector: {invalid_digest[:80]}",
+            code="invalid_argument",
         )
     invalid_project = next((value for value in projects if not _PROJECT.fullmatch(value)), None)
     if invalid_project is not None:
         raise DecompError(
-            f"invalid project selector: {invalid_project[:80]}", code="invalid_argument",
+            f"invalid project selector: {invalid_project[:80]}",
+            code="invalid_argument",
         )
-    invalid_module = next((value for value in modules if (
-        len(value) > 260 or "\0" in value or "/" in value or "\\" in value
-    )), None)
+    invalid_module = next(
+        (
+            value
+            for value in modules
+            if (len(value) > 260 or "\0" in value or "/" in value or "\\" in value)
+        ),
+        None,
+    )
     if invalid_module is not None:
         raise DecompError(
-            f"invalid module selector: {invalid_module[:80]}", code="invalid_argument",
+            f"invalid module selector: {invalid_module[:80]}",
+            code="invalid_argument",
         )
     return {
         "sha256": sorted(set(digests)),
@@ -99,8 +119,12 @@ def _normalize_selectors(*, sha256, project, module) -> dict[str, list[str]]:
 
 
 def _prune_cache(
-    cfg: Config, *, max_bytes: int, older_than_days: float,
-    selectors: dict[str, list[str]], dry_run: bool,
+    cfg: Config,
+    *,
+    max_bytes: int,
+    older_than_days: float,
+    selectors: dict[str, list[str]],
+    dry_run: bool,
 ) -> dict[str, Any]:
     inventory = cache_inventory(cfg)
     entries = sorted(inventory["entries"], key=lambda x: _safe_float(x.get("last_used")))
@@ -112,9 +136,9 @@ def _prune_cache(
     for entry in entries:
         digest = str(entry.get("sha256") or "")
         project_names = {
-            str(value) for value in (
-                entry.get("related_projects") or [entry.get("project_name")]
-            ) if value
+            str(value)
+            for value in (entry.get("related_projects") or [entry.get("project_name")])
+            if value
         }
         binary_name = str(entry.get("binary_name") or "")
         exact = False
@@ -130,8 +154,7 @@ def _prune_cache(
                 matched["module"].add(value)
                 exact = True
         old = bool(
-            older_than_days
-            and now - _safe_float(entry.get("last_used")) >= older_than_days * 86400
+            older_than_days and now - _safe_float(entry.get("last_used")) >= older_than_days * 86400
         )
         oversized = bool(max_bytes and remaining > max_bytes)
         if not exact and not old and not oversized:
@@ -153,7 +176,10 @@ def _prune_cache(
             for path in [root / "binaries" / digest, *(root / "binaries").glob(f"{digest}.*")]:
                 if path.is_file() and not path.is_symlink():
                     path.unlink(missing_ok=True)
-            for path in [root / "verified-binaries" / digest, *(root / "verified-binaries").glob(f"{digest}.*")]:
+            for path in [
+                root / "verified-binaries" / digest,
+                *(root / "verified-binaries").glob(f"{digest}.*"),
+            ]:
                 if path.is_file() and not path.is_symlink():
                     path.unlink(missing_ok=True)
             for raw_name in names:
@@ -173,16 +199,16 @@ def _prune_cache(
                         path.unlink(missing_ok=True)
             removed += 1
     return {
-        "schema": "winbox.decomp-cache-prune/1", "dry_run": bool(dry_run),
-        "selected_count": len(selected), "removed_count": removed,
+        "schema": "winbox.decomp-cache-prune/1",
+        "dry_run": bool(dry_run),
+        "selected_count": len(selected),
+        "removed_count": removed,
         "reclaimable_bytes": sum(int(e["size_bytes"]) for e in selected),
         "estimated_remaining_bytes": remaining,
         "estimated_remaining_owned_bytes": remaining_owned,
         "estimated_remaining_overhead_bytes": int(inventory["overhead_bytes"]),
         "requested_max_bytes": max_bytes or None,
-        "residual_bytes_above_limit": (
-            max(0, remaining - max_bytes) if max_bytes else 0
-        ),
+        "residual_bytes_above_limit": (max(0, remaining - max_bytes) if max_bytes else 0),
         "selectors": selectors,
         "unmatched_selectors": {
             key: [value for value in values if value not in matched[key]]

@@ -35,13 +35,23 @@ from winbox.vm import VM, VMState
 @click.option("--address", type=str, help="Resolve one canonical user virtual address.")
 @click.option("--executable", is_flag=True, help="Return executable mappings only in map mode.")
 @click.option("--limit", type=click.IntRange(1, 4096), default=128, show_default=True)
-@click.option("--probe-header", is_flag=True, help="Probe each returned range base for MZ evidence.")
-@click.option("--require-complete", is_flag=True, help="Refuse a map prefix at a cap/corruption boundary.")
+@click.option(
+    "--probe-header", is_flag=True, help="Probe each returned range base for MZ evidence."
+)
+@click.option(
+    "--require-complete", is_flag=True, help="Refuse a map prefix at a cap/corruption boundary."
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.pass_context
 def kdbg_vad(
-    ctx: click.Context, pid: int, address: str | None, executable: bool, limit: int,
-    probe_header: bool, require_complete: bool, as_json: bool,
+    ctx: click.Context,
+    pid: int,
+    address: str | None,
+    executable: bool,
+    limit: int,
+    probe_header: bool,
+    require_complete: bool,
+    as_json: bool,
 ) -> None:
     """Resolve one user VAD or list a bounded executable VAD map."""
     import json as _json
@@ -67,17 +77,29 @@ def kdbg_vad(
                 raise VadError(f"pid {pid} not found")
             if parsed is not None:
                 record = lookup_vad(
-                    cfg.vm_name, store, target, parsed, cache=cache,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    parsed,
+                    cache=cache,
                     probe_header=probe_header,
                 )
                 payload = {
-                    "pid": pid, "address": f"0x{parsed:016x}", "found": record is not None,
-                    "vad": record.public() if record else None, "complete": True,
+                    "pid": pid,
+                    "address": f"0x{parsed:016x}",
+                    "found": record is not None,
+                    "vad": record.public() if record else None,
+                    "complete": True,
                 }
             else:
                 walked = list_vads(
-                    cfg.vm_name, store, target, cache=cache, executable_only=executable,
-                    limit=limit, probe_header=probe_header,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    cache=cache,
+                    executable_only=executable,
+                    limit=limit,
+                    probe_header=probe_header,
                 )
                 if require_complete and not walked.complete:
                     raise VadError(f"incomplete VAD map: {walked.truncation}")
@@ -95,9 +117,13 @@ def kdbg_vad(
         else:
             record = payload["vad"]
             console.print(f"0x{parsed:016x} -> {record['kind']} {record['start']}..{record['end']}")
-            console.print(f"  protection: {record['protection']['name'] or record['protection']['raw']}")
+            console.print(
+                f"  protection: {record['protection']['name'] or record['protection']['raw']}"
+            )
         return
-    console.print(f"[dim]pid {pid}: {payload['returned']} VAD row(s); complete={payload['complete']}[/]")
+    console.print(
+        f"[dim]pid {pid}: {payload['returned']} VAD row(s); complete={payload['complete']}[/]"
+    )
     for record in payload["records"]:
         protection = record["protection"]["name"] or str(record["protection"]["raw"])
         console.print(f"  {record['start']}..{record['end']}  {record['kind']:11}  {protection}")
@@ -109,16 +135,26 @@ def kdbg_vad(
 @click.argument("pid", type=int)
 @click.argument("address", type=str)
 @click.option(
-    "--length", type=click.IntRange(1, 8 * 1024 * 1024),
+    "--length",
+    type=click.IntRange(1, 8 * 1024 * 1024),
     help="Bytes to extract from ADDRESS (default: up to 1 MiB within the VAD).",
 )
 @click.option("--name", required=True, help="Immutable bounded host-side artifact name.")
-@click.option("--require-complete", is_flag=True, help="Refuse to publish an artifact with unreadable holes.")
-@click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON; raw bytes stay host-side.")
+@click.option(
+    "--require-complete", is_flag=True, help="Refuse to publish an artifact with unreadable holes."
+)
+@click.option(
+    "--json", "as_json", is_flag=True, help="Emit machine-safe JSON; raw bytes stay host-side."
+)
 @click.pass_context
 def kdbg_vad_extract(
-    ctx: click.Context, pid: int, address: str, length: int | None, name: str,
-    require_complete: bool, as_json: bool,
+    ctx: click.Context,
+    pid: int,
+    address: str,
+    length: int | None,
+    name: str,
+    require_complete: bool,
+    as_json: bool,
 ) -> None:
     """Extract one proven process-VAD range into an immutable host artifact."""
     import json as _json
@@ -138,7 +174,11 @@ def kdbg_vad_extract(
         artifacts.ensure_available(name)
         store = _get_store(cfg)
         extraction = extract_vad_live(
-            cfg, store, pid=pid, address=parsed_address, length=length,
+            cfg,
+            store,
+            pid=pid,
+            address=parsed_address,
+            length=length,
             require_complete=require_complete,
         )
         saved = artifacts.save(name, extraction)
@@ -155,9 +195,13 @@ def kdbg_vad_extract(
     console.print(f"  blob: {saved['blob_path']}")
     console.print(f"  manifest: {saved['manifest_path']}")
     if artifact["holes"]:
-        console.print(f"[yellow][!][/] {len(artifact['holes'])} unreadable range(s) retained in manifest")
+        console.print(
+            f"[yellow][!][/] {len(artifact['holes'])} unreadable range(s) retained in manifest"
+        )
     metadata = artifact["snapshot_metadata"]
-    console.print(f"  stop: {metadata.get('stop_duration_ms')} ms, {metadata.get('read_count')} reads")
+    console.print(
+        f"  stop: {metadata.get('stop_duration_ms')} ms, {metadata.get('read_count')} reads"
+    )
 
 
 @kdbg.command("token")
@@ -189,9 +233,15 @@ def kdbg_token(ctx: click.Context, pid: int, as_json: bool) -> None:
         click.echo(_json.dumps(payload, indent=2))
         return
     token = payload["token"]
-    console.print(f"pid {payload['process']['pid']} ({payload['process']['name']}) token {token['body']}")
-    console.print(f"  token-id={token['token_id']} auth-id={token['authentication_id']} session={token['session_id']}")
-    console.print(f"  privileges: present={token['privileges']['present']} enabled={token['privileges']['enabled']}")
+    console.print(
+        f"pid {payload['process']['pid']} ({payload['process']['name']}) token {token['body']}"
+    )
+    console.print(
+        f"  token-id={token['token_id']} auth-id={token['authentication_id']} session={token['session_id']}"
+    )
+    console.print(
+        f"  privileges: present={token['privileges']['present']} enabled={token['privileges']['enabled']}"
+    )
 
 
 @kdbg.command("handles")
@@ -223,9 +273,13 @@ def kdbg_handles(ctx: click.Context, pid: int, as_json: bool) -> None:
         click.echo(_json.dumps(payload, indent=2))
         return
     table = payload["handle_table"]
-    console.print(f"pid {pid}: handle table {table['address']} level={table['level']} root={table['root']}")
+    console.print(
+        f"pid {pid}: handle table {table['address']} level={table['level']} root={table['root']}"
+    )
     state = payload["enumeration"]
-    console.print(f"  enumeration: {'available' if state['available'] else 'refused'} — {state['reason']}")
+    console.print(
+        f"  enumeration: {'available' if state['available'] else 'refused'} — {state['reason']}"
+    )
 
 
 @kdbg.command("object")
@@ -257,4 +311,6 @@ def kdbg_object(ctx: click.Context, body: str, as_json: bool) -> None:
     if as_json:
         click.echo(_json.dumps(payload, indent=2))
         return
-    console.print(f"object {payload['body']} header={payload['header']} type-index={payload['type_index']}")
+    console.print(
+        f"object {payload['body']} header={payload['header']} type-index={payload['type_index']}"
+    )

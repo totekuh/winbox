@@ -48,8 +48,7 @@ def ad_promote(domain: str, password: str, timeout: int = 600) -> str:
 
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("ad_promote", domain=domain, netbios=netbios,
-                      pass_b64=pass_b64),
+            render_ps("ad_promote", domain=domain, netbios=netbios, pass_b64=pass_b64),
             timeout=timeout,
         )
     if result.exitcode != 0:
@@ -71,12 +70,14 @@ def ad_promote(domain: str, password: str, timeout: int = 600) -> str:
     except RuntimeError:
         pass
 
-    return _json.dumps({
-        "domain": domain,
-        "netbios": netbios,
-        "hostname": hostname,
-        "promoted": True,
-    })
+    return _json.dumps(
+        {
+            "domain": domain,
+            "netbios": netbios,
+            "hostname": hostname,
+            "promoted": True,
+        }
+    )
 
 
 @mcp.tool()
@@ -131,6 +132,7 @@ def ad_status(timeout: int = 30) -> str:
 
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("ad_status"), timeout=timeout,
+            render_ps("ad_status"),
+            timeout=timeout,
         )
     return _format_exec_result(result)

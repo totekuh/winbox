@@ -31,7 +31,17 @@ def _enable_argv(user: str, password: str) -> list[list[str]]:
         ["add", _WINLOGON_REG, "/v", "DefaultDomainName", "/t", "REG_SZ", "/d", ".", "/f"],
         ["add", _WINLOGON_REG, "/v", "DefaultPassword", "/t", "REG_SZ", "/d", password, "/f"],
         ["add", _WINLOGON_REG, "/v", "ForceAutoLogon", "/t", "REG_SZ", "/d", "1", "/f"],
-        ["add", _PWDLESS_REG, "/v", "DevicePasswordLessBuildVersion", "/t", "REG_DWORD", "/d", "0", "/f"],
+        [
+            "add",
+            _PWDLESS_REG,
+            "/v",
+            "DevicePasswordLessBuildVersion",
+            "/t",
+            "REG_DWORD",
+            "/d",
+            "0",
+            "/f",
+        ],
     ]
 
 
@@ -96,7 +106,9 @@ def autologin_enable(cfg: Config, vm: VM, ga: GuestAgent) -> None:
             # operation and value name only.
             value = args[args.index("/v") + 1] if "/v" in args else ""
             console.print("[red][-][/] Failed:")
-            console.print(f"    reg.exe {args[0]} {args[1]} /v {value}", markup=False, highlight=False)
+            console.print(
+                f"    reg.exe {args[0]} {args[1]} /v {value}", markup=False, highlight=False
+            )
             console.print(f"    {result.stderr.strip()}", markup=False, highlight=False)
             raise SystemExit(1)
 

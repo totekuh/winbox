@@ -142,9 +142,7 @@ def _bounded_timeout(value: float) -> float:
     except (TypeError, ValueError) as exc:
         raise ContinueJobError("timeout must be a finite number") from exc
     if not math.isfinite(timeout) or not 0.5 <= timeout <= MAX_TIMEOUT:
-        raise ContinueJobError(
-            f"timeout must be between 0.5 and {MAX_TIMEOUT} seconds"
-        )
+        raise ContinueJobError(f"timeout must be between 0.5 and {MAX_TIMEOUT} seconds")
     return timeout
 
 
@@ -172,11 +170,8 @@ def start_continue(cfg: Config, *, timeout: float = 300.0) -> dict[str, Any]:
         previous = _read(root)
         if previous and previous.get("state") in ACTIVE_STATES:
             old_token = str(previous.get("token") or "")
-            if (_worker_alive(previous.get("worker_pid"), old_token)
-                    or _worker_starting(previous)):
-                raise ContinueJobError(
-                    f"continue job already active (token={old_token})"
-                )
+            if _worker_alive(previous.get("worker_pid"), old_token) or _worker_starting(previous):
+                raise ContinueJobError(f"continue job already active (token={old_token})")
             previous.update(
                 state="failed",
                 error="continue worker exited without publishing a result",
@@ -200,9 +195,13 @@ def start_continue(cfg: Config, *, timeout: float = 300.0) -> dict[str, Any]:
         _write(root, record)
 
         command = [
-            sys.executable, "-m", "winbox.kdbg.debugger.continue_job",
-            f"--runtime-dir={root}", f"--token={token}",
-            f"--timeout={timeout!r}", f"--session-id={session_id}",
+            sys.executable,
+            "-m",
+            "winbox.kdbg.debugger.continue_job",
+            f"--runtime-dir={root}",
+            f"--token={token}",
+            f"--timeout={timeout!r}",
+            f"--session-id={session_id}",
         ]
         log = root / "kdbg.cont.log"
         with log.open("ab", buffering=0) as output:
@@ -230,11 +229,11 @@ def poll_continue(cfg: Config, *, token: str = "") -> dict[str, Any]:
             return {"schema": SCHEMA, "state": "idle", "active": False}
         if token and token != record.get("token"):
             raise ContinueJobError("continue token does not match the current job")
-        if (record.get("state") in ACTIVE_STATES
-                and not _worker_alive(
-                    record.get("worker_pid"), str(record.get("token") or "")
-                )
-                and not _worker_starting(record)):
+        if (
+            record.get("state") in ACTIVE_STATES
+            and not _worker_alive(record.get("worker_pid"), str(record.get("token") or ""))
+            and not _worker_starting(record)
+        ):
             record.update(
                 state="failed",
                 error="continue worker exited without publishing a result",
@@ -266,8 +265,11 @@ def cancel_continue(cfg: Config, *, token: str = "") -> dict[str, Any]:
     except ClientError as exc:
         with _locked(root):
             record = _read(root)
-            if (record and record.get("token") == current.get("token")
-                    and record.get("state") == "cancel_requested"):
+            if (
+                record
+                and record.get("token") == current.get("token")
+                and record.get("state") == "cancel_requested"
+            ):
                 record["state"] = "running"
                 _write(root, record)
         raise ContinueJobError(str(exc)) from exc
@@ -282,7 +284,10 @@ def cancel_continue(cfg: Config, *, token: str = "") -> dict[str, Any]:
 
 
 def wait_continue(
-    cfg: Config, *, token: str = "", timeout: float = 5.0,
+    cfg: Config,
+    *,
+    token: str = "",
+    timeout: float = 5.0,
 ) -> dict[str, Any]:
     deadline = time.monotonic() + max(0.0, float(timeout))
     while True:
@@ -296,9 +301,19 @@ def wait_continue(
 
 def _public(record: dict[str, Any]) -> dict[str, Any]:
     allowed = {
-        "schema", "token", "state", "created_at", "updated_at", "timeout",
-        "worker_pid", "daemon_session_id", "start_stop_id", "result", "error",
-        "retryable", "cancel",
+        "schema",
+        "token",
+        "state",
+        "created_at",
+        "updated_at",
+        "timeout",
+        "worker_pid",
+        "daemon_session_id",
+        "start_stop_id",
+        "result",
+        "error",
+        "retryable",
+        "cancel",
     }
     result = {key: record[key] for key in allowed if key in record}
     result["active"] = result.get("state") in ACTIVE_STATES
@@ -313,9 +328,17 @@ def _bounded_result(result: dict[str, Any]) -> dict[str, Any]:
     if len(encoded) <= MAX_RESULT_BYTES:
         return result
     keep = {
-        key: result[key] for key in (
-            "reason", "state", "vcpu", "rip", "cr3", "session_id", "stop_id",
-        ) if key in result
+        key: result[key]
+        for key in (
+            "reason",
+            "state",
+            "vcpu",
+            "rip",
+            "cr3",
+            "session_id",
+            "stop_id",
+        )
+        if key in result
     }
     keep.update(truncated=True, original_bytes=len(encoded))
     return keep
@@ -342,7 +365,9 @@ def _run_worker(root: Path, token: str, timeout: float, session_id: str) -> int:
         if status.get("session_id") != session_id:
             raise ContinueJobError("debugger session changed before continue started")
         result = client.call(
-            "cont", sock_timeout=timeout + 10.0, timeout=timeout,
+            "cont",
+            sock_timeout=timeout + 10.0,
+            timeout=timeout,
         )
         result = _bounded_result(result)
         error = None
@@ -371,7 +396,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--session-id", required=True)
     args = parser.parse_args(argv)
     return _run_worker(
-        args.runtime_dir, args.token, _bounded_timeout(args.timeout), args.session_id,
+        args.runtime_dir,
+        args.token,
+        _bounded_timeout(args.timeout),
+        args.session_id,
     )
 
 

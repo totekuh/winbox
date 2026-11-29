@@ -54,7 +54,14 @@ def install_handler(cfg: Config) -> Path:
     """Write handler script to ~/.winbox/binfmt-handler.sh and make executable."""
     handler = cfg.winbox_dir / "binfmt-handler.sh"
     handler.write_text(generate_handler(cfg))
-    handler.chmod(handler.stat().st_mode | stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
+    handler.chmod(
+        handler.stat().st_mode
+        | stat.S_IRWXU
+        | stat.S_IRGRP
+        | stat.S_IXGRP
+        | stat.S_IROTH
+        | stat.S_IXOTH
+    )
     return handler
 
 
@@ -127,7 +134,9 @@ def mark_tools_executable(cfg: Config) -> int:
         if f.is_file() and f.name.lower().endswith(".exe"):
             mode = f.stat().st_mode
             if not (mode & stat.S_IXUSR):
-                f.chmod(mode | stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH)
+                f.chmod(
+                    mode | stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH
+                )
                 count += 1
     return count
 

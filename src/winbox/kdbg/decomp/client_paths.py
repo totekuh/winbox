@@ -119,9 +119,7 @@ def discover_pyghidra_python() -> Path:
         candidate = Path(override).expanduser()
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return candidate.absolute()
-        raise DecompError(
-            f"WINBOX_PYGHIDRA_PYTHON is not an executable file: {candidate}"
-        )
+        raise DecompError(f"WINBOX_PYGHIDRA_PYTHON is not an executable file: {candidate}")
 
     launcher = shutil.which("pyghidra")
     if launcher:

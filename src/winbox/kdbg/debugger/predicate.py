@@ -55,6 +55,7 @@ from winbox.kdbg.debugger.predicate_ast import (  # noqa: F401 — re-exported
 # Token kinds: ('INT', int), ('REG', str), ('OP', str), ('LB',), ('RB',),
 # ('LP',), ('RP',), ('PLUS',), ('MINUS',). End-of-input is None.
 
+
 def _tokenize(src: str) -> list[tuple]:
     out: list[tuple] = []
     i = 0
@@ -65,34 +66,56 @@ def _tokenize(src: str) -> list[tuple]:
             i += 1
             continue
         if c == "(":
-            out.append(("LP",)); i += 1; continue
+            out.append(("LP",))
+            i += 1
+            continue
         if c == ")":
-            out.append(("RP",)); i += 1; continue
+            out.append(("RP",))
+            i += 1
+            continue
         if c == "[":
-            out.append(("LB",)); i += 1; continue
+            out.append(("LB",))
+            i += 1
+            continue
         if c == "]":
-            out.append(("RB",)); i += 1; continue
+            out.append(("RB",))
+            i += 1
+            continue
         if c == "+":
-            out.append(("PLUS",)); i += 1; continue
+            out.append(("PLUS",))
+            i += 1
+            continue
         if c == "-":
-            out.append(("MINUS",)); i += 1; continue
+            out.append(("MINUS",))
+            i += 1
+            continue
         if c == ",":
-            out.append(("COMMA",)); i += 1; continue
+            out.append(("COMMA",))
+            i += 1
+            continue
         # Two-char ops first.
-        two = src[i:i+2]
+        two = src[i : i + 2]
         if two in ("==", "!=", "<=", ">=", "&&", "||"):
-            out.append(("OP", two)); i += 2; continue
+            out.append(("OP", two))
+            i += 2
+            continue
         if c == "<":
-            out.append(("OP", "<")); i += 1; continue
+            out.append(("OP", "<"))
+            i += 1
+            continue
         if c == ">":
-            out.append(("OP", ">")); i += 1; continue
+            out.append(("OP", ">"))
+            i += 1
+            continue
         if c == "&":
-            out.append(("OP", "&")); i += 1; continue
+            out.append(("OP", "&"))
+            i += 1
+            continue
         # Cap literal length before int() — Python 3.11+ sys.set_int_max_str_digits
         # raises ValueError on long decimals. ASCII-only: str.isdigit accepts '²'.
         if c in "0123456789":
             j = i
-            if c == "0" and i + 1 < n and src[i+1] in "xX":
+            if c == "0" and i + 1 < n and src[i + 1] in "xX":
                 j = i + 2
                 while j < n and src[j] in "0123456789abcdefABCDEF":
                     j += 1
@@ -101,8 +124,7 @@ def _tokenize(src: str) -> list[tuple]:
                 # 0x + 16 hex digits = 18 chars max (uint64).
                 if (j - i) > 18:
                     raise PredicateSyntaxError(
-                        f"hex literal too long at offset {i} "
-                        f"(max 16 hex digits)"
+                        f"hex literal too long at offset {i} (max 16 hex digits)"
                     )
                 out.append(("INT", int(src[i:j], 16)))
             else:
@@ -113,8 +135,7 @@ def _tokenize(src: str) -> list[tuple]:
                 # fails fast on adversarial input.
                 if (j - i) > 32:
                     raise PredicateSyntaxError(
-                        f"integer literal too long at offset {i} "
-                        f"(max 32 digits)"
+                        f"integer literal too long at offset {i} (max 32 digits)"
                     )
                 out.append(("INT", int(src[i:j], 10)))
             i = j
@@ -190,7 +211,7 @@ class _Parser:
         else:
             node = self._or()
         if self._peek() is not None:
-            raise PredicateSyntaxError(f"trailing tokens: {self.toks[self.pos:]!r}")
+            raise PredicateSyntaxError(f"trailing tokens: {self.toks[self.pos :]!r}")
         return node
 
     def _or(self):
@@ -238,9 +259,7 @@ class _Parser:
             self._eat()
             self.depth += 1
             if self.depth > _MAX_PAREN_DEPTH:
-                raise PredicateSyntaxError(
-                    f"expression too deep (max nesting {_MAX_PAREN_DEPTH})"
-                )
+                raise PredicateSyntaxError(f"expression too deep (max nesting {_MAX_PAREN_DEPTH})")
             try:
                 inner = self._or()
             finally:
@@ -250,9 +269,7 @@ class _Parser:
         if t[0] == "LB":
             self.depth += 1
             if self.depth > _MAX_PAREN_DEPTH:
-                raise PredicateSyntaxError(
-                    f"expression too deep (max nesting {_MAX_PAREN_DEPTH})"
-                )
+                raise PredicateSyntaxError(f"expression too deep (max nesting {_MAX_PAREN_DEPTH})")
             try:
                 return self._mem()
             finally:
@@ -260,9 +277,7 @@ class _Parser:
         if t[0] == "POI":
             self.depth += 1
             if self.depth > _MAX_PAREN_DEPTH:
-                raise PredicateSyntaxError(
-                    f"expression too deep (max nesting {_MAX_PAREN_DEPTH})"
-                )
+                raise PredicateSyntaxError(f"expression too deep (max nesting {_MAX_PAREN_DEPTH})")
             try:
                 return self._poi()
             finally:
@@ -270,17 +285,13 @@ class _Parser:
         if t[0] == "TYPED":
             self.depth += 1
             if self.depth > _MAX_PAREN_DEPTH:
-                raise PredicateSyntaxError(
-                    f"expression too deep (max nesting {_MAX_PAREN_DEPTH})"
-                )
+                raise PredicateSyntaxError(f"expression too deep (max nesting {_MAX_PAREN_DEPTH})")
             try:
                 return self._typed()
             finally:
                 self.depth -= 1
         if t[0] == "CAPTURE":
-            raise PredicateSyntaxError(
-                "buffer capture must be the complete action expression"
-            )
+            raise PredicateSyntaxError("buffer capture must be the complete action expression")
         raise PredicateSyntaxError(f"unexpected token {t!r}")
 
     def _mem(self):
@@ -320,9 +331,7 @@ class _Parser:
             self._eat()
             it = self._peek()
             if it is None or it[0] != "INT":
-                raise PredicateSyntaxError(
-                    f"expected INT after +/- inside poi(), got {it!r}"
-                )
+                raise PredicateSyntaxError(f"expected INT after +/- inside poi(), got {it!r}")
             self._eat()
             offset = sign * it[1]
         self._expect("RP")
@@ -347,9 +356,7 @@ class _Parser:
         length = self._expect("INT")[1]
         self._expect("RP")
         if not 1 <= length <= 256:
-            raise PredicateSyntaxError(
-                f"{kind} capture length must be between 1 and 256 bytes"
-            )
+            raise PredicateSyntaxError(f"{kind} capture length must be between 1 and 256 bytes")
         if kind == "utf16" and length % 2:
             raise PredicateSyntaxError("utf16 capture length must be even")
         return CaptureRead(inner, length, kind)
@@ -362,9 +369,7 @@ class _Parser:
             self._eat()
             it = self._peek()
             if it is None or it[0] != "INT":
-                raise PredicateSyntaxError(
-                    f"expected INT after +/- {context}, got {it!r}"
-                )
+                raise PredicateSyntaxError(f"expected INT after +/- {context}, got {it!r}")
             self._eat()
             offset = sign * it[1]
         return offset
@@ -388,7 +393,5 @@ def parse(src: str, *, allow_capture: bool = False):
         raise PredicateSyntaxError("empty predicate")
     toks = _tokenize(src)
     if len(toks) > _MAX_TOKENS:
-        raise PredicateSyntaxError(
-            f"predicate too long: {len(toks)} tokens (max {_MAX_TOKENS})"
-        )
+        raise PredicateSyntaxError(f"predicate too long: {len(toks)} tokens (max {_MAX_TOKENS})")
     return _Parser(toks, allow_capture=allow_capture).parse()

@@ -28,6 +28,12 @@ jobs:
       - name: Ruff lint
         run: uvx ruff check src/winbox/
 
+      - name: Ruff format check
+        run: uvx ruff format --check src/winbox/
+
+      - name: Dependency vulnerability check
+        run: uvx pip-audit
+
   test:
     needs: lint
     runs-on: ubuntu-latest
@@ -51,8 +57,11 @@ jobs:
       - name: Install dependencies
         run: uv pip install --system -e ".[dev,mcp]"
 
+      - name: Import smoke test
+        run: python -c "from winbox.cli import cli; from winbox.mcp import mcp; print('imports OK')"
+
       - name: Run unit tests
-        run: pytest tests/ -v --tb=short
+        run: pytest tests/ -v --tb=short --cov=winbox --cov-fail-under=70
 
   build:
     needs: test

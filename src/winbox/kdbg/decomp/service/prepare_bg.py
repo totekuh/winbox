@@ -44,27 +44,30 @@ def _reconcile_prepare_job(path: Path, value: dict[str, Any]) -> dict[str, Any]:
     identity = "not-applicable"
     if state == "starting":
         identity = _process_identity(
-            value.get("launcher_pid"), value.get("launcher_start_ticks"),
+            value.get("launcher_pid"),
+            value.get("launcher_start_ticks"),
         )
         started = float(value.get("started_at") or 0)
         if identity in {"dead", "replaced"} and now - started >= PREPARE_JOB_START_GRACE:
             result = _lost_prepare_job(
-                path, value, f"prepare launcher identity became {identity} before child startup",
+                path,
+                value,
+                f"prepare launcher identity became {identity} before child startup",
             )
             identity = "dead"
     elif state in {"running", "cancelling"}:
         identity = _process_identity(value.get("pid"), value.get("process_start_ticks"))
-        if (
-            identity in {"dead", "replaced"}
-            and now - heartbeat >= PREPARE_JOB_HEARTBEAT_STALE
-        ):
+        if identity in {"dead", "replaced"} and now - heartbeat >= PREPARE_JOB_HEARTBEAT_STALE:
             result = _lost_prepare_job(
-                path, value, f"prepare child identity became {identity}",
+                path,
+                value,
+                f"prepare child identity became {identity}",
             )
     result["process_liveness"] = identity
     cancel = path.with_suffix(".cancel")
     result["cancellation_state"] = (
-        "requested" if cancel.is_file() and not cancel.is_symlink()
+        "requested"
+        if cancel.is_file() and not cancel.is_symlink()
         else str(result.get("cancellation_state") or "not_requested")
     )
     return result
@@ -86,7 +89,8 @@ def _retain_prepare_jobs(cfg: Config) -> dict[str, int]:
             continue
     terminal.sort(reverse=True)
     selected = [
-        path for index, (mtime, path) in enumerate(terminal)
+        path
+        for index, (mtime, path) in enumerate(terminal)
         if index >= PREPARE_JOB_MAX_RETAINED or now - mtime > PREPARE_JOB_MAX_AGE
     ]
     removed_bytes = 0
@@ -100,7 +104,10 @@ def _retain_prepare_jobs(cfg: Config) -> dict[str, int]:
 
 
 def start_prepare_background(
-    cfg: Config, *, modules: list[str] | tuple[str, ...], analysis_timeout: int = 900,
+    cfg: Config,
+    *,
+    modules: list[str] | tuple[str, ...],
+    analysis_timeout: int = 900,
     force_enrichment: bool = False,
 ) -> dict[str, Any]:
     """Launch an offline prepare child and persist a durable token."""
@@ -123,19 +130,31 @@ def start_prepare_background(
     initial_path = root / f"{token}.json"
     initial = {
         "schema": PREPARE_JOB_SCHEMA,
-        "token": token, "state": "starting", "pid": None,
-        "nonce": nonce, "modules": selected, "started_at": time.time(),
-        "heartbeat_at": time.time(), "launcher_pid": os.getpid(),
+        "token": token,
+        "state": "starting",
+        "pid": None,
+        "nonce": nonce,
+        "modules": selected,
+        "started_at": time.time(),
+        "heartbeat_at": time.time(),
+        "launcher_pid": os.getpid(),
         "launcher_start_ticks": _process_start_ticks(os.getpid()),
         "analysis_timeout": analysis_timeout,
         "force_enrichment": force_enrichment,
     }
     _write_prepare_job(initial_path, initial)
     command = [
-        sys.executable, "-m", "winbox.kdbg.decomp.prewarm",
-        "--state-root", str(cfg.winbox_dir), "--token", token,
-        "--nonce", nonce,
-        "--analysis-timeout", str(analysis_timeout),
+        sys.executable,
+        "-m",
+        "winbox.kdbg.decomp.prewarm",
+        "--state-root",
+        str(cfg.winbox_dir),
+        "--token",
+        token,
+        "--nonce",
+        nonce,
+        "--analysis-timeout",
+        str(analysis_timeout),
     ]
     if force_enrichment:
         command.append("--force-enrichment")
@@ -145,26 +164,37 @@ def start_prepare_background(
     try:
         with log_path.open("ab", buffering=0) as output:
             process = subprocess.Popen(
-                command, stdin=subprocess.DEVNULL, stdout=output, stderr=output,
-                close_fds=True, start_new_session=True,
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=output,
+                stderr=output,
+                close_fds=True,
+                start_new_session=True,
             )
     except OSError as exc:
         failed = {
             **initial,
-            "token": token, "state": "failed", "pid": None,
-            "modules": selected, "completed_at": time.time(),
+            "token": token,
+            "state": "failed",
+            "pid": None,
+            "modules": selected,
+            "completed_at": time.time(),
             "error": {"code": "worker_start_failed", "message": str(exc)[:2048]},
         }
         _write_prepare_job(initial_path, failed)
         raise DecompError(
             f"could not start background preparation: {exc}",
-            code="worker_start_failed", retryable=True,
+            code="worker_start_failed",
+            retryable=True,
         ) from exc
     threading.Thread(target=process.wait, daemon=True).start()
     return {
         "schema": PREPARE_JOB_SCHEMA,
-        "token": token, "state": "starting", "pid": process.pid,
-        "modules": selected, "analysis_timeout": analysis_timeout,
+        "token": token,
+        "state": "starting",
+        "pid": process.pid,
+        "modules": selected,
+        "analysis_timeout": analysis_timeout,
         "force_enrichment": force_enrichment,
         "retention": retention,
     }
@@ -204,12 +234,19 @@ def cancel_prepare_job(cfg: Config, *, token: str) -> dict[str, Any]:
     marker = path.with_suffix(".cancel")
     if marker.is_symlink():
         raise DecompError("unsafe prepare cancellation marker", code="invalid_argument")
-    _write_prepare_job(marker, {
-        "schema": "winbox.decomp-prepare-cancel/1",
-        "token": token, "nonce": value["nonce"], "requested_at": time.time(),
-    })
+    _write_prepare_job(
+        marker,
+        {
+            "schema": "winbox.decomp-prepare-cancel/1",
+            "token": token,
+            "nonce": value["nonce"],
+            "requested_at": time.time(),
+        },
+    )
     return {
         "schema": "winbox.decomp-prepare-cancel/1",
-        "cancel_requested": True, "token": token,
-        "state": value.get("state"), "pid": value.get("pid"),
+        "cancel_requested": True,
+        "token": token,
+        "state": value.get("state"),
+        "pid": value.get("pid"),
     }

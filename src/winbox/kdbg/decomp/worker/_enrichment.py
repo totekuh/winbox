@@ -64,11 +64,16 @@ class _EnrichmentMixin:
                 name = record.get("name")
                 rva = record.get("rva")
                 if (
-                    not isinstance(name, str) or not 1 <= len(name) <= 512 or "\0" in name
-                    or isinstance(rva, bool) or not isinstance(rva, int)
+                    not isinstance(name, str)
+                    or not 1 <= len(name) <= 512
+                    or "\0" in name
+                    or isinstance(rva, bool)
+                    or not isinstance(rva, int)
                     or not 0 <= rva < (1 << 32)
                 ):
-                    raise WorkerError(f"invalid enrichment {field} identity", code="invalid_argument")
+                    raise WorkerError(
+                        f"invalid enrichment {field} identity", code="invalid_argument"
+                    )
         return hashlib.sha256(raw).hexdigest(), payload
 
     @staticmethod
@@ -81,6 +86,7 @@ class _EnrichmentMixin:
     @staticmethod
     def _signature_type(spec: dict, manager):
         from ghidra.program.model import data as types
+
         classes = {
             "void": types.VoidDataType,
             "bool": types.BooleanDataType,
@@ -113,6 +119,7 @@ class _EnrichmentMixin:
         from ghidra.app.cmd.function import ApplyFunctionSignatureCmd
         from ghidra.program.model.data import FunctionDefinitionDataType, ParameterDefinitionImpl
         from ghidra.program.model.symbol import SourceType
+
         if function.getSignatureSource() not in (SourceType.DEFAULT, SourceType.ANALYSIS):
             return False
         manager = program.getDataTypeManager()
@@ -120,24 +127,29 @@ class _EnrichmentMixin:
         definition.setReturnType(self._signature_type(signature.get("return"), manager))
         parameters = [
             ParameterDefinitionImpl(
-                f"param_{index + 1}", self._signature_type(spec, manager), None,
+                f"param_{index + 1}",
+                self._signature_type(spec, manager),
+                None,
             )
             for index, spec in enumerate(signature.get("parameters") or [])
         ]
         definition.setArguments(parameters)
         command = ApplyFunctionSignatureCmd(
-            function.getEntryPoint(), definition, SourceType.IMPORTED,
+            function.getEntryPoint(),
+            definition,
+            SourceType.IMPORTED,
         )
         return bool(command.applyTo(program))
 
     def _enrichment_result_path(self, digest: str) -> Path:
-        return (
-            self.cache / "enrichment-results"
-            / f"{ANALYSIS_PROFILE}_{digest}.json"
-        )
+        return self.cache / "enrichment-results" / f"{ANALYSIS_PROFILE}_{digest}.json"
 
     def _record_enrichment_result(
-        self, digest: str, sidecar_sha256: str, stats: dict, events: list[dict],
+        self,
+        digest: str,
+        sidecar_sha256: str,
+        stats: dict,
+        events: list[dict],
     ) -> str:
         """Atomically persist every bounded enrichment decision and its source."""
         if len(events) > MAX_ENRICHMENT_EVENTS:
@@ -159,7 +171,8 @@ class _EnrichmentMixin:
         temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
         try:
             temporary.write_text(
-                json.dumps(payload, separators=(",", ":")), encoding="utf-8",
+                json.dumps(payload, separators=(",", ":")),
+                encoding="utf-8",
             )
             os.chmod(temporary, 0o600)
             os.replace(temporary, path)
@@ -168,7 +181,8 @@ class _EnrichmentMixin:
                 temporary.unlink()
             raise WorkerError(
                 "could not persist exact PDB enrichment provenance",
-                code="cache_write_failed", retryable=True,
+                code="cache_write_failed",
+                retryable=True,
             ) from exc
         return str(path.relative_to(self.cache))
 
@@ -181,6 +195,7 @@ class _EnrichmentMixin:
             return opened.enrichment_summary
         self._phase("enriching_program")
         from ghidra.program.model.symbol import SourceType
+
         program = opened.program
         base = int(program.getImageBase().getOffset())
         space = program.getAddressFactory().getDefaultAddressSpace()
@@ -190,21 +205,27 @@ class _EnrichmentMixin:
         stats = {
             "schema": "winbox.ghidra-enrichment-result/1",
             "pdb_build": str(payload.get("pdb_build") or "")[:64],
-            "functions_named": 0, "signatures_applied": 0,
-            "globals_named": 0, "reused": 0, "conflicts": 0,
-            "invalid": 0, "truncated": bool(payload.get("truncated")),
+            "functions_named": 0,
+            "signatures_applied": 0,
+            "globals_named": 0,
+            "reused": 0,
+            "conflicts": 0,
+            "invalid": 0,
+            "truncated": bool(payload.get("truncated")),
         }
         events: list[dict] = []
 
         def event(item: dict, kind: str, action: str, **details) -> None:
             value = {
-                "kind": kind, "rva": item["rva"],
+                "kind": kind,
+                "rva": item["rva"],
                 "name": str(item["name"])[:512],
                 "source": str(item.get("source") or "exact-pdb")[:64],
                 "action": action,
             }
             value.update(details)
             events.append(value)
+
         commit = False
         transaction = program.startTransaction("winbox exact PDB enrichment")
         try:
@@ -224,7 +245,8 @@ class _EnrichmentMixin:
                         function = opened.api.createFunction(address, safe_name)
                     except Exception:
                         function = opened.api.createFunction(
-                            address, f"{safe_name}__rva_{rva:x}",
+                            address,
+                            f"{safe_name}__rva_{rva:x}",
                         )
                 if function is None:
                     stats["conflicts"] += 1
@@ -244,19 +266,25 @@ class _EnrichmentMixin:
                         function.setName(applied_name, SourceType.IMPORTED)
                     stats["functions_named"] += 1
                     event(
-                        item, "function_name", "applied",
+                        item,
+                        "function_name",
+                        "applied",
                         applied_name=applied_name[:512],
                     )
                 else:
                     stats["conflicts"] += 1
                     event(
-                        item, "function_name", "conflict",
-                        reason="preserved-existing", existing=current_name[:512],
+                        item,
+                        "function_name",
+                        "conflict",
+                        reason="preserved-existing",
+                        existing=current_name[:512],
                     )
                 if isinstance(item.get("signature"), dict):
                     signature_item = dict(item)
                     signature_item["source"] = item.get(
-                        "signature_source", item.get("source", "exact-pdb"),
+                        "signature_source",
+                        item.get("source", "exact-pdb"),
                     )
                     try:
                         if self._apply_signature(program, function, item["signature"], safe_name):
@@ -265,13 +293,17 @@ class _EnrichmentMixin:
                         else:
                             stats["conflicts"] += 1
                             event(
-                                signature_item, "function_signature", "conflict",
+                                signature_item,
+                                "function_signature",
+                                "conflict",
                                 reason="preserved-existing",
                             )
                     except Exception:
                         stats["invalid"] += 1
                         event(
-                            signature_item, "function_signature", "invalid",
+                            signature_item,
+                            "function_signature",
+                            "invalid",
                             reason="signature-application-failed",
                         )
             for item in payload["globals"]:
@@ -283,13 +315,20 @@ class _EnrichmentMixin:
                     continue
                 safe_name = self._safe_symbol_name(item["name"], rva)
                 primary = symbols.getPrimarySymbol(address)
-                existing = next((
-                    symbol for symbol in symbols.getSymbols(address)
-                    if str(symbol.getName()) == safe_name
-                ), None)
+                existing = next(
+                    (
+                        symbol
+                        for symbol in symbols.getSymbols(address)
+                        if str(symbol.getName()) == safe_name
+                    ),
+                    None,
+                )
                 if existing is not None and (
-                    primary is None or primary.getSource() in (
-                        SourceType.DEFAULT, SourceType.ANALYSIS,
+                    primary is None
+                    or primary.getSource()
+                    in (
+                        SourceType.DEFAULT,
+                        SourceType.ANALYSIS,
                     )
                 ):
                     existing.setPrimary()
@@ -299,28 +338,37 @@ class _EnrichmentMixin:
                     stats["reused"] += 1
                     event(item, "global_name", "reused")
                 elif primary is None or primary.getSource() in (
-                    SourceType.DEFAULT, SourceType.ANALYSIS,
+                    SourceType.DEFAULT,
+                    SourceType.ANALYSIS,
                 ):
                     applied_name = safe_name
                     try:
                         created = symbols.createLabel(
-                            address, applied_name, SourceType.IMPORTED,
+                            address,
+                            applied_name,
+                            SourceType.IMPORTED,
                         )
                     except Exception:
                         applied_name = f"{safe_name}__rva_{rva:x}"
                         created = symbols.createLabel(
-                            address, applied_name, SourceType.IMPORTED,
+                            address,
+                            applied_name,
+                            SourceType.IMPORTED,
                         )
                     created.setPrimary()
                     stats["globals_named"] += 1
                     event(
-                        item, "global_name", "applied",
+                        item,
+                        "global_name",
+                        "applied",
                         applied_name=applied_name[:512],
                     )
                 else:
                     stats["conflicts"] += 1
                     event(
-                        item, "global_name", "conflict",
+                        item,
+                        "global_name",
+                        "conflict",
                         reason="preserved-existing",
                         existing=str(primary.getName())[:512],
                     )
@@ -329,7 +377,10 @@ class _EnrichmentMixin:
             program.endTransaction(transaction, commit)
         stats["event_count"] = len(events)
         stats["provenance_file"] = self._record_enrichment_result(
-            digest, key, stats, events,
+            digest,
+            key,
+            stats,
+            events,
         )
         opened.decompile_cache.clear()
         opened.enrichment_key = key

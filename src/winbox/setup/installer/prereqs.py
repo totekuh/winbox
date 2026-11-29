@@ -154,7 +154,8 @@ def grant_libvirt_access(cfg: Config) -> None:
     for d in dirs:
         r = subprocess.run(
             ["setfacl", "-m", "u:libvirt-qemu:x", str(d)],
-            capture_output=True, check=False,
+            capture_output=True,
+            check=False,
         )
         if r.returncode != 0:
             acl_ok = False
@@ -164,7 +165,8 @@ def grant_libvirt_access(cfg: Config) -> None:
         if d.exists():
             subprocess.run(
                 ["setfacl", "-m", "u:libvirt-qemu:rx", str(d)],
-                capture_output=True, check=False,
+                capture_output=True,
+                check=False,
             )
 
     # virtiofsd needs full rwx on the shared directory tree
@@ -172,11 +174,13 @@ def grant_libvirt_access(cfg: Config) -> None:
         if d.exists():
             subprocess.run(
                 ["setfacl", "-R", "-m", "u:libvirt-qemu:rwx", str(d)],
-                capture_output=True, check=False,
+                capture_output=True,
+                check=False,
             )
             subprocess.run(
                 ["setfacl", "-R", "-d", "-m", "u:libvirt-qemu:rwx", str(d)],
-                capture_output=True, check=False,
+                capture_output=True,
+                check=False,
             )
 
     if acl_ok:

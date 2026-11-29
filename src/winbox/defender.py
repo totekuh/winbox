@@ -160,9 +160,7 @@ class EnableOutcome:
     ACL-protected and only the offline hive edit can change them."""
 
     def __bool__(self) -> bool:  # pragma: no cover - convenience only
-        raise TypeError(
-            "EnableOutcome is not a bool; check .reboot_required explicitly"
-        )
+        raise TypeError("EnableOutcome is not a bool; check .reboot_required explicitly")
 
 
 class DefenderError(Exception):
@@ -226,8 +224,17 @@ def enable(ga: "GuestAgent", *, progress: ProgressFn = _noop) -> EnableOutcome:
     for svc, start in _DEFENDER_DEFAULT_START.items():
         result = ga.exec_argv(
             "reg.exe",
-            ["add", rf"HKLM\SYSTEM\CurrentControlSet\Services\{svc}",
-             "/v", "Start", "/t", "REG_DWORD", "/d", str(start), "/f"],
+            [
+                "add",
+                rf"HKLM\SYSTEM\CurrentControlSet\Services\{svc}",
+                "/v",
+                "Start",
+                "/t",
+                "REG_DWORD",
+                "/d",
+                str(start),
+                "/f",
+            ],
             timeout=15,
         )
         if result.exitcode != 0:
@@ -237,7 +244,9 @@ def enable(ga: "GuestAgent", *, progress: ProgressFn = _noop) -> EnableOutcome:
             # outcome so nobody claims a restore that did not happen.
             logger.debug(
                 "reg.exe could not set %s Start=%s: %s",
-                svc, start, (result.stderr or result.stdout or "").strip(),
+                svc,
+                start,
+                (result.stderr or result.stdout or "").strip(),
             )
 
     # Step 2: Start WinDefend (0 = started, 1056 = already running; both fine).

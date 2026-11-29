@@ -103,7 +103,7 @@ def _write_config(cfg: Config) -> Path:
         f"  enableui: false\n"
         f"  listen: 127.0.0.1:{api_port}\n"
         f"  debug: false\n"
-        f"  logfile: \"\"\n"
+        f'  logfile: ""\n'
         f"  behindreverseproxy: false\n"
         f"  trustedproxies:\n"
         f"    - 127.0.0.1\n"
@@ -116,7 +116,7 @@ def _write_config(cfg: Config) -> Path:
         f"proxy:\n"
         f"  maxinflight: 4096\n"
         f"  selfcertcache: {tunnel_dir(cfg) / 'selfcerts'}\n"
-        f"  historyfile: \"\"\n"
+        f'  historyfile: ""\n'
     )
     return conf
 
@@ -143,8 +143,10 @@ def start(cfg: Config) -> int:
             proxy_bin,
             "-daemon",
             "-selfcert",
-            "-laddr", f"0.0.0.0:{cfg.tunnel_proxy_port}",
-            "-config", str(conf),
+            "-laddr",
+            f"0.0.0.0:{cfg.tunnel_proxy_port}",
+            "-config",
+            str(conf),
         ],
         stdout=open(tdir / "proxy.log", "w"),
         stderr=subprocess.STDOUT,
@@ -161,16 +163,14 @@ def start(cfg: Config) -> int:
             )
         try:
             from winbox.tunnel.api import ping
+
             if ping(cfg):
                 return proc.pid
         except Exception:
             pass
         time.sleep(0.3)
 
-    raise ProxyError(
-        f"ligolo-proxy did not become ready within 8s. "
-        f"Check {tdir / 'proxy.log'}"
-    )
+    raise ProxyError(f"ligolo-proxy did not become ready within 8s. Check {tdir / 'proxy.log'}")
 
 
 def stop(cfg: Config, *, timeout: float = 5.0) -> bool:

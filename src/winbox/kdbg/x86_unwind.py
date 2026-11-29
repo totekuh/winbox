@@ -39,8 +39,7 @@ class X86HybridUnwinder:
 
     def module_at(self, address: int) -> X86Module | None:
         matches = [
-            module for module in self.modules
-            if module.base <= address < module.base + module.size
+            module for module in self.modules if module.base <= address < module.base + module.size
         ]
         return min(matches, key=lambda item: item.size) if matches else None
 
@@ -63,13 +62,10 @@ class X86HybridUnwinder:
                 start = int(record["rva"])
                 size = int(record["code_size"])
             except (KeyError, TypeError, ValueError) as exc:
-                raise X86UnwindError(
-                    f"malformed FPO record in {module.name}: {exc}"
-                ) from exc
+                raise X86UnwindError(f"malformed FPO record in {module.name}: {exc}") from exc
             if start < 0 or size <= 0 or start + size > module.size:
                 raise X86UnwindError(
-                    f"out-of-bounds FPO record in {module.name}: "
-                    f"rva=0x{start:x} size=0x{size:x}"
+                    f"out-of-bounds FPO record in {module.name}: rva=0x{start:x} size=0x{size:x}"
                 )
             if start <= rva < start + size:
                 candidates.append(record)
@@ -77,12 +73,22 @@ class X86HybridUnwinder:
             return None
         # Later prologue/epilogue state records are more specific. At an
         # identical RVA, modern frame data is authoritative over old FPO.
-        return max(candidates, key=lambda item: (
-            int(item["rva"]), item.get("source") == "pdb-frame-data",
-        ))
+        return max(
+            candidates,
+            key=lambda item: (
+                int(item["rva"]),
+                item.get("source") == "pdb-frame-data",
+            ),
+        )
 
     def _ebp_step(
-        self, esp: int, ebp: int, ebx: int, *, source: str, metadata: str | None,
+        self,
+        esp: int,
+        ebp: int,
+        ebx: int,
+        *,
+        source: str,
+        metadata: str | None,
     ) -> X86Step:
         if ebp & 3 or ebp < esp or ebp - esp > self.MAX_FRAME_DISTANCE:
             raise X86UnwindError(f"invalid EBP frame root 0x{ebp:x} for ESP 0x{esp:x}")
@@ -91,15 +97,18 @@ class X86HybridUnwinder:
         if not self._valid_return(caller):
             raise X86UnwindError(f"EBP return 0x{caller:x} is outside x86 modules")
         if next_ebp and (
-            next_ebp & 3 or next_ebp <= ebp
-            or next_ebp - ebp > self.MAX_FRAME_DISTANCE
+            next_ebp & 3 or next_ebp <= ebp or next_ebp - ebp > self.MAX_FRAME_DISTANCE
         ):
-            raise X86UnwindError(
-                f"non-monotonic EBP chain 0x{ebp:x} -> 0x{next_ebp:x}"
-            )
+            raise X86UnwindError(f"non-monotonic EBP chain 0x{ebp:x} -> 0x{next_ebp:x}")
         return X86Step(
-            caller, ebp + 8, next_ebp, ebx, source, "high",
-            (f"caller eip=[ebp+4]", f"caller ebp=[0x{ebp:x}]"), metadata,
+            caller,
+            ebp + 8,
+            next_ebp,
+            ebx,
+            source,
+            "high",
+            (f"caller eip=[ebp+4]", f"caller ebp=[0x{ebp:x}]"),
+            metadata,
         )
 
     def _search_return(self, start: int) -> tuple[int, int, bool]:
@@ -130,12 +139,18 @@ class X86HybridUnwinder:
         try:
             raw = self.read(address - before, before)
             import capstone
+
             decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
             decoder.detail = True
             for start in range(len(raw)):
-                instruction = next(decoder.disasm(
-                    raw[start:], address - before + start, count=1,
-                ), None)
+                instruction = next(
+                    decoder.disasm(
+                        raw[start:],
+                        address - before + start,
+                        count=1,
+                    ),
+                    None,
+                )
                 if instruction is not None and (
                     instruction.address + instruction.size == address
                     and capstone.CS_GRP_CALL in instruction.groups
@@ -146,15 +161,24 @@ class X86HybridUnwinder:
         return False
 
     def _metadata_step(
-        self, module: X86Module, record: dict,
-        esp: int, ebp: int, ebx: int, callee_params: int,
+        self,
+        module: X86Module,
+        record: dict,
+        esp: int,
+        ebp: int,
+        ebx: int,
+        callee_params: int,
     ) -> X86Step:
         recipe = str(record.get("recipe", "unsupported"))
         source = str(record.get("source", "pdb-fpo"))
         metadata = module.metadata
         if recipe == "ebp-frame":
             return self._ebp_step(
-                esp, ebp, ebx, source=source, metadata=metadata,
+                esp,
+                ebp,
+                ebx,
+                source=source,
+                metadata=metadata,
             )
         if recipe == "ebx-frame":
             if ebx & 3 or ebx < esp or ebx - esp > self.MAX_FRAME_DISTANCE:
@@ -165,8 +189,14 @@ class X86HybridUnwinder:
             if not self._valid_return(caller):
                 raise X86UnwindError(f"EBX return 0x{caller:x} is outside x86 modules")
             return X86Step(
-                caller, ebx + 8, next_ebp, next_ebx, source, "high",
-                ("caller eip=[ebx+4]", "caller ebx=[ebx]"), metadata,
+                caller,
+                ebx + 8,
+                next_ebp,
+                next_ebx,
+                source,
+                "high",
+                ("caller eip=[ebx+4]", "caller ebx=[ebx]"),
+                metadata,
             )
         if recipe == "fpo-stack":
             locals_size = int(record.get("locals_size", 0))
@@ -185,14 +215,16 @@ class X86HybridUnwinder:
                 raise X86UnwindError("old-FPO frame exceeds distance cap")
             caller = self._u32(ret_slot)
             if not self._valid_return(caller):
-                raise X86UnwindError(
-                    f"old-FPO return 0x{caller:x} is outside x86 modules"
-                )
+                raise X86UnwindError(f"old-FPO return 0x{caller:x} is outside x86 modules")
             return X86Step(
-                caller, ret_slot + 4, ebp, ebx,
-                source, "high",
-                (f"return slot esp+0x{ret_slot - esp:x}",
-                 f"frame params 0x{params_size:x}"), metadata,
+                caller,
+                ret_slot + 4,
+                ebp,
+                ebx,
+                source,
+                "high",
+                (f"return slot esp+0x{ret_slot - esp:x}", f"frame params 0x{params_size:x}"),
+                metadata,
             )
         if recipe in {"ra-search", "ra-search-start"}:
             locals_size = int(record.get("locals_size", 0))
@@ -202,9 +234,7 @@ class X86HybridUnwinder:
             alignment = int(record.get("alignment", 0))
             if alignment:
                 if ebp & 3 or ebp < esp or ebp - esp > self.MAX_FRAME_DISTANCE:
-                    raise X86UnwindError(
-                        "aligned .raSearch requires a valid EBP frame root"
-                    )
+                    raise X86UnwindError("aligned .raSearch requires a valid EBP frame root")
                 search_start = ebp + 4
             else:
                 search_start = esp + callee_params + locals_size + saved_size
@@ -217,28 +247,51 @@ class X86HybridUnwinder:
                     raise X86UnwindError("aligned .raSearch lacks saved EBP slot")
                 next_ebp = self._u32(slot - 4)
             return X86Step(
-                caller, slot + 4, next_ebp, ebx, source,
+                caller,
+                slot + 4,
+                next_ebp,
+                ebx,
+                source,
                 "high" if callsite else "medium",
-                (f"PDB .raSearch esp+0x{slot - esp:x}",
-                 "call-site validated" if callsite else "module-range validated"),
+                (
+                    f"PDB .raSearch esp+0x{slot - esp:x}",
+                    "call-site validated" if callsite else "module-range validated",
+                ),
                 metadata,
             )
         raise X86UnwindError(f"unsupported PDB frame recipe {recipe!r}")
 
     def _prolog_step(
-        self, module: X86Module, eip: int, esp: int, ebp: int, ebx: int,
+        self,
+        module: X86Module,
+        eip: int,
+        esp: int,
+        ebp: int,
+        ebx: int,
     ) -> X86Step:
         from winbox.kdbg.x86_prolog import x86_prolog_step
+
         return x86_prolog_step(
-            read=self.read, u32=self._u32, valid_return=self._valid_return,
-            module=module, eip=eip, esp=esp, ebp=ebp, ebx=ebx,
+            read=self.read,
+            u32=self._u32,
+            valid_return=self._valid_return,
+            module=module,
+            eip=eip,
+            esp=esp,
+            ebp=ebp,
+            ebx=ebx,
             max_prolog_bytes=self.MAX_PROLOG_BYTES,
             max_prolog_insns=self.MAX_PROLOG_INSNS,
             max_frame_distance=self.MAX_FRAME_DISTANCE,
         )
 
     def unwind(
-        self, eip: int, esp: int, ebp: int, ebx: int, depth: int,
+        self,
+        eip: int,
+        esp: int,
+        ebp: int,
+        ebx: int,
+        depth: int,
     ) -> dict:
         initial_esp = esp
         frames: list[dict] = []
@@ -260,10 +313,14 @@ class X86HybridUnwinder:
                 error = f"0x{eip:x} is outside every live x86 module"
                 break
             frame = {
-                "index": index, "addr": f"0x{eip:x}", "rsp": f"0x{esp:x}",
+                "index": index,
+                "addr": f"0x{eip:x}",
+                "rsp": f"0x{esp:x}",
                 "esp": f"0x{esp:x}",
-                "sym": self.symbolicate(eip), "module": module.name,
-                "rva": f"0x{eip - module.base:x}", "architecture": "x86",
+                "sym": self.symbolicate(eip),
+                "module": module.name,
+                "rva": f"0x{eip - module.base:x}",
+                "architecture": "x86",
             }
             frames.append(frame)
             failures: list[str] = []
@@ -280,14 +337,23 @@ class X86HybridUnwinder:
             if record is not None:
                 try:
                     step = self._metadata_step(
-                        module, record, esp, ebp, ebx, callee_params,
+                        module,
+                        record,
+                        esp,
+                        ebp,
+                        ebx,
+                        callee_params,
                     )
                 except X86UnwindError as exc:
                     failures.append(f"PDB: {exc}")
             if step is None:
                 try:
                     step = self._ebp_step(
-                        esp, ebp, ebx, source="ebp-chain", metadata=None,
+                        esp,
+                        ebp,
+                        ebx,
+                        source="ebp-chain",
+                        metadata=None,
                     )
                 except X86UnwindError as exc:
                     failures.append(f"EBP: {exc}")
@@ -321,10 +387,14 @@ class X86HybridUnwinder:
 
         candidates = self.candidates(esp)
         result = {
-            "rsp": f"0x{initial_esp:x}", "method": "windows-x86-hybrid",
-            "esp": f"0x{initial_esp:x}", "sp": f"0x{initial_esp:x}",
+            "rsp": f"0x{initial_esp:x}",
+            "method": "windows-x86-hybrid",
+            "esp": f"0x{initial_esp:x}",
+            "sp": f"0x{initial_esp:x}",
             "architecture": "x86",
-            "complete": complete, "frames": frames, "candidates": candidates,
+            "complete": complete,
+            "frames": frames,
+            "candidates": candidates,
         }
         if error:
             result["error"] = error
@@ -343,12 +413,16 @@ class X86HybridUnwinder:
             if module is None or value in seen:
                 continue
             seen.add(value)
-            output.append({
-                "stack_va": f"0x{esp + index * 4:x}",
-                "address": f"0x{value:x}", "module": module.name,
-                "rva": f"0x{value - module.base:x}",
-                "sym": self.symbolicate(value), "confidence": "candidate",
-            })
+            output.append(
+                {
+                    "stack_va": f"0x{esp + index * 4:x}",
+                    "address": f"0x{value:x}",
+                    "module": module.name,
+                    "rva": f"0x{value - module.base:x}",
+                    "sym": self.symbolicate(value),
+                    "confidence": "candidate",
+                }
+            )
             if len(output) >= limit:
                 break
         return output

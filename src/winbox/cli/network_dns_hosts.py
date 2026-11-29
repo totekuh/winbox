@@ -168,7 +168,8 @@ def hosts_view(cfg: Config, vm: VM, ga: GuestAgent) -> None:
         raise SystemExit(1)
 
     entries = [
-        line.strip() for line in result.stdout.splitlines()
+        line.strip()
+        for line in result.stdout.splitlines()
         if line.strip() and not line.strip().startswith("#")
     ]
     if not entries:
@@ -211,12 +212,12 @@ def hosts_set(cfg: Config, vm: VM, ga: GuestAgent, ip: str, hostname: str) -> No
     _validate_ip(ip)
     _validate_hostname(hostname)
 
-    hostname_escaped = hostname.replace('.', '\\.').replace('-', '\\-')
+    hostname_escaped = hostname.replace(".", "\\.").replace("-", "\\-")
     script = (
         f"$f = '{HOSTS_PATH}'\n"
         f"$lines = Get-Content $f\n"
         f"$lines = @($lines | Where-Object {{ $_ -match '^\\s*#' -or $_ -notmatch '\\s{hostname_escaped}(\\s|$)' }})\n"
-        f"$lines += \"{ip}`t{hostname}\"\n"
+        f'$lines += "{ip}`t{hostname}"\n'
         f"Set-Content -Path $f -Value $lines"
     )
     result = ga.exec_powershell(script, timeout=15)
@@ -237,14 +238,14 @@ def hosts_delete(cfg: Config, vm: VM, ga: GuestAgent, hostname: str) -> None:
     """
     _validate_hostname(hostname)
 
-    hostname_escaped = hostname.replace('.', '\\.').replace('-', '\\-')
+    hostname_escaped = hostname.replace(".", "\\.").replace("-", "\\-")
     script = (
         f"$f = '{HOSTS_PATH}'\n"
         f"$lines = @(Get-Content $f)\n"
         f"$keep = @($lines | Where-Object {{ $_ -match '^\\s*#' -or $_ -notmatch '\\s{hostname_escaped}(\\s|$)' }})\n"
         f"$removed = $lines.Count - $keep.Count\n"
         f"if ($removed -gt 0) {{ Set-Content -Path $f -Value $keep }}\n"
-        f"Write-Host \"REMOVED=$removed\""
+        f'Write-Host "REMOVED=$removed"'
     )
     result = ga.exec_powershell(script, timeout=15)
     if result.exitcode != 0:

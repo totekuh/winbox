@@ -63,7 +63,9 @@ def _read_unicode_string(
 ) -> str:
     layout = _layout_struct(store, "_UNICODE_STRING")
     return read_unicode_string(
-        vm_name, cr3, va,
+        vm_name,
+        cr3,
+        va,
         length_off=_layout_field(layout, "_UNICODE_STRING", "Length", 2).offset,
         buffer_off=_layout_field(layout, "_UNICODE_STRING", "Buffer", 8).offset,
         cache=cache,
@@ -131,8 +133,7 @@ def _layout_field(
     entry = fields.get(field_name) if isinstance(fields, dict) else None
     if not isinstance(entry, dict) or "off" not in entry:
         raise SymbolStoreError(
-            f"{struct_name}.{field_name} is absent from nt types — "
-            "re-run `winbox kdbg symbols`"
+            f"{struct_name}.{field_name} is absent from nt types — re-run `winbox kdbg symbols`"
         )
     relative_offset = _layout_int(entry.get("off"), f"{struct_name}.{field_name}.off")
     struct_size = _layout_int(layout.get("size"), f"{struct_name}.size")
@@ -141,8 +142,7 @@ def _layout_field(
     declared_width = _field_declared_width(entry)
     if declared_width is not None and declared_width != size:
         raise SymbolStoreError(
-            f"{struct_name}.{field_name} declares {declared_width} bytes, "
-            f"expected {size}"
+            f"{struct_name}.{field_name} declares {declared_width} bytes, expected {size}"
         )
     offset = relative_offset + base
     if offset < base or offset > _MAX_PDB_STRUCT_SIZE:
@@ -197,7 +197,10 @@ def _thread_layout(store: SymbolStore) -> _ThreadLayout:
     ethread = _layout_struct(store, "_ETHREAD")
     kthread = _layout_struct(store, "_KTHREAD")
     thread_list_head = _layout_field(
-        eproc, "_EPROCESS", "ThreadListHead", 16,
+        eproc,
+        "_EPROCESS",
+        "ThreadListHead",
+        16,
     ).offset
 
     pcb = _layout_field(eproc, "_EPROCESS", "Pcb", 1)
@@ -220,35 +223,65 @@ def _thread_layout(store: SymbolStore) -> _ThreadLayout:
 
     fields = {
         "thread_list_entry": _thread_field(
-            ethread, "_ETHREAD", "ThreadListEntry", 16,
+            ethread,
+            "_ETHREAD",
+            "ThreadListEntry",
+            16,
         ),
         "cid": _thread_field(ethread, "_ETHREAD", "Cid", 16),
         "start_address": _thread_field(ethread, "_ETHREAD", "StartAddress", 8),
         "win32_start_address": _thread_field(
-            ethread, "_ETHREAD", "Win32StartAddress", 8,
+            ethread,
+            "_ETHREAD",
+            "Win32StartAddress",
+            8,
         ),
         "create_time": _thread_field(ethread, "_ETHREAD", "CreateTime", 8),
         "exit_status": _thread_field(ethread, "_ETHREAD", "ExitStatus", 4),
         "state": _thread_field(kthread, "_KTHREAD", "State", 1, base=tcb),
         "wait_reason": _thread_field(
-            kthread, "_KTHREAD", "WaitReason", 1, base=tcb,
+            kthread,
+            "_KTHREAD",
+            "WaitReason",
+            1,
+            base=tcb,
         ),
         "priority": _thread_field(kthread, "_KTHREAD", "Priority", 1, base=tcb),
         "base_priority": _thread_field(
-            kthread, "_KTHREAD", "BasePriority", 1, base=tcb,
+            kthread,
+            "_KTHREAD",
+            "BasePriority",
+            1,
+            base=tcb,
         ),
         "context_switches": _thread_field(
-            kthread, "_KTHREAD", "ContextSwitches", 4, base=tcb,
+            kthread,
+            "_KTHREAD",
+            "ContextSwitches",
+            4,
+            base=tcb,
         ),
         "teb": _thread_field(kthread, "_KTHREAD", "Teb", 8, base=tcb),
         "kernel_stack": _thread_field(
-            kthread, "_KTHREAD", "KernelStack", 8, base=tcb,
+            kthread,
+            "_KTHREAD",
+            "KernelStack",
+            8,
+            base=tcb,
         ),
         "stack_limit": _thread_field(
-            kthread, "_KTHREAD", "StackLimit", 8, base=tcb,
+            kthread,
+            "_KTHREAD",
+            "StackLimit",
+            8,
+            base=tcb,
         ),
         "stack_base": _thread_field(
-            kthread, "_KTHREAD", "StackBase", 8, base=tcb,
+            kthread,
+            "_KTHREAD",
+            "StackBase",
+            8,
+            base=tcb,
         ),
         "process": _thread_field(kthread, "_KTHREAD", "Process", 8, base=tcb),
     }
@@ -337,11 +370,7 @@ def _read_kernel_list_head(
     explicit_cr3: int | None,
 ) -> tuple[int, int, WalkCache]:
     def valid_flink(flink: int) -> bool:
-        return (
-            flink not in (0, head)
-            and flink & 0x7 == 0
-            and flink >> 48 == 0xFFFF
-        )
+        return flink not in (0, head) and flink & 0x7 == 0 and flink >> 48 == 0xFFFF
 
     cached = None if explicit_cr3 is not None else _cached_kernel_cr3(vm_name)
     last_error: HmpError | None = None

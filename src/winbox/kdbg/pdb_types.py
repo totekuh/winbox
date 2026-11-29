@@ -48,8 +48,7 @@ class StructLayout:
         return {
             "size": self.size,
             "fields": {
-                name: {"off": f.offset, "type": f.type_hint}
-                for name, f in self.fields.items()
+                name: {"off": f.offset, "type": f.type_hint} for name, f in self.fields.items()
             },
         }
 
@@ -80,11 +79,13 @@ def parse_types(text: str, wanted: Iterable[str]) -> dict[str, StructLayout]:
     def finalize_struct() -> None:
         nonlocal current_struct_name, current_struct_flist, current_struct_size
         if current_struct_name and current_struct_name in wanted_set:
-            struct_decls.append((
-                current_struct_name,
-                current_struct_flist,
-                current_struct_size or 0,
-            ))
+            struct_decls.append(
+                (
+                    current_struct_name,
+                    current_struct_flist,
+                    current_struct_size or 0,
+                )
+            )
         current_struct_name = None
         current_struct_flist = None
         current_struct_size = None
@@ -128,9 +129,7 @@ def parse_types(text: str, wanted: Iterable[str]) -> dict[str, StructLayout]:
                 name = mem_match.group(1)
                 type_hint = (mem_match.group(2) or "").strip()
                 offset = int(mem_match.group(3))
-                current_fieldlist.setdefault(
-                    name, StructField(offset=offset, type_hint=type_hint)
-                )
+                current_fieldlist.setdefault(name, StructField(offset=offset, type_hint=type_hint))
 
     if current_record == "LF_STRUCTURE":
         finalize_struct()
@@ -153,7 +152,9 @@ def parse_types(text: str, wanted: Iterable[str]) -> dict[str, StructLayout]:
         _log.warning(
             "parse_types: %d/%d wanted type(s) not found (%s) — struct map is "
             "incomplete; llvm-pdbutil output may be truncated",
-            len(missing), len(wanted_set), ", ".join(sorted(missing)),
+            len(missing),
+            len(wanted_set),
+            ", ".join(sorted(missing)),
         )
 
     empty = [name for name, layout in layouts.items() if not layout.fields]
@@ -176,7 +177,8 @@ def parse_types(text: str, wanted: Iterable[str]) -> dict[str, StructLayout]:
             "parse_types: %d type(s) have suspiciously few fields for their "
             "size (%s) — field-line regex may have partially failed; check "
             "_MEMBER_RE against current llvm-pdbutil output",
-            len(sparse), "; ".join(sparse),
+            len(sparse),
+            "; ".join(sparse),
         )
 
     return layouts

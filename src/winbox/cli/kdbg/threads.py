@@ -43,19 +43,16 @@ def _thread_address_json(attribution) -> dict:
         "mapping": attribution.mapping,
         "module": attribution.module,
         "module_base": (
-            f"0x{attribution.module_base:016x}"
-            if attribution.module_base is not None else None
+            f"0x{attribution.module_base:016x}" if attribution.module_base is not None else None
         ),
         "module_size": (
-            f"0x{attribution.module_size:x}"
-            if attribution.module_size is not None else None
+            f"0x{attribution.module_size:x}" if attribution.module_size is not None else None
         ),
         "rva": f"0x{attribution.rva:x}" if attribution.rva is not None else None,
         "architecture": attribution.architecture,
         "symbol": attribution.symbol,
         "symbol_offset": (
-            f"0x{attribution.symbol_offset:x}"
-            if attribution.symbol_offset is not None else None
+            f"0x{attribution.symbol_offset:x}" if attribution.symbol_offset is not None else None
         ),
     }
     if getattr(attribution, "vad", None) is not None:
@@ -78,7 +75,11 @@ def _current_vcpu_json(record) -> dict:
 
 
 def _thread_json_record(
-    thread, *, attribution=None, running_on_vcpus=(), wait_evidence=None,
+    thread,
+    *,
+    attribution=None,
+    running_on_vcpus=(),
+    wait_evidence=None,
 ) -> dict:
     """Render a ThreadRecord without losing raw scheduler enum values."""
     result = {
@@ -129,46 +130,77 @@ def _thread_address_text(address: int, attribution) -> str:
 @click.argument("pid", type=int)
 @click.option("--json", "as_json", is_flag=True, help="Emit machine-safe JSON.")
 @click.option(
-    "--detail", type=click.Choice(["full", "summary"]), default="full",
-    show_default=True, help="Return thread rows or only bounded aggregate counts.",
+    "--detail",
+    type=click.Choice(["full", "summary"]),
+    default="full",
+    show_default=True,
+    help="Return thread rows or only bounded aggregate counts.",
 )
 @click.option("--state", default=None, help="Raw KTHREAD state byte or name (e.g. Waiting).")
 @click.option(
-    "--wait-reason", default=None,
+    "--wait-reason",
+    default=None,
     help="Raw KWAIT_REASON byte or name; only matches Waiting threads.",
 )
 @click.option(
-    "--sort", type=click.Choice([
-        "tid", "state", "wait", "priority", "context-switches", "start",
-        "win32-start", "create-time",
-    ]), default="tid", show_default=True,
+    "--sort",
+    type=click.Choice(
+        [
+            "tid",
+            "state",
+            "wait",
+            "priority",
+            "context-switches",
+            "start",
+            "win32-start",
+            "create-time",
+        ]
+    ),
+    default="tid",
+    show_default=True,
 )
 @click.option(
-    "--limit", type=click.IntRange(1, 1024), default=256, show_default=True,
+    "--limit",
+    type=click.IntRange(1, 1024),
+    default=256,
+    show_default=True,
     help="Maximum detailed rows; separate from a complete kernel-list walk.",
 )
 @click.option(
-    "--resolve", "resolve_addresses", is_flag=True,
+    "--resolve",
+    "resolve_addresses",
+    is_flag=True,
     help="Attribute returned start addresses to live modules and local symbols.",
 )
 @click.option(
-    "--current/--no-current", "include_current", default=True, show_default=True,
+    "--current/--no-current",
+    "include_current",
+    default=True,
+    show_default=True,
     help="Map each halted vCPU to its validated current ETHREAD.",
 )
 @click.option(
-    "--wait-objects", is_flag=True,
+    "--wait-objects",
+    is_flag=True,
     help="Resolve exact-PDB wait-object and mutant-owner evidence for returned Waiting rows.",
 )
 @click.option(
-    "--wait-object-limit", type=click.IntRange(1, 128), default=32, show_default=True,
+    "--wait-object-limit",
+    type=click.IntRange(1, 128),
+    default=32,
+    show_default=True,
     help="Maximum Waiting rows receiving wait-object evidence.",
 )
 @click.option(
-    "--wait-owner-depth", type=click.IntRange(1, 4), default=2, show_default=True,
+    "--wait-owner-depth",
+    type=click.IntRange(1, 4),
+    default=2,
+    show_default=True,
     help="Maximum proven mutant-owner hops per Waiting row.",
 )
 @click.option(
-    "--require-complete", is_flag=True,
+    "--require-complete",
+    is_flag=True,
     help="Refuse a validated partial kernel-list prefix instead of returning it.",
 )
 @click.pass_context
@@ -206,8 +238,10 @@ def kdbg_threads(
     if wait_objects:
         try:
             ensure_types_loaded(
-                cfg, _get_store(cfg),
-                ["_KWAIT_BLOCK", "_DISPATCHER_HEADER", "_KMUTANT"], module="nt",
+                cfg,
+                _get_store(cfg),
+                ["_KWAIT_BLOCK", "_DISPATCHER_HEADER", "_KMUTANT"],
+                module="nt",
             )
         except (SymbolStoreError, SymbolLoadError) as exc:
             console.print(f"[red][-][/] wait-object layouts unavailable: {exc}")
@@ -230,22 +264,34 @@ def kdbg_threads(
             if require_complete and not result.complete:
                 raise ThreadWalkIncomplete(result)
             selected = select_threads(
-                result.threads, state=state, wait_reason=wait_reason,
-                sort=sort, limit=limit,
+                result.threads,
+                state=state,
+                wait_reason=wait_reason,
+                sort=sort,
+                limit=limit,
             )
             displayed = selected.threads if detail == "full" else ()
             attributions = {}
             attribution_warnings = ()
             if resolve_addresses:
                 attributions, attribution_warnings = resolve_thread_start_addresses(
-                    cfg.vm_name, store, target, displayed, cache=cache,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    displayed,
+                    cache=cache,
                 )
             wait_view = {"enabled": False}
             wait_records: dict[int, dict] = {}
             if wait_objects:
                 wait_result = resolve_thread_wait_objects(
-                    cfg.vm_name, store, target, displayed, cache=cache,
-                    limit=wait_object_limit, owner_depth=wait_owner_depth,
+                    cfg.vm_name,
+                    store,
+                    target,
+                    displayed,
+                    cache=cache,
+                    limit=wait_object_limit,
+                    owner_depth=wait_owner_depth,
                 )
                 wait_view = {"enabled": True, **wait_result["scope"]}
                 wait_records = wait_result["records"]
@@ -254,7 +300,11 @@ def kdbg_threads(
             if include_current:
                 try:
                     current_vcpus = list_current_vcpu_threads(
-                        cfg.vm_name, store, target, threads=result.threads, cache=cache,
+                        cfg.vm_name,
+                        store,
+                        target,
+                        threads=result.threads,
+                        cache=cache,
                     )
                 except (SymbolStoreError, HmpError, ReaderError) as exc:
                     current_vcpus_error = str(exc)
@@ -262,15 +312,21 @@ def kdbg_threads(
     except ThreadWalkIncomplete as e:
         if as_json:
             import json as _json
-            click.echo(_json.dumps({
-                "ok": False,
-                "error": {
-                    "code": e.code,
-                    "retryable": e.retryable,
-                    "message": str(e),
-                    "details": e.details,
-                },
-            }, indent=2))
+
+            click.echo(
+                _json.dumps(
+                    {
+                        "ok": False,
+                        "error": {
+                            "code": e.code,
+                            "retryable": e.retryable,
+                            "message": str(e),
+                            "details": e.details,
+                        },
+                    },
+                    indent=2,
+                )
+            )
         else:
             console.print(f"[red][-][/] {e}")
         raise SystemExit(1)
@@ -280,7 +336,11 @@ def kdbg_threads(
 
     running_by_ethread: dict[int, list[int]] = {}
     for current in current_vcpus:
-        if current.status == "current" and current.in_target_process and current.ethread is not None:
+        if (
+            current.status == "current"
+            and current.in_target_process
+            and current.ethread is not None
+        ):
             running_by_ethread.setdefault(current.ethread, []).append(current.vcpu)
 
     payload = {
@@ -325,13 +385,18 @@ def kdbg_threads(
         payload["current_vcpus_error"] = current_vcpus_error
     if as_json:
         import json as _json
+
         click.echo(_json.dumps(payload, indent=2))
         return
 
     console.print(f"[dim]pid {target.pid} ({target.name}) — EPROCESS 0x{target.eprocess:x}[/]")
     if detail == "summary":
-        states = ", ".join(f"{name}={count}" for name, count in sorted(selected.state_counts.items()))
-        waits = ", ".join(f"{name}={count}" for name, count in sorted(selected.wait_reason_counts.items()))
+        states = ", ".join(
+            f"{name}={count}" for name, count in sorted(selected.state_counts.items())
+        )
+        waits = ", ".join(
+            f"{name}={count}" for name, count in sorted(selected.wait_reason_counts.items())
+        )
         console.print(f"  states: {states or 'none'}")
         console.print(f"  waiting: {waits or 'none'}")
     else:
@@ -340,10 +405,18 @@ def kdbg_threads(
             state_name = thread.state_name or f"unknown({thread.state})"
             wait = (
                 thread.wait_reason_name or f"unknown({thread.wait_reason})"
-                if thread.state == 5 else "—"
+                if thread.state == 5
+                else "—"
             )
-            current = ",".join(str(vcpu) for vcpu in running_by_ethread.get(thread.ethread, ())) or "—"
-            start = _thread_address_text(thread.start_address, attributions.get(thread.ethread).start_address if thread.ethread in attributions else None)
+            current = (
+                ",".join(str(vcpu) for vcpu in running_by_ethread.get(thread.ethread, ())) or "—"
+            )
+            start = _thread_address_text(
+                thread.start_address,
+                attributions.get(thread.ethread).start_address
+                if thread.ethread in attributions
+                else None,
+            )
             console.print(
                 f"  {thread.tid:6d}  {state_name:13.13}  {wait:15.15}  {thread.priority:3d}  "
                 f"{current:4.4}  {start}"
@@ -354,9 +427,12 @@ def kdbg_threads(
                 owners = evidence.get("owner_chain") or []
                 owner_text = (
                     f"owner tid {owners[0]['tid']} (pid {owners[0]['pid']})"
-                    if owners else str(evidence.get("reason") or "unavailable")
+                    if owners
+                    else str(evidence.get("reason") or "unavailable")
                 )
-                console.print(f"           wait {obj.get('address') or 'unavailable'}: {owner_text}")
+                console.print(
+                    f"           wait {obj.get('address') or 'unavailable'}: {owner_text}"
+                )
         if not displayed:
             console.print("[dim](no matching threads)[/]")
     console.print(
@@ -364,7 +440,9 @@ def kdbg_threads(
         f"{selected.total_count} walked)[/]"
     )
     if selected.output_truncated:
-        console.print(f"[yellow][!][/] output limited to {limit} rows; kernel walk remains complete={result.complete}")
+        console.print(
+            f"[yellow][!][/] output limited to {limit} rows; kernel walk remains complete={result.complete}"
+        )
     if attribution_warnings:
         for warning in attribution_warnings:
             console.print(f"[yellow][!][/] {warning}")

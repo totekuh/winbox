@@ -329,9 +329,7 @@ def pipe_recv(session_id: str, size: int, timeout: int = 10) -> str:
         return recovered
 
     wait_ms = max(500, int((timeout - 1) * 1000))
-    res = _broker_cmd(
-        session_dir, {"cmd": "read", "size": size, "wait_ms": wait_ms}, timeout
-    )
+    res = _broker_cmd(session_dir, {"cmd": "read", "size": size, "wait_ms": wait_ms}, timeout)
     if res is None:
         return "timeout waiting for read result"
     if res.get("ok"):

@@ -16,7 +16,7 @@ def _hex_to_ipv4(hex_addr: str) -> str | None:
     if len(hex_addr) != 8:
         return None
     try:
-        octets = [int(hex_addr[i:i + 2], 16) for i in (6, 4, 2, 0)]
+        octets = [int(hex_addr[i : i + 2], 16) for i in (6, 4, 2, 0)]
     except ValueError:
         return None
     return ".".join(str(o) for o in octets)
@@ -28,9 +28,7 @@ def _hex_to_ipv6(hex_addr: str) -> str | None:
         return None
     try:
         raw = bytes.fromhex(hex_addr)
-        network_order = b"".join(
-            raw[index:index + 4][::-1] for index in range(0, 16, 4)
-        )
+        network_order = b"".join(raw[index : index + 4][::-1] for index in range(0, 16, 4))
         return str(ipaddress.IPv6Address(network_order))
     except (ValueError, ipaddress.AddressValueError):
         return None

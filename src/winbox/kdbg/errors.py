@@ -22,10 +22,7 @@ def _bounded_value(value: Any, *, depth: int = 0) -> Any:
     if depth >= 3:
         return str(value)[:MAX_DETAIL_STRING]
     if isinstance(value, (list, tuple)):
-        return [
-            _bounded_value(item, depth=depth + 1)
-            for item in value[:MAX_DETAIL_ITEMS]
-        ]
+        return [_bounded_value(item, depth=depth + 1) for item in value[:MAX_DETAIL_ITEMS]]
     if isinstance(value, dict):
         result: dict[str, Any] = {}
         for raw_key, item in list(value.items())[:MAX_DETAIL_KEYS]:
@@ -51,8 +48,10 @@ def make_error_info(
     details: Any = None,
 ) -> dict[str, Any]:
     safe_code = str(code)
-    if not safe_code or len(safe_code) > 64 or not all(
-        char.islower() or char.isdigit() or char == "_" for char in safe_code
+    if (
+        not safe_code
+        or len(safe_code) > 64
+        or not all(char.islower() or char.isdigit() or char == "_" for char in safe_code)
     ):
         safe_code = "operation_failed"
     return {
@@ -80,6 +79,4 @@ def parse_error_info(value: Any) -> dict[str, Any] | None:
         or not isinstance(retryable, bool)
     ):
         return None
-    return make_error_info(
-        message, code=code, retryable=retryable, details=value.get("details")
-    )
+    return make_error_info(message, code=code, retryable=retryable, details=value.get("details"))

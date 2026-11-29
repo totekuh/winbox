@@ -24,9 +24,7 @@ OPENSSH_URL = (
 )
 OPENSSH_ZIP = "OpenSSH-Win64.zip"
 
-WINFSP_URL = (
-    "https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi"
-)
+WINFSP_URL = "https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi"
 WINFSP_MSI = "winfsp.msi"
 
 PYTHON_URL = "https://www.python.org/ftp/python/3.13.13/python-3.13.13-amd64.exe"
@@ -45,8 +43,7 @@ RUNEX_EXE = "RunEx.exe"
 RUNEX_SHA256 = "7fcef8419f3829e3dcab167d071203097db9ef7a2aff97360d15a2933956fa6b"
 
 X64DBG_URL = (
-    "https://github.com/x64dbg/x64dbg/releases/download/2025.08.19/"
-    "snapshot_2025-08-19_19-40.zip"
+    "https://github.com/x64dbg/x64dbg/releases/download/2025.08.19/snapshot_2025-08-19_19-40.zip"
 )
 X64DBG_ZIP = "x64dbg.zip"
 
@@ -56,8 +53,7 @@ X64DBG_ZIP = "x64dbg.zip"
 # URL stays "-latest" and the SHA-256 is the real pin: an upstream rebuild
 # fails verification loudly and we re-pin deliberately (same as RunEx).
 SPICE_TOOLS_URL = (
-    "https://www.spice-space.org/download/windows/spice-guest-tools/"
-    "spice-guest-tools-latest.exe"
+    "https://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-latest.exe"
 )
 SPICE_TOOLS_EXE = "spice-guest-tools.exe"
 SPICE_TOOLS_SHA256 = "b5be0754802bcd7f7fe0ccdb877f8a6224ba13a2af7d84eb087a89b3b0237da2"
@@ -223,9 +219,7 @@ def download_spice_tools(cfg: Config) -> Path:
             check=True,
         )
         if not part.exists() or _sha256(part) != SPICE_TOOLS_SHA256:
-            raise RuntimeError(
-                "spice-guest-tools download failed SHA-256 verification"
-            )
+            raise RuntimeError("spice-guest-tools download failed SHA-256 verification")
         os.replace(part, dest)
     except Exception:
         part.unlink(missing_ok=True)
@@ -321,7 +315,8 @@ def extract_virtiofs(cfg: Config) -> Path:
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(
             ["7z", "e", str(cfg.virtio_iso), f"-o{tmp}", _virtiofs_iso_member(cfg), "-y"],
-            capture_output=True, check=True,
+            capture_output=True,
+            check=True,
         )
         extracted = Path(tmp) / "virtiofs.exe"
         if not extracted.exists():

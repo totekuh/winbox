@@ -54,6 +54,7 @@ def terminate_and_reap(pid: int, *, grace: float = 0.25) -> None:
 
 def reap_in_background(pid: int, *, label: str) -> None:
     """Ensure a successful long-lived child never becomes a zombie."""
+
     def reap() -> None:
         try:
             os.waitpid(pid, 0)
@@ -85,6 +86,7 @@ def kill_pid_until_dead(
     Returns ``not is_alive()`` after the ladder. A ``True`` return means the
     probe confirms the process is gone; callers should raise on ``False``.
     """
+
     def _poll(deadline: float) -> bool:
         while time.monotonic() < deadline:
             if not is_alive():
@@ -106,16 +108,18 @@ def kill_pid_until_dead(
 
 
 def _read_startup_line(
-    fd: int, *, timeout: float, max_bytes: int, label: str,
+    fd: int,
+    *,
+    timeout: float,
+    max_bytes: int,
+    label: str,
 ) -> bytes:
     deadline = time.monotonic() + max(0.01, float(timeout))
     value = bytearray()
     while True:
         left = deadline - time.monotonic()
         if left <= 0:
-            raise ChildStartupError(
-                f"{label} startup timed out after {timeout:g}s"
-            )
+            raise ChildStartupError(f"{label} startup timed out after {timeout:g}s")
         try:
             ready, _, _ = select.select([fd], [], [], min(left, 0.1))
         except InterruptedError:
@@ -125,18 +129,14 @@ def _read_startup_line(
         chunk = os.read(fd, min(4096, max_bytes + 1 - len(value)))
         if not chunk:
             if value:
-                raise ChildStartupError(
-                    f"{label} startup status ended before newline"
-                )
+                raise ChildStartupError(f"{label} startup status ended before newline")
             raise ChildStartupError(f"{label} exited before publishing status")
         value.extend(chunk)
         newline = value.find(b"\n")
         if newline >= 0:
             return bytes(value[:newline])
         if len(value) > max_bytes:
-            raise ChildStartupError(
-                f"{label} startup status exceeds {max_bytes} bytes"
-            )
+            raise ChildStartupError(f"{label} startup status exceeds {max_bytes} bytes")
 
 
 def supervise_startup(
@@ -151,7 +151,10 @@ def supervise_startup(
     """Read one bounded status line, then arrange exactly-once reaping."""
     try:
         line = _read_startup_line(
-            pipe_fd, timeout=timeout, max_bytes=max_bytes, label=label,
+            pipe_fd,
+            timeout=timeout,
+            max_bytes=max_bytes,
+            label=label,
         )
     except BaseException:
         terminate_and_reap(pid)

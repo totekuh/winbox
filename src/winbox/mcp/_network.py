@@ -118,8 +118,7 @@ def net_connect() -> str:
     if live == "down":
         try:
             ga.exec_powershell(
-                "Restart-NetAdapter -Name (Get-NetAdapter | Select -First 1).Name "
-                "-Confirm:$false",
+                "Restart-NetAdapter -Name (Get-NetAdapter | Select -First 1).Name -Confirm:$false",
                 timeout=30,
             )
         except GuestAgentError:
@@ -155,12 +154,14 @@ def net_status() -> str:
     cfg, vm, ga = _get_state()
     ns = _net_status(vm, ga)
 
-    return _json.dumps({
-        "vm_running": ns.vm_running,
-        "link_live": ns.link_live,
-        "link_boot": ns.link_boot,
-        "filter_active": ns.filter_active,
-        "internet": ns.internet,
-        "internet_detail": ns.internet_detail,
-        "vm_state": ns.vm_state,
-    })
+    return _json.dumps(
+        {
+            "vm_running": ns.vm_running,
+            "link_live": ns.link_live,
+            "link_boot": ns.link_boot,
+            "filter_active": ns.filter_active,
+            "internet": ns.internet,
+            "internet_detail": ns.internet_detail,
+            "vm_state": ns.vm_state,
+        }
+    )

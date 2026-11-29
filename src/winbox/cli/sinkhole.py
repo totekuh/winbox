@@ -43,17 +43,22 @@ def sinkhole() -> None:
 
 @sinkhole.command("start")
 @click.option(
-    "--sink-ip", default=None,
+    "--sink-ip",
+    default=None,
     help="IP returned for every A query (default: the Kali bridge IP, host_ip).",
 )
 @click.option(
-    "--ttl", default=sk.DEFAULT_TTL, show_default=True,
+    "--ttl",
+    default=sk.DEFAULT_TTL,
+    show_default=True,
     help="TTL (seconds) on sinkholed A records.",
 )
 @click.option(
-    "--port", default=sk.DNS_PORT, show_default=True,
+    "--port",
+    default=sk.DNS_PORT,
+    show_default=True,
     help="UDP port to bind. The default (53) is privileged; pass a high "
-         "port to run unprivileged (the guest then needs a :53->port redirect).",
+    "port to run unprivileged (the guest then needs a :53->port redirect).",
 )
 @click.pass_context
 def start(ctx: click.Context, sink_ip: str | None, ttl: int, port: int) -> None:
@@ -93,12 +98,16 @@ def start(ctx: click.Context, sink_ip: str | None, ttl: int, port: int) -> None:
         if port < 1024:
             _err(f"    Port {port} is privileged. Options:")
             _err("      • run as root:   [bold]sudo --preserve-env=HOME winbox sinkhole start[/]")
-            _err("      • allow it once: [bold]sudo sysctl net.ipv4.ip_unprivileged_port_start=53[/]")
-            _err("      • or high port:  [bold]winbox sinkhole start --port 5353[/]"
-                 "  (needs a :53->5353 redirect for the guest)")
+            _err(
+                "      • allow it once: [bold]sudo sysctl net.ipv4.ip_unprivileged_port_start=53[/]"
+            )
+            _err(
+                "      • or high port:  [bold]winbox sinkhole start --port 5353[/]"
+                "  (needs a :53->5353 redirect for the guest)"
+            )
         raise SystemExit(1)
     if status.startswith("error:"):
-        _err(f"[red][-][/] Cannot bind {bind_ip}:{port} — {status[len('error:'):]}")
+        _err(f"[red][-][/] Cannot bind {bind_ip}:{port} — {status[len('error:') :]}")
         raise SystemExit(1)
 
     sk.sinkhole_dir(cfg).mkdir(parents=True, exist_ok=True)
@@ -107,8 +116,17 @@ def start(ctx: click.Context, sink_ip: str | None, ttl: int, port: int) -> None:
     # Re-invoke ourselves as the hidden foreground server, detached into its
     # own session so it outlives this CLI invocation.
     cmd = [
-        sys.executable, "-m", "winbox", "sinkhole", "_serve",
-        "--sink-ip", sink, "--ttl", str(ttl), "--port", str(port),
+        sys.executable,
+        "-m",
+        "winbox",
+        "sinkhole",
+        "_serve",
+        "--sink-ip",
+        sink,
+        "--ttl",
+        str(ttl),
+        "--port",
+        str(port),
     ]
     log_fh = open(server_log, "ab", buffering=0)
     proc = subprocess.Popen(
@@ -124,8 +142,7 @@ def start(ctx: click.Context, sink_ip: str | None, ttl: int, port: int) -> None:
     # success — otherwise the first guest lookup can race the bind and get a
     # connection-refused.
     if not sk.wait_ready(server_log, proc):
-        _err("[red][-][/] Sinkhole process exited or never bound — "
-             f"check {server_log}")
+        _err(f"[red][-][/] Sinkhole process exited or never bound — check {server_log}")
         sk.stop(cfg)
         raise SystemExit(1)
 
@@ -136,7 +153,9 @@ def start(ctx: click.Context, sink_ip: str | None, ttl: int, port: int) -> None:
     if port == sk.DNS_PORT:
         _err("    Point the guest at it: [bold]winbox dns set " + bind_ip + "[/]")
     else:
-        _err(f"    [yellow]Non-standard port {port}[/] — add a :53->{port} redirect so the guest reaches it.")
+        _err(
+            f"    [yellow]Non-standard port {port}[/] — add a :53->{port} redirect so the guest reaches it."
+        )
     _err("    Read captured domains: [bold]winbox sinkhole log[/]")
 
 
@@ -148,8 +167,7 @@ def stop(ctx: click.Context) -> None:
     try:
         stopped = sk.stop(cfg)
     except PermissionError:
-        _err("[red][-][/] Cannot signal the sinkhole process (root-owned?). "
-             "Re-run with sudo.")
+        _err("[red][-][/] Cannot signal the sinkhole process (root-owned?). Re-run with sudo.")
         raise SystemExit(1)
 
     if stopped:
@@ -180,10 +198,17 @@ def status(ctx: click.Context) -> None:
 
 
 @sinkhole.command("log")
-@click.option("-n", "--lines", "n", default=0, show_default=False,
-              help="Show only the last N lines (default: all).")
-@click.option("-f", "--follow", is_flag=True,
-              help="Follow the log as new queries arrive (Ctrl-C to stop).")
+@click.option(
+    "-n",
+    "--lines",
+    "n",
+    default=0,
+    show_default=False,
+    help="Show only the last N lines (default: all).",
+)
+@click.option(
+    "-f", "--follow", is_flag=True, help="Follow the log as new queries arrive (Ctrl-C to stop)."
+)
 @click.pass_context
 def log(ctx: click.Context, n: int, follow: bool) -> None:
     """Print the captured DNS queries — the C2 domains.
@@ -194,8 +219,7 @@ def log(ctx: click.Context, n: int, follow: bool) -> None:
     log_path = sk.query_log_path(cfg)
 
     if not log_path.exists():
-        _err("[dim]·[/] No queries logged yet "
-             f"(log will appear at {log_path})")
+        _err(f"[dim]·[/] No queries logged yet (log will appear at {log_path})")
         return
 
     text = log_path.read_text(errors="replace")
@@ -207,6 +231,7 @@ def log(ctx: click.Context, n: int, follow: bool) -> None:
 
     if follow:
         import time as _time
+
         with open(log_path, errors="replace") as f:
             f.seek(0, os.SEEK_END)
             try:
@@ -221,8 +246,9 @@ def log(ctx: click.Context, n: int, follow: bool) -> None:
 
 
 @sinkhole.command("inetsim")
-@click.option("--sink-ip", default=None,
-              help="IP INETSim hands out / binds against (default: bridge IP).")
+@click.option(
+    "--sink-ip", default=None, help="IP INETSim hands out / binds against (default: bridge IP)."
+)
 @click.pass_context
 def inetsim(ctx: click.Context, sink_ip: str | None) -> None:
     """Optional fake-services layer (HTTP/HTTPS/FTP/SMTP/...) via INETSim.
@@ -253,8 +279,7 @@ def inetsim(ctx: click.Context, sink_ip: str | None) -> None:
     _err(f"    Bind:      {cfg.host_ip} (DNS left to the winbox sinkhole)")
     _err("    Launch it with:")
     _err(f"      [bold]sudo inetsim --conf {conf_path} --data-dir {data_dir}[/]")
-    _err("    Then point the guest at the sinkhole: "
-         f"[bold]winbox dns set {cfg.host_ip}[/]")
+    _err(f"    Then point the guest at the sinkhole: [bold]winbox dns set {cfg.host_ip}[/]")
 
 
 @sinkhole.command("_serve", hidden=True)

@@ -40,7 +40,9 @@ def _format_result(
     for instruction in result.get("instructions") or []:
         nearby_assembly.append(
             _format_instruction(
-                instruction, ghidra_base, module_base,
+                instruction,
+                ghidra_base,
+                module_base,
                 instruction_bytes=instruction_bytes,
                 runtime_vas=runtime_vas,
             )
@@ -61,9 +63,9 @@ def _format_result(
         ranges = source_line.get("address_ranges") or []
         if not ranges and source_line.get("line") == selected_line:
             addresses = [
-                value for value in (
-                    _hex_int(address) for address in mapping.get("addresses") or []
-                ) if value is not None
+                value
+                for value in (_hex_int(address) for address in mapping.get("addresses") or [])
+                if value is not None
             ]
             if addresses:
                 ranges = [{"start": min(addresses), "end": max(addresses)}]
@@ -73,10 +75,12 @@ def _format_result(
             end = _hex_int(address_range.get("end"))
             if start is None or end is None or ghidra_base is None:
                 continue
-            rva_ranges.append({
-                "start": f"0x{start - ghidra_base:x}",
-                "end": f"0x{end - ghidra_base:x}",
-            })
+            rva_ranges.append(
+                {
+                    "start": f"0x{start - ghidra_base:x}",
+                    "end": f"0x{end - ghidra_base:x}",
+                }
+            )
         if rva_ranges:
             item["rva_ranges"] = rva_ranges
         relation = source_line.get("relation")
@@ -88,7 +92,9 @@ def _format_result(
         if mapped:
             item["assembly"] = [
                 _format_instruction(
-                    instruction, ghidra_base, module_base,
+                    instruction,
+                    ghidra_base,
+                    module_base,
                     instruction_bytes=instruction_bytes,
                     runtime_vas=runtime_vas,
                 )
@@ -154,17 +160,19 @@ def _format_result(
     if "code" in result and (result.get("analysis") or {}).get("code_truncated"):
         compact["code_truncated"] = True
     if detail == "standard":
-        compact.update({
-            "module": module,
-            "identity": identity,
-            "symbol_hint": result.get("symbol_hint"),
-            "ghidra": {
-                "version": result.get("ghidra_version"),
-                "image_base": result.get("ghidra_image_base"),
-                "address": result.get("ghidra_address"),
-            },
-            "analysis": result.get("analysis") or {},
-        })
+        compact.update(
+            {
+                "module": module,
+                "identity": identity,
+                "symbol_hint": result.get("symbol_hint"),
+                "ghidra": {
+                    "version": result.get("ghidra_version"),
+                    "image_base": result.get("ghidra_image_base"),
+                    "address": result.get("ghidra_address"),
+                },
+                "analysis": result.get("analysis") or {},
+            }
+        )
     return compact
 
 
@@ -224,9 +232,9 @@ def _mapping_relation(
     if confidence == "function-only":
         return "unmapped", None, None
     addresses = [
-        value for value in (
-            _hex_int(address) for address in mapping.get("addresses") or []
-        ) if value is not None
+        value
+        for value in (_hex_int(address) for address in mapping.get("addresses") or [])
+        if value is not None
     ]
     if confidence == "nearest" and addresses and requested_static is not None:
         low, high = min(addresses), max(addresses)

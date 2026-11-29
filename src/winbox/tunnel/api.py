@@ -86,7 +86,9 @@ def delete_interface(cfg: Config, token: str, name: str) -> str:
 
 def add_routes(cfg: Config, token: str, interface: str, routes: list[str]) -> str:
     resp = _request(
-        cfg, "POST", "/api/v1/routes",
+        cfg,
+        "POST",
+        "/api/v1/routes",
         {"Interface": interface, "Route": routes},
         token=token,
     )
@@ -95,7 +97,9 @@ def add_routes(cfg: Config, token: str, interface: str, routes: list[str]) -> st
 
 def delete_route(cfg: Config, token: str, interface: str, route: str) -> str:
     resp = _request(
-        cfg, "DELETE", "/api/v1/routes",
+        cfg,
+        "DELETE",
+        "/api/v1/routes",
         {"Interface": interface, "Route": route},
         token=token,
     )
@@ -104,7 +108,9 @@ def delete_route(cfg: Config, token: str, interface: str, route: str) -> str:
 
 def start_tunnel(cfg: Config, token: str, agent_id: int, interface: str) -> str:
     resp = _request(
-        cfg, "POST", f"/api/v1/tunnel/{agent_id}",
+        cfg,
+        "POST",
+        f"/api/v1/tunnel/{agent_id}",
         {"Interface": interface},
         token=token,
     )

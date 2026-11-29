@@ -124,10 +124,7 @@ def open_shell(
             try:
                 status = ga.exec_status(shell_pid)
                 if status.get("exited"):
-                    diag = (
-                        f"shell process (PID {shell_pid}) exited "
-                        f"rc={status.get('exitcode')!r}"
-                    )
+                    diag = f"shell process (PID {shell_pid}) exited rc={status.get('exitcode')!r}"
                     stderr = (status.get("stderr") or "").strip()
                     if stderr:
                         diag += f"; stderr: {stderr.splitlines()[-1][:200]}"
@@ -177,9 +174,7 @@ def open_shell(
             except Exception:
                 pass
         if not expected_ip:
-            raise click.ClickException(
-                f"Cannot verify connecting IP {addr[0]} — VM IP unknown"
-            )
+            raise click.ClickException(f"Cannot verify connecting IP {addr[0]} — VM IP unknown")
         raise click.ClickException(
             f"Rejected connection from {addr[0]} (expected VM at {expected_ip})"
         )

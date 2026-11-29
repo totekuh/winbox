@@ -44,13 +44,25 @@ def _wait_identity(
     cache: WalkCache,
 ) -> dict[str, int] | None:
     cid = read_virt_cr3(
-        vm_name, cr3, ethread + layout.thread.fields["cid"].offset, 16, cache=cache,
+        vm_name,
+        cr3,
+        ethread + layout.thread.fields["cid"].offset,
+        16,
+        cache=cache,
     )
     process = read_virt_cr3(
-        vm_name, cr3, ethread + layout.thread.fields["process"].offset, 8, cache=cache,
+        vm_name,
+        cr3,
+        ethread + layout.thread.fields["process"].offset,
+        8,
+        cache=cache,
     )
     state = read_virt_cr3(
-        vm_name, cr3, ethread + layout.thread.fields["state"].offset, 1, cache=cache,
+        vm_name,
+        cr3,
+        ethread + layout.thread.fields["state"].offset,
+        1,
+        cache=cache,
     )
     if len(cid) != 16 or len(process) != 8 or len(state) != 1:
         raise HmpError(f"short owner ETHREAD identity read at 0x{ethread:x}")
@@ -70,7 +82,11 @@ def _wait_block_for_thread(
     cache: WalkCache,
 ) -> tuple[dict[str, Any] | None, str | None]:
     active_raw = read_virt_cr3(
-        vm_name, cr3, ethread + layout.wait_block_list.offset, 8, cache=cache,
+        vm_name,
+        cr3,
+        ethread + layout.wait_block_list.offset,
+        8,
+        cache=cache,
     )
     if len(active_raw) != 8:
         raise HmpError(f"short KTHREAD.WaitBlockList read at 0x{ethread:x}")
@@ -82,10 +98,18 @@ def _wait_block_for_thread(
             "external/multi-object wait blocks are not chased"
         )
     thread_raw = read_virt_cr3(
-        vm_name, cr3, embedded + layout.wait_block_thread.offset, 8, cache=cache,
+        vm_name,
+        cr3,
+        embedded + layout.wait_block_thread.offset,
+        8,
+        cache=cache,
     )
     object_raw = read_virt_cr3(
-        vm_name, cr3, embedded + layout.wait_block_object.offset, 8, cache=cache,
+        vm_name,
+        cr3,
+        embedded + layout.wait_block_object.offset,
+        8,
+        cache=cache,
     )
     if len(thread_raw) != 8 or len(object_raw) != 8:
         raise HmpError(f"short KWAIT_BLOCK read at 0x{embedded:x}")
@@ -96,7 +120,11 @@ def _wait_block_for_thread(
     if not _layout._is_kernel_pointer(object_address):
         return None, f"KWAIT_BLOCK.Object is not a canonical kernel pointer (0x{object_address:x})"
     kind_raw = read_virt_cr3(
-        vm_name, cr3, object_address + layout.dispatcher_type.offset, 1, cache=cache,
+        vm_name,
+        cr3,
+        object_address + layout.dispatcher_type.offset,
+        1,
+        cache=cache,
     )
     if len(kind_raw) != 1:
         raise HmpError(f"short DISPATCHER_HEADER.Type read at 0x{object_address:x}")
@@ -120,11 +148,19 @@ def resolve_thread_wait_objects(
     limit: int = 32,
     owner_depth: int = 2,
 ) -> dict[str, Any]:
-    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= MAX_WAIT_OBJECT_THREADS:
+    if (
+        not isinstance(limit, int)
+        or isinstance(limit, bool)
+        or not 1 <= limit <= MAX_WAIT_OBJECT_THREADS
+    ):
         raise ThreadFilterError(
             f"wait_object_limit must be an integer between 1 and {MAX_WAIT_OBJECT_THREADS}"
         )
-    if not isinstance(owner_depth, int) or isinstance(owner_depth, bool) or not 1 <= owner_depth <= MAX_WAIT_OWNER_DEPTH:
+    if (
+        not isinstance(owner_depth, int)
+        or isinstance(owner_depth, bool)
+        or not 1 <= owner_depth <= MAX_WAIT_OWNER_DEPTH
+    ):
         raise ThreadFilterError(
             f"wait_owner_depth must be an integer between 1 and {MAX_WAIT_OWNER_DEPTH}"
         )
@@ -160,7 +196,11 @@ def resolve_thread_wait_objects(
         for depth in range(owner_depth):
             try:
                 block, reason = _wait_block_for_thread(
-                    vm_name, kernel_cr3, current, layout, cache,
+                    vm_name,
+                    kernel_cr3,
+                    current,
+                    layout,
+                    cache,
                 )
             except (HmpError, PageWalkError, SymbolStoreError) as exc:
                 evidence["reason"] = f"wait evidence read failed: {exc}"
@@ -187,9 +227,11 @@ def resolve_thread_wait_objects(
                 break
             try:
                 owner_raw = read_virt_cr3(
-                    vm_name, kernel_cr3,
+                    vm_name,
+                    kernel_cr3,
                     block["object"] + layout.mutant_owner_thread.offset,
-                    8, cache=cache,
+                    8,
+                    cache=cache,
                 )
             except (HmpError, PageWalkError) as exc:
                 evidence["reason"] = f"KMUTANT.OwnerThread read failed: {exc}"

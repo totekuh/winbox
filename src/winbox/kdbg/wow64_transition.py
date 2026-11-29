@@ -55,13 +55,12 @@ from winbox.kdbg.wow64_native_trap import (  # noqa: F401 — re-exported
 
 def _symbol_rva(symbols: dict[str, int], wanted: str) -> int:
     matches = [
-        int(value) for name, value in symbols.items()
+        int(value)
+        for name, value in symbols.items()
         if name.lstrip("_").casefold() == wanted.casefold()
     ]
     if len(matches) != 1 or matches[0] <= 0:
-        raise Wow64TransitionError(
-            f"exact PDB must expose one {wanted} public symbol"
-        )
+        raise Wow64TransitionError(f"exact PDB must expose one {wanted} public symbol")
     return matches[0]
 
 
@@ -92,7 +91,9 @@ def derive_transition_layout(
             raise Wow64TransitionError("transition symbol lies outside image")
         run = _decode(parsed, run_rva, min(0x300, image_size - run_rva))
         returned = _decode(
-            parsed, return_rva, min(0x100, image_size - return_rva),
+            parsed,
+            return_rva,
+            min(0x100, image_size - return_rva),
         )
     except (OSError, pefile.PEFormatError) as exc:
         raise Wow64TransitionError(f"cannot parse exact wow64cpu PE: {exc}") from exc
@@ -107,7 +108,8 @@ def derive_transition_layout(
         if instruction.mnemonic == "mov" and len(instruction.operands) == 2:
             dst, src = instruction.operands
             if (
-                dst.type == x86.X86_OP_REG and dst.reg == x86.X86_REG_R12
+                dst.type == x86.X86_OP_REG
+                and dst.reg == x86.X86_REG_R12
                 and src.type == x86.X86_OP_MEM
                 and src.mem.segment == x86.X86_REG_GS
                 and src.mem.base == x86.X86_REG_INVALID
@@ -118,13 +120,14 @@ def derive_transition_layout(
             if (
                 teb_self_index is not None
                 and index - teb_self_index <= 12
-                and dst.type == x86.X86_OP_REG and dst.reg == x86.X86_REG_R13
+                and dst.type == x86.X86_OP_REG
+                and dst.reg == x86.X86_REG_R13
                 and src.type == x86.X86_OP_MEM
                 and src.mem.base == x86.X86_REG_R12
                 and src.mem.index == x86.X86_REG_INVALID
             ):
                 teb_offset = int(src.mem.disp)
-                for following in run[index + 1:index + 5]:
+                for following in run[index + 1 : index + 5]:
                     if following.mnemonic != "add" or len(following.operands) != 2:
                         continue
                     left, right = following.operands
@@ -145,13 +148,13 @@ def derive_transition_layout(
     for instruction in returned:
         if instruction.mnemonic == "xchg" and len(instruction.operands) == 2:
             regs = {
-                operand.reg for operand in instruction.operands
-                if operand.type == x86.X86_OP_REG
+                operand.reg for operand in instruction.operands if operand.type == x86.X86_OP_REG
             }
             if regs == {x86.X86_REG_R14, x86.X86_REG_RSP}:
                 saw_stack_exchange = True
         if (
-            saw_stack_exchange and instruction.mnemonic == "add"
+            saw_stack_exchange
+            and instruction.mnemonic == "add"
             and len(instruction.operands) == 2
             and instruction.operands[0].type == x86.X86_OP_REG
             and instruction.operands[0].reg == x86.X86_REG_R14
@@ -184,9 +187,7 @@ def derive_transition_layout(
     if not saw_stack_exchange or not saw_x86_return_pop:
         raise Wow64TransitionError("return bridge no longer swaps native/x86 stacks")
     if set(fields) != {"eip", "esp", "ebp", "ebx"}:
-        raise Wow64TransitionError(
-            "return bridge does not expose the required x86 context fields"
-        )
+        raise Wow64TransitionError("return bridge does not expose the required x86 context fields")
     values = [teb_offset, context_bias, *fields.values()]
     if any(value < 0 or value > 0x10000 for value in values):
         raise Wow64TransitionError("derived transition offset exceeds safety cap")
@@ -214,7 +215,7 @@ def recover_x86_context(
     """Recover and validate the saved x86 context at a native bridge stop."""
     candidates: list[tuple[int, str]] = []
     if len(raw_registers) >= 14 * 8:
-        r13 = int.from_bytes(raw_registers[13 * 8:14 * 8], "little")
+        r13 = int.from_bytes(raw_registers[13 * 8 : 14 * 8], "little")
         if 0x10000 <= r13 < (1 << 47):
             candidates.append((r13, "r13"))
 
@@ -228,7 +229,8 @@ def recover_x86_context(
             try:
                 self_pointer = int.from_bytes(read(gs_base + 0x30, 8), "little")
                 cpu_area = int.from_bytes(
-                    read(gs_base + layout.cpu_area_teb_offset, 8), "little",
+                    read(gs_base + layout.cpu_area_teb_offset, 8),
+                    "little",
                 )
             except Exception:
                 pass
@@ -246,8 +248,10 @@ def recover_x86_context(
         try:
             fields = {}
             for name, offset in (
-                ("eip", layout.eip_offset), ("esp", layout.esp_offset),
-                ("ebp", layout.ebp_offset), ("ebx", layout.ebx_offset),
+                ("eip", layout.eip_offset),
+                ("esp", layout.esp_offset),
+                ("ebp", layout.ebp_offset),
+                ("ebx", layout.ebx_offset),
             ):
                 raw = read(context_va + offset, 4)
                 if len(raw) != 4:
@@ -264,8 +268,12 @@ def recover_x86_context(
             if fields["ebp"] and fields["ebp"] & 3:
                 raise Wow64TransitionError("saved EBP is not dword aligned")
             return Wow64X86Context(
-                eip=fields["eip"], esp=fields["esp"], ebp=fields["ebp"],
-                ebx=fields["ebx"], context_va=context_va, source=source,
+                eip=fields["eip"],
+                esp=fields["esp"],
+                ebp=fields["ebp"],
+                ebx=fields["ebx"],
+                context_va=context_va,
+                source=source,
             )
         except Exception as exc:
             errors.append(f"{source}: {exc}")

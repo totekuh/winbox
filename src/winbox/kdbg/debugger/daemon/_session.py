@@ -49,14 +49,24 @@ class DaemonSession(
 
     # Public for tests; tests can subclass to inject FakeRsp.
     BUSY_REPLY = reply_err(
-        "BUSY: another op in progress", code="busy", retryable=True,
+        "BUSY: another op in progress",
+        code="busy",
+        retryable=True,
     )
     SHUTDOWN_REPLY = reply_err(
-        "daemon shutting down", code="daemon_shutting_down", retryable=True,
+        "daemon shutting down",
+        code="daemon_shutting_down",
+        retryable=True,
     )
-    _RUNNING_OPS = frozenset({
-        "status", "interrupt", "bp_list", "bp_trace", "detach",
-    })
+    _RUNNING_OPS = frozenset(
+        {
+            "status",
+            "interrupt",
+            "bp_list",
+            "bp_trace",
+            "detach",
+        }
+    )
     _INDETERMINATE_OPS = frozenset({"status", "interrupt", "detach"})
     _POISONED_OPS = frozenset({"status", "detach"})
 
@@ -84,7 +94,8 @@ class DaemonSession(
         self.run_state = "indeterminate"
         self.attach_time = time.monotonic()
         self._last_target_liveness: dict[str, Any] = {
-            "state": "unknown", "checked": False,
+            "state": "unknown",
+            "checked": False,
             "identity": "create_time" if target.create_time else "eprocess",
         }
 
@@ -102,13 +113,15 @@ class DaemonSession(
         """Route a parsed request to its op_<name> method."""
         if op not in OPS:
             return reply_err(
-                f"unknown op: {op!r}", code="unknown_operation",
+                f"unknown op: {op!r}",
+                code="unknown_operation",
                 details={"operation": op},
             )
         method = getattr(self, f"op_{op}", None)
         if method is None:
             return reply_err(
-                f"op not implemented: {op!r}", code="unsupported_operation",
+                f"op not implemented: {op!r}",
+                code="unsupported_operation",
                 details={"operation": op},
             )
         state_error = self._operation_state_error(op)
@@ -124,37 +137,45 @@ class DaemonSession(
                     "allowed_operations": sorted(self._allowed_operations()),
                 },
             )
-            reply.update({
-                "code": code,
-                "state": self.run_state,
-                "allowed_operations": sorted(self._allowed_operations()),
-            })
+            reply.update(
+                {
+                    "code": code,
+                    "state": self.run_state,
+                    "allowed_operations": sorted(self._allowed_operations()),
+                }
+            )
             return reply
         try:
             result = method(**args)
         except TypeError as e:
             return reply_err(
-                f"bad args for {op!r}: {e}", code="invalid_argument",
+                f"bad args for {op!r}: {e}",
+                code="invalid_argument",
                 details={"operation": op},
             )
         except ValueError as e:
             return reply_err(
-                f"{type(e).__name__}: {e}", code="invalid_argument",
+                f"{type(e).__name__}: {e}",
+                code="invalid_argument",
                 details={"operation": op},
             )
         except TimeoutError as e:
             return reply_err(
-                f"{type(e).__name__}: {e}", code="timeout", retryable=True,
+                f"{type(e).__name__}: {e}",
+                code="timeout",
+                retryable=True,
                 details={"operation": op},
             )
         except CR3RestoreError as e:
             return reply_err(
-                f"{type(e).__name__}: {e}", code="cr3_poisoned",
+                f"{type(e).__name__}: {e}",
+                code="cr3_poisoned",
                 details={"operation": op, "state": self.run_state},
             )
         except Exception as e:  # noqa: BLE001 — surface any op-level failure
             return reply_err(
-                f"{type(e).__name__}: {e}", code="operation_failed",
+                f"{type(e).__name__}: {e}",
+                code="operation_failed",
                 details={"operation": op, "exception_type": type(e).__name__},
             )
         if isinstance(result, dict):
@@ -212,11 +233,10 @@ class DaemonSession(
                         f"[kdbg-daemon] FATAL: CR3 restore G-packet rejected "
                         f"({resp!r}); session poisoned, vCPU {vcpu} still "
                         f"holds masqueraded CR3 0x{target_dtb:x}",
-                        file=sys.stderr, flush=True,
+                        file=sys.stderr,
+                        flush=True,
                     )
-                    raise CR3RestoreError(
-                        "CR3 restore failed; daemon poisoned"
-                    )
+                    raise CR3RestoreError("CR3 restore failed; daemon poisoned")
             except CR3RestoreError:
                 raise
             except Exception as e:  # noqa: BLE001
@@ -225,11 +245,10 @@ class DaemonSession(
                     f"[kdbg-daemon] FATAL: CR3 restore raised {type(e).__name__}: "
                     f"{e}; session poisoned, vCPU {vcpu} still holds "
                     f"masqueraded CR3 0x{target_dtb:x}",
-                    file=sys.stderr, flush=True,
+                    file=sys.stderr,
+                    flush=True,
                 )
-                raise CR3RestoreError(
-                    "CR3 restore failed; daemon poisoned"
-                ) from e
+                raise CR3RestoreError("CR3 restore failed; daemon poisoned") from e
 
     def _cr3_masqueraded_call(self, vcpu: str, regs: bytes, fn):
         """Run ``fn()`` under each masquerade candidate, stop at first success."""
@@ -247,9 +266,7 @@ class DaemonSession(
 
     def op_status(self) -> dict[str, Any]:
         resume_safe = (
-            not self._cr3_corrupted
-            and self.run_state == "halted"
-            and self.stop is not None
+            not self._cr3_corrupted and self.run_state == "halted" and self.stop is not None
         )
         result = {
             "target": {
@@ -281,8 +298,7 @@ class DaemonSession(
             )
         elif self.run_state == "indeterminate":
             result["recovery"] = (
-                "use interrupt to establish a fresh halted stop before "
-                "issuing debugger operations"
+                "use interrupt to establish a fresh halted stop before issuing debugger operations"
             )
         if self.module_manifest is not None:
             result["auto_stage"] = self.module_manifest.summary()
@@ -298,9 +314,7 @@ class DaemonSession(
 
     def op_regs(self) -> dict[str, Any]:
         if self.stop is None:
-            raise RuntimeError(
-                f"registers unavailable while target state is {self.run_state}"
-            )
+            raise RuntimeError(f"registers unavailable while target state is {self.run_state}")
         return _decode_regs(self.stop.raw_regs)
 
     def _require_stop_epoch(
@@ -311,9 +325,7 @@ class DaemonSession(
         if session_id is not None and session_id != self.session_id:
             raise RuntimeError("stale debugger session")
         if stop_id is not None and int(stop_id) != self.stop_id:
-            raise RuntimeError(
-                f"stale debugger stop: expected {stop_id}, current {self.stop_id}"
-            )
+            raise RuntimeError(f"stale debugger stop: expected {stop_id}, current {self.stop_id}")
         return self.stop
 
     def _pick_vcpu(self) -> str:
@@ -388,9 +400,7 @@ class DaemonSession(
         """Shut down without ever resuming an unsafe or unknown state."""
         self._cleanup_breakpoints_for_shutdown()
         resume_safe = (
-            not self._cr3_corrupted
-            and self.run_state == "halted"
-            and self.stop is not None
+            not self._cr3_corrupted and self.run_state == "halted" and self.stop is not None
         )
         self._shutdown_requested = True
         result = {
@@ -406,18 +416,12 @@ class DaemonSession(
                 "restore the original CR3 manually or restore a snapshot"
             )
         elif not resume_safe:
-            result["recovery"] = (
-                f"target state is {self.run_state}; automatic resume is disabled"
-            )
+            result["recovery"] = f"target state is {self.run_state}; automatic resume is disabled"
         return result
 
     def _cleanup_breakpoints_for_shutdown(self) -> None:
         """Best-effort cleanup, permitted only at a proven clean halt."""
-        if (
-            self._cr3_corrupted
-            or self.run_state != "halted"
-            or self.stop is None
-        ):
+        if self._cr3_corrupted or self.run_state != "halted" or self.stop is None:
             return
         for bp in list(self.bps.values()):
             if self._cr3_corrupted:
@@ -438,8 +442,7 @@ class DaemonSession(
         if match:
             if self.module_manifest is None:
                 raise RuntimeError(
-                    "module+offset requires an attached session with a staged "
-                    "user-module manifest"
+                    "module+offset requires an attached session with a staged user-module manifest"
                 )
             requested = match.group("module").casefold()
             requested_stem = requested.rsplit(".", 1)[0]
@@ -449,7 +452,8 @@ class DaemonSession(
                 return {folded, folded.rsplit(".", 1)[0]}
 
             matches = [
-                item for item in self.module_manifest.modules
+                item
+                for item in self.module_manifest.modules
                 if requested in forms(item.name) or requested_stem in forms(item.name)
             ]
             if not matches:
@@ -458,9 +462,7 @@ class DaemonSession(
                     "staged module manifest"
                 )
             if len(matches) != 1:
-                choices = ", ".join(
-                    f"{item.name}@{item.architecture}" for item in matches[:8]
-                )
+                choices = ", ".join(f"{item.name}@{item.architecture}" for item in matches[:8])
                 raise RuntimeError(
                     f"module+offset target {target!r} is ambiguous in the staged "
                     f"module manifest: {choices}"

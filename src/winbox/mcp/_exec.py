@@ -19,8 +19,10 @@ from winbox.vm.guest import _clixml_to_text
 
 @mcp.tool()
 def python(
-    code: str, timeout: int = 300,
-    user: str | None = None, password: str | None = None,
+    code: str,
+    timeout: int = 300,
+    user: str | None = None,
+    password: str | None = None,
     background: bool = False,
 ) -> str:
     """Execute Python code inside the Windows VM.
@@ -66,13 +68,18 @@ def python(
         result = _mcp_common._exec_python(code, timeout=timeout)
     else:
         result = _mcp_common._exec_python(
-            code, timeout=timeout, user=user, password=password,
+            code,
+            timeout=timeout,
+            user=user,
+            password=password,
         )
-    return _json.dumps({
-        "stdout": result["stdout"],
-        "stderr": result["stderr"],
-        "exitcode": result["exitcode"],
-    })
+    return _json.dumps(
+        {
+            "stdout": result["stdout"],
+            "stderr": result["stderr"],
+            "exitcode": result["exitcode"],
+        }
+    )
 
 
 @mcp.tool()
@@ -131,7 +138,8 @@ def powershell(
         return _launch_bg_job(
             cfg,
             lambda job_id, nonce: ga.exec_background(
-                f"echo {nonce}&&{ps_cmd}", **kwargs,
+                f"echo {nonce}&&{ps_cmd}",
+                **kwargs,
             ),
             _bg_label("powershell", script),
         )
@@ -181,7 +189,8 @@ def exec(  # noqa: A001
         return _launch_bg_job(
             cfg,
             lambda job_id, nonce: ga.exec_background(
-                f"echo {nonce}&&{command}", **kwargs,
+                f"echo {nonce}&&{command}",
+                **kwargs,
             ),
             _bg_label("exec", command),
         )
@@ -217,23 +226,36 @@ def job_result(job_id: int) -> str:
         return _json.dumps({"error": f"job {job_id} not found"})
 
     if job.status in (JobStatus.DONE, JobStatus.FAILED):
-        return _json.dumps({
-            "job_id": job.id, "pid": job.pid, "exitcode": job.exitcode,
-            "stdout": job.stdout, "stderr": job.stderr, "running": False,
-        })
+        return _json.dumps(
+            {
+                "job_id": job.id,
+                "pid": job.pid,
+                "exitcode": job.exitcode,
+                "stdout": job.stdout,
+                "stderr": job.stderr,
+                "running": False,
+            }
+        )
     if job.status is JobStatus.LOST:
-        return _json.dumps({
-            "job_id": job.id, "pid": job.pid,
-            "error": "job lost — the VM was unavailable, output is unrecoverable",
-        })
+        return _json.dumps(
+            {
+                "job_id": job.id,
+                "pid": job.pid,
+                "error": "job lost — the VM was unavailable, output is unrecoverable",
+            }
+        )
 
     try:
         status = ga.exec_status(job.pid)
     except GuestAgentError as e:
-        return _json.dumps({
-            "job_id": job.id, "pid": job.pid, "running": True,
-            "note": f"could not poll guest: {e}",
-        })
+        return _json.dumps(
+            {
+                "job_id": job.id,
+                "pid": job.pid,
+                "running": True,
+                "note": f"could not poll guest: {e}",
+            }
+        )
 
     if not status["exited"]:
         return _json.dumps({"job_id": job.id, "pid": job.pid, "running": True})
@@ -243,14 +265,17 @@ def job_result(job_id: int) -> str:
         if job.nonce not in stdout:
             job.status = JobStatus.LOST
             store.update(job)
-            return _json.dumps({
-                "job_id": job.id, "pid": job.pid,
-                "error": "PID recycled — nonce mismatch",
-            })
+            return _json.dumps(
+                {
+                    "job_id": job.id,
+                    "pid": job.pid,
+                    "error": "PID recycled — nonce mismatch",
+                }
+            )
         for sep in ("\r\n", "\n", ""):
             prefix = job.nonce + sep
             if stdout.startswith(prefix):
-                stdout = stdout[len(prefix):]
+                stdout = stdout[len(prefix) :]
                 break
 
     job.exitcode = status["exitcode"]
@@ -259,7 +284,13 @@ def job_result(job_id: int) -> str:
     job.status = JobStatus.DONE if job.exitcode == 0 else JobStatus.FAILED
     store.update(job)
     shutil.rmtree(cfg.shared_dir / ".mcp" / "jobs" / str(job.id), ignore_errors=True)
-    return _json.dumps({
-        "job_id": job.id, "pid": job.pid, "exitcode": job.exitcode,
-        "stdout": job.stdout, "stderr": job.stderr, "running": False,
-    })
+    return _json.dumps(
+        {
+            "job_id": job.id,
+            "pid": job.pid,
+            "exitcode": job.exitcode,
+            "stdout": job.stdout,
+            "stderr": job.stderr,
+            "running": False,
+        }
+    )

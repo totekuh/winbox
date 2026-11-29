@@ -13,10 +13,13 @@ from winbox.exec import open_shell, run_command, run_command_bg
 from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 
 
-@click.command("exec", context_settings=dict(
-    ignore_unknown_options=True,
-    allow_interspersed_args=False,
-))
+@click.command(
+    "exec",
+    context_settings=dict(
+        ignore_unknown_options=True,
+        allow_interspersed_args=False,
+    ),
+)
 @click.argument("command", nargs=-1, type=click.UNPROCESSED, required=True)
 @click.option("--timeout", default=300, help="Execution timeout in seconds.")
 @click.option("--bg", is_flag=True, help="Run in background, return immediately.")
@@ -25,9 +28,15 @@ from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 @click.option("--password", help="Password for --user.")
 @needs_vm()
 def exec_cmd(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    command: tuple[str, ...], timeout: int, bg: bool, log: bool,
-    user: str | None, password: str | None,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    command: tuple[str, ...],
+    timeout: int,
+    bg: bool,
+    log: bool,
+    user: str | None,
+    password: str | None,
 ) -> None:
     """Execute a command in the Windows VM.
 
@@ -47,10 +56,12 @@ def exec_cmd(
 
     if bg:
         from winbox.jobs import JobMode
+
         job = run_command_bg(cfg, ga, exe, args, log=log, user=user, password=password)
         console.print(f"[green][+][/] Job {job.id} started (PID {job.pid})")
         if job.mode == JobMode.LOG:
             from winbox.jobs import JobStore
+
             store = JobStore(cfg)
             console.print(f"    stdout: {store.log_path(job.id, 'stdout')}")
             console.print(f"    tail -f {store.log_path(job.id, 'stdout')}")
@@ -69,23 +80,35 @@ def exec_cmd(
         console.print(f"    {e}", markup=False, highlight=False)
         state = vm.state()
         if state != VMState.RUNNING:
-            console.print(f"    VM state: [yellow]{state.value}[/] — try [bold]winbox up[/] and re-run")
+            console.print(
+                f"    VM state: [yellow]{state.value}[/] — try [bold]winbox up[/] and re-run"
+            )
         else:
-            console.print("    VM is still running but GA is unreachable — try [bold]winbox up --reboot[/]")
+            console.print(
+                "    VM is still running but GA is unreachable — try [bold]winbox up --reboot[/]"
+            )
         raise SystemExit(1)
     raise SystemExit(exitcode)
 
 
 @click.command()
 @click.option("--port", default=4444, help="Listener port for reverse shell.")
-@click.option("--pipe", is_flag=True, help="Pipe mode (no PTY). Use when tools need real pipe handles (e.g. RunasCs -P).")
+@click.option(
+    "--pipe",
+    is_flag=True,
+    help="Pipe mode (no PTY). Use when tools need real pipe handles (e.g. RunasCs -P).",
+)
 @click.option("--user", help="Run as this local Windows user.")
 @click.option("--password", help="Password for --user.")
 @needs_vm()
 def shell(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    port: int, pipe: bool,
-    user: str | None, password: str | None,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    port: int,
+    pipe: bool,
+    user: str | None,
+    password: str | None,
 ) -> None:
     """Open an interactive shell in the VM (ConPTY reverse shell).
 
@@ -109,16 +132,21 @@ def ssh(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     console.print(f"[blue][*][/] Connecting to {ip}...")
 
     ssh_args = [
-        "ssh", "-t",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        "ssh",
+        "-t",
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "UserKnownHostsFile=/dev/null",
     ]
     if cfg.ssh_key.exists():
         ssh_args += ["-i", str(cfg.ssh_key)]
 
     ssh_args += [
         f"{cfg.vm_user}@{ip}",
-        "powershell.exe", "-NoLogo", "-NoExit",
+        "powershell.exe",
+        "-NoLogo",
+        "-NoExit",
     ]
 
     # Use sshpass for automatic password auth if available
@@ -132,17 +160,28 @@ def ssh(cfg: Config, vm: VM, ga: GuestAgent) -> None:
 
 @click.command("powershell")
 @click.argument("script", required=False)
-@click.option("-f", "--file", "script_file", type=click.Path(exists=True, dir_okay=False),
-              help="Read script from a .ps1 file instead of an inline argument.")
+@click.option(
+    "-f",
+    "--file",
+    "script_file",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Read script from a .ps1 file instead of an inline argument.",
+)
 @click.option("--timeout", default=600, show_default=True, help="Execution timeout in seconds.")
 @click.option("--bg", is_flag=True, help="Run in background, return immediately.")
 @click.option("--user", help="Run as this local Windows user.")
 @click.option("--password", help="Password for --user.")
 @needs_vm()
 def powershell_cmd(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    script: str | None, script_file: str | None, timeout: int, bg: bool,
-    user: str | None, password: str | None,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    script: str | None,
+    script_file: str | None,
+    timeout: int,
+    bg: bool,
+    user: str | None,
+    password: str | None,
 ) -> None:
     """Execute a PowerShell script in the Windows VM.
 
@@ -162,6 +201,7 @@ def powershell_cmd(
         raise click.UsageError("provide a SCRIPT argument or --file")
     if script_file is not None:
         from pathlib import Path
+
         script = Path(script_file).read_text(encoding="utf-8-sig")
     if (user is None) != (password is None):
         raise click.UsageError("--user and --password must be supplied together")
@@ -181,9 +221,11 @@ def powershell_cmd(
         def _spawn(job_id: int) -> Job:
             pid = ga.exec_powershell_background(script, **kwargs)
             return Job(
-                id=job_id, pid=pid,
+                id=job_id,
+                pid=pid,
                 command=f"powershell: {script[:80]}",
-                mode=JobMode.BUFFERED, nonce=nonce,
+                mode=JobMode.BUFFERED,
+                nonce=nonce,
             )
 
         job = store.claim(_spawn)
@@ -198,9 +240,13 @@ def powershell_cmd(
         console.print(f"    {e}", markup=False, highlight=False)
         state = vm.state()
         if state != VMState.RUNNING:
-            console.print(f"    VM state: [yellow]{state.value}[/] — try [bold]winbox up[/] and re-run")
+            console.print(
+                f"    VM state: [yellow]{state.value}[/] — try [bold]winbox up[/] and re-run"
+            )
         else:
-            console.print("    VM is still running but GA is unreachable — try [bold]winbox up --reboot[/]")
+            console.print(
+                "    VM is still running but GA is unreachable — try [bold]winbox up --reboot[/]"
+            )
         raise SystemExit(1)
 
     if result.stdout:

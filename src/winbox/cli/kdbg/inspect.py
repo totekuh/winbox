@@ -48,7 +48,13 @@ def kdbg_symbols(cfg: Config, vm: VM, ga: GuestAgent) -> None:
 
 @kdbg.command("sym")
 @click.argument("name")
-@click.option("-c", "--count", default=1, show_default=True, help="Max matches to return for substring search.")
+@click.option(
+    "-c",
+    "--count",
+    default=1,
+    show_default=True,
+    help="Max matches to return for substring search.",
+)
 @click.option("--rva", is_flag=True, help="Return RVA instead of absolute VA (no base required).")
 @click.option("--search", is_flag=True, help="Substring search instead of exact lookup.")
 @click.pass_context
@@ -84,7 +90,9 @@ def kdbg_sym(
 @kdbg.command("struct")
 @click.argument("type_name")
 @click.argument("field", required=False)
-@click.option("--module", "-m", default="nt", show_default=True, help="Module to look up the type in.")
+@click.option(
+    "--module", "-m", default="nt", show_default=True, help="Module to look up the type in."
+)
 @click.pass_context
 def kdbg_struct(
     ctx: click.Context,
@@ -142,13 +150,10 @@ def kdbg_ps(ctx: click.Context) -> None:
         console.print(f"[red][-][/] {e}")
         raise SystemExit(1)
 
-    console.print(
-        f"[dim]  PID       DTB              EPROCESS            Name[/]"
-    )
+    console.print(f"[dim]  PID       DTB              EPROCESS            Name[/]")
     for p in procs:
         console.print(
-            f"  {p.pid:5d}  0x{p.directory_table_base:012x}  "
-            f"0x{p.eprocess:016x}  {p.name}"
+            f"  {p.pid:5d}  0x{p.directory_table_base:012x}  0x{p.eprocess:016x}  {p.name}"
         )
     console.print(f"[dim]({len(procs)} processes)[/]")
 
@@ -185,7 +190,9 @@ def kdbg_lm(ctx: click.Context) -> None:
 @click.argument("address", type=str)
 @click.argument("length", type=int)
 @click.option(
-    "--output", "-o", type=click.Path(dir_okay=False, path_type=Path),
+    "--output",
+    "-o",
+    type=click.Path(dir_okay=False, path_type=Path),
     help="Write bytes to file instead of hexdumping to stdout.",
 )
 @click.pass_context
@@ -243,14 +250,13 @@ def kdbg_read_va(
     if output is not None:
         output.write_bytes(data)
         console.print(
-            f"[green][+][/] wrote {len(data)} bytes from pid {pid} "
-            f"@ 0x{va:x} -> {output}"
+            f"[green][+][/] wrote {len(data)} bytes from pid {pid} @ 0x{va:x} -> {output}"
         )
         return
 
     # Hexdump 16 bytes per line
     for i in range(0, len(data), 16):
-        chunk = data[i:i + 16]
+        chunk = data[i : i + 16]
         hex_part = " ".join(f"{b:02x}" for b in chunk)
         ascii_part = "".join(chr(b) if 32 <= b < 127 else "." for b in chunk)
         console.print(f"  0x{va + i:016x}  {hex_part:<48}  {ascii_part}")

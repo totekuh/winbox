@@ -52,11 +52,13 @@ def user_create(
 
     console.print(f"[blue][*][/] Creating user '{username}'...")
     result = ga.exec_powershell(
-        render_ps("user_create",
-                  username=ps_quote(username),
-                  pass_b64=pass_b64,
-                  full_name=ps_quote(full_name),
-                  no_expire=no_expire),
+        render_ps(
+            "user_create",
+            username=ps_quote(username),
+            pass_b64=pass_b64,
+            full_name=ps_quote(full_name),
+            no_expire=no_expire,
+        ),
         timeout=30,
     )
     if result.exitcode != 0:

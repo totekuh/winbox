@@ -30,12 +30,14 @@ def _value_matches(actual: str, wanted: str) -> bool:
         return True
     actual_number = _numeric(actual)
     wanted_number = _numeric(wanted)
-    return (actual_number is not None and wanted_number is not None
-            and actual_number == wanted_number)
+    return (
+        actual_number is not None and wanted_number is not None and actual_number == wanted_number
+    )
 
 
 def _selected_values(
-    entry: dict[str, Any], expression: str | None,
+    entry: dict[str, Any],
+    expression: str | None,
 ) -> dict[str, str]:
     values: dict[str, str] = entry["values"]
     if expression is None:
@@ -86,7 +88,8 @@ class _Summary:
             if value_key in counts or len(counts) < MAX_TRACKED_VALUES:
                 counts[value_key] += 1
                 self.value_labels[expr_key].setdefault(
-                    value_key, _bounded_text(value),
+                    value_key,
+                    _bounded_text(value),
                 )
                 if _text_is_truncated(value):
                     self.value_labels_truncated[expr_key].add(value_key)
@@ -102,10 +105,12 @@ class _Summary:
             number = _numeric(value)
             if number is not None:
                 self.minimums[expr_key] = min(
-                    self.minimums.get(expr_key, number), number,
+                    self.minimums.get(expr_key, number),
+                    number,
                 )
                 self.maximums[expr_key] = max(
-                    self.maximums.get(expr_key, number), number,
+                    self.maximums.get(expr_key, number),
+                    number,
                 )
 
     def result(self) -> dict[str, Any]:
@@ -117,9 +122,7 @@ class _Summary:
             expression = self.expression_labels[expr_key]
             result: dict[str, Any] = {
                 "expression": expression,
-                "expression_truncated": (
-                    expr_key in self.expression_labels_truncated
-                ),
+                "expression_truncated": (expr_key in self.expression_labels_truncated),
                 "count": self.totals[expr_key],
                 "error_count": self.error_counts[expr_key],
                 "distinct_values": len(counts),
@@ -127,13 +130,11 @@ class _Summary:
                 "top_values": [
                     {
                         "value": self.value_labels[expr_key][value_key],
-                        "value_truncated": (
-                            value_key in self.value_labels_truncated[expr_key]
-                        ),
+                        "value_truncated": (value_key in self.value_labels_truncated[expr_key]),
                         "count": count,
                         "hit_ids": self.hits[expr_key][value_key],
                     }
-                    for value_key, count in ranked[:self.top]
+                    for value_key, count in ranked[: self.top]
                 ],
                 "top_values_complete": not top_truncated,
             }

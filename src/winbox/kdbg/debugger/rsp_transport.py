@@ -157,8 +157,7 @@ class _RspTransport:
             if not self._noack:
                 self._send_raw(b"-")
             raise RspError(
-                f"checksum mismatch: got 0x{cs_expected:02x}, "
-                f"computed 0x{cs_actual:02x}"
+                f"checksum mismatch: got 0x{cs_expected:02x}, computed 0x{cs_actual:02x}"
             )
 
         if not self._noack:

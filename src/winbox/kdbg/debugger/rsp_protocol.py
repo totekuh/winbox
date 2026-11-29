@@ -16,11 +16,7 @@ class _RspProtocol(_RspTransport):
         and QEMU supports it. If the server rejects, we just keep the
         ack-every-packet flow.
         """
-        body = (
-            b"qSupported:"
-            b"swbreak+;hwbreak+;multiprocess-;xmlRegisters=i386;"
-            b"PacketSize=10000"
-        )
+        body = b"qSupported:swbreak+;hwbreak+;multiprocess-;xmlRegisters=i386;PacketSize=10000"
         resp = self._exchange(body)
         features = self._parse_features(resp.decode("ascii", errors="replace"))
 
@@ -141,11 +137,12 @@ class _RspProtocol(_RspTransport):
     def read_cr3(self) -> int:
         """``g``-packet shortcut: return CR3 of the currently selected vCPU."""
         import struct
+
         resp = self._exchange(b"g")
         if resp.startswith(b"E"):
             raise RspError(f"g failed: {resp!r}")
         hex_off = self._CR3_OFFSET * 2
-        hex_window = resp[hex_off:hex_off + 16]
+        hex_window = resp[hex_off : hex_off + 16]
         if len(hex_window) < 16:
             raise RspError(
                 f"g-reply too short for CR3 at offset {self._CR3_OFFSET} "
@@ -173,6 +170,4 @@ class _RspProtocol(_RspTransport):
         value = b"1" if enabled else b"0"
         response = self._exchange(b"Qqemu.PhyMemMode:" + value)
         if response != b"OK":
-            raise RspError(
-                f"Qqemu.PhyMemMode:{value.decode()} rejected: {response!r}"
-            )
+            raise RspError(f"Qqemu.PhyMemMode:{value.decode()} rejected: {response!r}")

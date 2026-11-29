@@ -14,7 +14,10 @@ def x86_prolog_step(
     u32: Callable[[int], int],
     valid_return: Callable[[int], bool],
     module: X86Module,
-    eip: int, esp: int, ebp: int, ebx: int,
+    eip: int,
+    esp: int,
+    ebp: int,
+    ebx: int,
     max_prolog_bytes: int,
     max_prolog_insns: int,
     max_frame_distance: int,
@@ -69,20 +72,21 @@ def x86_prolog_step(
                 if delta < 0 or delta > max_frame_distance:
                     raise X86UnwindError("implausible prologue stack delta")
                 continue
-        if any(group in instruction.groups for group in (
-            capstone.CS_GRP_CALL, capstone.CS_GRP_JUMP, capstone.CS_GRP_RET,
-        )):
+        if any(
+            group in instruction.groups
+            for group in (
+                capstone.CS_GRP_CALL,
+                capstone.CS_GRP_JUMP,
+                capstone.CS_GRP_RET,
+            )
+        ):
             raise X86UnwindError("control flow precedes EIP in prologue window")
         try:
             _, written = instruction.regs_access()
         except capstone.CsError as exc:
-            raise X86UnwindError(
-                "cannot determine prologue register effects"
-            ) from exc
+            raise X86UnwindError("cannot determine prologue register effects") from exc
         if x86.X86_REG_ESP in written:
-            raise X86UnwindError(
-                f"unsupported stack-pointer write in {instruction.mnemonic}"
-            )
+            raise X86UnwindError(f"unsupported stack-pointer write in {instruction.mnemonic}")
         if instruction.mnemonic in {"leave", "enter"}:
             raise X86UnwindError(f"unsupported prologue {instruction.mnemonic}")
     if cursor != eip:
@@ -90,13 +94,15 @@ def x86_prolog_step(
     ret_slot = esp + delta
     caller = u32(ret_slot)
     if not valid_return(caller):
-        raise X86UnwindError(
-            f"prologue return 0x{caller:x} is outside x86 modules"
-        )
+        raise X86UnwindError(f"prologue return 0x{caller:x} is outside x86 modules")
     next_ebp = u32(ret_slot - 4) if saved_ebp else ebp
     return X86Step(
-        caller, ret_slot + 4, next_ebp, ebx,
-        "instruction-prolog", "medium",
-        (f"simulated {count} straight-line instructions",
-         f"stack delta 0x{delta:x}"), module.metadata,
+        caller,
+        ret_slot + 4,
+        next_ebp,
+        ebx,
+        "instruction-prolog",
+        "medium",
+        (f"simulated {count} straight-line instructions", f"stack delta 0x{delta:x}"),
+        module.metadata,
     )

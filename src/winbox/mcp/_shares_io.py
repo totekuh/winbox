@@ -24,6 +24,7 @@ def _validate_share_relpath(path: str) -> str:
 
 def _share_guarded_script(share_name: str, relpath: str, action_lines: str) -> str:
     from winbox.ps import ps_quote
+
     return (
         f"$base = (Get-SmbShare -Name '{ps_quote(share_name)}' -ErrorAction Stop).Path\n"
         f"$full = [IO.Path]::GetFullPath((Join-Path $base '{ps_quote(relpath)}'))\n"
@@ -58,7 +59,8 @@ def share_ls(name: str, path: str = "", timeout: int = 30) -> str:
     if path:
         relpath = _validate_share_relpath(path)
         script = _share_guarded_script(
-            name, relpath,
+            name,
+            relpath,
             f"Get-ChildItem -Path $full | {json_select}",
         )
     else:
@@ -86,9 +88,9 @@ def share_mkdir(name: str, path: str, timeout: int = 30) -> str:
     relpath = _validate_share_relpath(path)
 
     script = _share_guarded_script(
-        name, relpath,
-        "New-Item -ItemType Directory -Path $full -Force | Out-Null\n"
-        "Write-Host $full",
+        name,
+        relpath,
+        "New-Item -ItemType Directory -Path $full -Force | Out-Null\nWrite-Host $full",
     )
 
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
@@ -97,11 +99,13 @@ def share_mkdir(name: str, path: str, timeout: int = 30) -> str:
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "share": name,
-        "path": result.stdout.strip(),
-        "created": True,
-    })
+    return _json.dumps(
+        {
+            "share": name,
+            "path": result.stdout.strip(),
+            "created": True,
+        }
+    )
 
 
 @mcp.tool()
@@ -142,7 +146,8 @@ def share_write(
     if content is not None:
         content_b64 = _b64.b64encode(content.encode()).decode()
         script = _share_guarded_script(
-            name, relpath,
+            name,
+            relpath,
             "$dir = Split-Path $full -Parent\n"
             "if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }\n"
             f"$bytes = [Convert]::FromBase64String('{content_b64}')\n"
@@ -154,12 +159,14 @@ def share_write(
         if result.exitcode != 0:
             return _format_exec_result(result)
 
-        return _json.dumps({
-            "share": name,
-            "path": result.stdout.strip(),
-            "written": True,
-            "source": "inline",
-        })
+        return _json.dumps(
+            {
+                "share": name,
+                "path": result.stdout.strip(),
+                "written": True,
+                "source": "inline",
+            }
+        )
 
     # source path — stage via VirtIO-FS
     src_path = Path(source)
@@ -172,7 +179,8 @@ def share_write(
 
     vm_staged = f"Z:\\{src_path.name}"
     script = _share_guarded_script(
-        name, relpath,
+        name,
+        relpath,
         "$dir = Split-Path $full -Parent\n"
         "if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }\n"
         f"Copy-Item -Path '{ps_quote(vm_staged)}' -Destination $full -Force -ErrorAction Stop\n"
@@ -187,12 +195,14 @@ def share_write(
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "share": name,
-        "path": result.stdout.strip(),
-        "written": True,
-        "source": src_path.name,
-    })
+    return _json.dumps(
+        {
+            "share": name,
+            "path": result.stdout.strip(),
+            "written": True,
+            "source": src_path.name,
+        }
+    )
 
 
 @mcp.tool()
@@ -217,9 +227,9 @@ def share_rm(
     relpath = _validate_share_relpath(path)
 
     script = _share_guarded_script(
-        name, relpath,
-        "Remove-Item -Path $full -Recurse -Force -ErrorAction Stop\n"
-        "Write-Host $full",
+        name,
+        relpath,
+        "Remove-Item -Path $full -Recurse -Force -ErrorAction Stop\nWrite-Host $full",
     )
 
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
@@ -228,8 +238,10 @@ def share_rm(
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "share": name,
-        "path": result.stdout.strip(),
-        "removed": True,
-    })
+    return _json.dumps(
+        {
+            "share": name,
+            "path": result.stdout.strip(),
+            "removed": True,
+        }
+    )

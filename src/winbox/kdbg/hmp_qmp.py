@@ -53,7 +53,7 @@ class _QmpConnection:
             newline = self._buffer.find(b"\n")
             if newline >= 0:
                 raw = bytes(self._buffer[:newline]).strip()
-                del self._buffer[:newline + 1]
+                del self._buffer[: newline + 1]
                 if not raw:
                     continue
                 try:
@@ -63,9 +63,7 @@ class _QmpConnection:
                         f"invalid JSON from QMP socket {self.path}: {exc}"
                     ) from exc
                 if not isinstance(message, dict):
-                    raise _QmpUnavailable(
-                        f"unexpected QMP message on {self.path}: {message!r}"
-                    )
+                    raise _QmpUnavailable(f"unexpected QMP message on {self.path}: {message!r}")
                 return message
 
             try:
@@ -93,9 +91,7 @@ class _QmpConnection:
             if "event" in response:
                 continue
             if response.get("id") != request_id:
-                raise _QmpUnavailable(
-                    f"mismatched QMP response id on {self.path}: {response!r}"
-                )
+                raise _QmpUnavailable(f"mismatched QMP response id on {self.path}: {response!r}")
             if "error" in response:
                 error = response["error"]
                 if isinstance(error, dict):
@@ -104,29 +100,21 @@ class _QmpConnection:
                     description = str(error)
                 raise _QmpCommandError(description)
             if "return" not in response:
-                raise _QmpUnavailable(
-                    f"malformed QMP response on {self.path}: {response!r}"
-                )
+                raise _QmpUnavailable(f"malformed QMP response on {self.path}: {response!r}")
             return response["return"]
 
     def negotiate(self) -> None:
         greeting = self._read_message()
         if "QMP" not in greeting:
-            raise _QmpUnavailable(
-                f"missing QMP greeting on {self.path}: {greeting!r}"
-            )
+            raise _QmpUnavailable(f"missing QMP greeting on {self.path}: {greeting!r}")
         self._execute("qmp_capabilities")
 
     def hmp(self, command: str, timeout: int) -> str:
         with self.lock:
             self.sock.settimeout(timeout)
-            result = self._execute(
-                "human-monitor-command", {"command-line": command}
-            )
+            result = self._execute("human-monitor-command", {"command-line": command})
         if not isinstance(result, str):
-            raise _QmpUnavailable(
-                f"non-text HMP response on {self.path}: {result!r}"
-            )
+            raise _QmpUnavailable(f"non-text HMP response on {self.path}: {result!r}")
         return result
 
 

@@ -32,8 +32,13 @@ def ad_user() -> None:
 @click.option("--ou", default=None, help="OU distinguished name to place the user in.")
 @needs_vm()
 def user_create(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    sam: str, password: str, upn: str | None, ou: str | None,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    sam: str,
+    password: str,
+    upn: str | None,
+    ou: str | None,
 ) -> None:
     """Create a domain user account.
 
@@ -51,11 +56,13 @@ def user_create(
 
     pass_b64 = encode_password(password)
     result = ga.exec_powershell(
-        render_ps("ad_user_create",
-                  sam=ps_quote(sam),
-                  pass_b64=pass_b64,
-                  upn=ps_quote(upn or ""),
-                  ou=ps_quote(ou or "")),
+        render_ps(
+            "ad_user_create",
+            sam=ps_quote(sam),
+            pass_b64=pass_b64,
+            upn=ps_quote(upn or ""),
+            ou=ps_quote(ou or ""),
+        ),
         timeout=30,
     )
     if result.exitcode != 0:
@@ -68,7 +75,9 @@ def user_create(
 @click.argument("sam")
 @needs_vm()
 def user_delete(
-    cfg: Config, vm: VM, ga: GuestAgent,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
     sam: str,
 ) -> None:
     """Delete a domain user account."""
@@ -89,7 +98,9 @@ def user_delete(
 @click.option("--ou", default=None, help="Scope to a specific OU (distinguished name).")
 @needs_vm()
 def user_list(
-    cfg: Config, vm: VM, ga: GuestAgent,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
     ou: str | None,
 ) -> None:
     """List domain user accounts."""

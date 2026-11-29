@@ -112,12 +112,9 @@ class RspClient(_RspProtocol):
             return
         offset = 0
         while offset < len(data):
-            chunk = data[offset:offset + self._MEM_CHUNK]
+            chunk = data[offset : offset + self._MEM_CHUNK]
             cur = addr + offset
-            body = (
-                f"M{cur:x},{len(chunk):x}:".encode("ascii")
-                + chunk.hex().encode("ascii")
-            )
+            body = f"M{cur:x},{len(chunk):x}:".encode("ascii") + chunk.hex().encode("ascii")
             resp = self._exchange(body)
             if resp != b"OK":
                 raise RspError(f"M failed at 0x{cur:x}: {resp!r}")

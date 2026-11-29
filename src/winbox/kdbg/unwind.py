@@ -27,7 +27,10 @@ class PeX64Unwinder:
     MAX_CHAIN = 8
 
     def __init__(
-        self, base: int, size: int, read: Callable[[int, int], bytes],
+        self,
+        base: int,
+        size: int,
+        read: Callable[[int, int], bytes],
     ) -> None:
         if base < 0 or size <= 0 or size > (1 << 32):
             raise UnwindError("invalid module bounds")
@@ -47,9 +50,7 @@ class PeX64Unwinder:
 
     def _image(self, rva: int, length: int) -> bytes:
         if rva < 0 or length < 0 or rva + length > self.size:
-            raise UnwindError(
-                f"unwind metadata outside image: rva=0x{rva:x} length=0x{length:x}"
-            )
+            raise UnwindError(f"unwind metadata outside image: rva=0x{rva:x} length=0x{length:x}")
         return self._exact(self.base + rva, length)
 
     def _load_exception_directory(self) -> list[RuntimeFunction]:
@@ -127,7 +128,12 @@ class PeX64Unwinder:
             return self._simulate_epilog(control_pc, entry, state, stack_read)
         operations: list[str] = []
         new_rsp = self._apply_info(
-            entry, control_rva, state, stack_read, operations, 0,
+            entry,
+            control_rva,
+            state,
+            stack_read,
+            operations,
+            0,
         )
         if "__machine_rip" in state:
             caller = state.pop("__machine_rip")
@@ -367,14 +373,14 @@ class PeX64Unwinder:
                     # Hardware frame layout is specified by the Windows x64
                     # ABI. With an error code, every saved field moves by 8.
                     state["__machine_rip"] = self._qword(
-                        stack_read, rsp + (8 if info else 0),
+                        stack_read,
+                        rsp + (8 if info else 0),
                     )
                     state["__machine_rsp"] = self._qword(
-                        stack_read, rsp + (32 if info else 24),
+                        stack_read,
+                        rsp + (32 if info else 24),
                     )
-                    operations.append(
-                        "machine-frame-error" if info else "machine-frame"
-                    )
+                    operations.append("machine-frame-error" if info else "machine-frame")
             else:
                 raise UnwindError(f"unsupported unwind opcode {opcode}")
         state["rsp"] = rsp
@@ -385,7 +391,11 @@ class PeX64Unwinder:
             if not (chained.begin < chained.end <= self.size):
                 raise UnwindError("invalid chained RUNTIME_FUNCTION")
             rsp = self._apply_info(
-                chained, chained.end, state, stack_read, operations,
+                chained,
+                chained.end,
+                state,
+                stack_read,
+                operations,
                 chain_depth + 1,
             )
         return rsp

@@ -45,7 +45,8 @@ def _prepare_modules(cfg: Config, module: str | list[str] | tuple[str, ...]) -> 
             match = lookup.get(name.lower())
             if not name or match is None:
                 raise DecompError(
-                    f"symbol module is not loaded: {raw}", code="cache_entry_missing",
+                    f"symbol module is not loaded: {raw}",
+                    code="cache_entry_missing",
                 )
             if match not in selected:
                 selected.append(match)
@@ -60,8 +61,11 @@ def _prepare_modules(cfg: Config, module: str | list[str] | tuple[str, ...]) -> 
 
 
 def prepare_decomp(
-    cfg: Config, *, module: str | list[str] | tuple[str, ...] = "all",
-    analysis_timeout: int = 900, force_enrichment: bool = False,
+    cfg: Config,
+    *,
+    module: str | list[str] | tuple[str, ...] = "all",
+    analysis_timeout: int = 900,
+    force_enrichment: bool = False,
     progress: Callable[[dict[str, Any]], None] | None = None,
     cancel_requested: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
@@ -76,42 +80,62 @@ def prepare_decomp(
     selected = _prepare_modules(cfg, module)
     store = SymbolStore(cfg.symbols_dir)
     from winbox.kdbg.decomp.enrichment import build_enrichment
+
     client = DecompClient(cfg)
     started = time.monotonic()
     results: list[dict[str, Any]] = []
     failures: list[dict[str, str]] = []
     for index, name in enumerate(selected):
         if cancel_requested is not None and cancel_requested():
-            failures.extend({
-                "module": pending[:260], "code": "cancelled",
-                "error": "background preparation was cancelled",
-            } for pending in selected[index:])
+            failures.extend(
+                {
+                    "module": pending[:260],
+                    "code": "cancelled",
+                    "error": "background preparation was cancelled",
+                }
+                for pending in selected[index:]
+            )
             break
         request_id = ""
         if progress is not None:
-            progress({
-                "module": name, "index": index + 1, "total": len(selected),
-                "request_id": "", "state": "extracting_enrichment",
-            })
+            progress(
+                {
+                    "module": name,
+                    "index": index + 1,
+                    "total": len(selected),
+                    "request_id": "",
+                    "state": "extracting_enrichment",
+                }
+            )
         try:
             record = store.load(name)
             sidecar, enrichment = build_enrichment(
-                cfg, store, name, force=force_enrichment,
+                cfg,
+                store,
+                name,
+                force=force_enrichment,
                 cancel_requested=cancel_requested,
             )
             if cancel_requested is not None and cancel_requested():
                 raise DecompError(
                     "background preparation was cancelled",
-                    code="cancelled", retryable=True,
+                    code="cancelled",
+                    retryable=True,
                 )
             request_id = secrets.token_hex(16)
             if progress is not None:
-                progress({
-                    "module": name, "index": index + 1, "total": len(selected),
-                    "request_id": request_id, "state": "module_started",
-                })
+                progress(
+                    {
+                        "module": name,
+                        "index": index + 1,
+                        "total": len(selected),
+                        "request_id": request_id,
+                        "state": "module_started",
+                    }
+                )
             result = client.call(
-                "prepare", timeout=float(analysis_timeout) + 90.0,
+                "prepare",
+                timeout=float(analysis_timeout) + 90.0,
                 request_id=request_id,
                 binary=str(record.get("pe_path") or ""),
                 binary_name=name,
@@ -119,23 +143,32 @@ def prepare_decomp(
                 analysis_timeout=analysis_timeout,
                 enrichment=str(sidecar),
             )
-            results.append({
-                "module": name,
-                "pdb_build": enrichment.get("pdb_build"),
-                **result,
-            })
+            results.append(
+                {
+                    "module": name,
+                    "pdb_build": enrichment.get("pdb_build"),
+                    **result,
+                }
+            )
         except (DecompError, SymbolStoreError, OSError, ValueError) as exc:
-            failures.append({
-                "module": name[:260],
-                "code": str(getattr(exc, "code", None) or "operation_failed")[:64],
-                "error": str(getattr(exc, "message", exc))[:512],
-            })
+            failures.append(
+                {
+                    "module": name[:260],
+                    "code": str(getattr(exc, "code", None) or "operation_failed")[:64],
+                    "error": str(getattr(exc, "message", exc))[:512],
+                }
+            )
         finally:
             if progress is not None:
-                progress({
-                    "module": name, "index": index + 1, "total": len(selected),
-                    "request_id": "", "state": "module_finished",
-                })
+                progress(
+                    {
+                        "module": name,
+                        "index": index + 1,
+                        "total": len(selected),
+                        "request_id": "",
+                        "state": "module_finished",
+                    }
+                )
     return {
         "schema": "winbox.decomp-prepare-batch/1",
         "requested": len(selected),
@@ -201,10 +234,12 @@ def _load_prepare_job(path: Path) -> dict[str, Any]:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError) as exc:
         raise DecompError(
-            f"cannot read prepare status: {exc}", code="invalid_response",
+            f"cannot read prepare status: {exc}",
+            code="invalid_response",
         ) from exc
     if not isinstance(value, dict) or value.get("schema") not in {
-        PREPARE_JOB_SCHEMA, PREPARE_JOB_LEGACY_SCHEMA,
+        PREPARE_JOB_SCHEMA,
+        PREPARE_JOB_LEGACY_SCHEMA,
     }:
         raise DecompError("invalid prepare status", code="invalid_response")
     token = str(value.get("token") or "")
@@ -219,12 +254,15 @@ def _load_prepare_job(path: Path) -> dict[str, Any]:
 
 def _lost_prepare_job(path: Path, value: dict[str, Any], reason: str) -> dict[str, Any]:
     lost = dict(value)
-    lost.update({
-        "state": "lost", "completed_at": time.time(),
-        "error": {
-            "code": "worker_lost",
-            "message": reason[:2048],
-        },
-    })
+    lost.update(
+        {
+            "state": "lost",
+            "completed_at": time.time(),
+            "error": {
+                "code": "worker_lost",
+                "message": reason[:2048],
+            },
+        }
+    )
     _write_prepare_job(path, lost)
     return lost

@@ -81,15 +81,17 @@ def _exports(path: Path, query: str, functions: _FunctionIndex) -> list[dict[str
         if rva <= 0:
             continue
         function = functions.find(rva)
-        results.append({
-            "rva": _hex(function.begin if function is not None else rva),
-            "context": {
-                "kind": "export_name",
-                "export": name,
-                "export_rva": _hex(rva),
-                "function": _function_public(function),
-            },
-        })
+        results.append(
+            {
+                "rva": _hex(function.begin if function is not None else rva),
+                "context": {
+                    "kind": "export_name",
+                    "export": name,
+                    "export_rva": _hex(rva),
+                    "function": _function_public(function),
+                },
+            }
+        )
     return results
 
 
@@ -101,10 +103,7 @@ def _rtti_results(
     """Resolve validated MSVC x64 TypeDescriptor -> COL -> vftable chains."""
     if identity.machine != 0x8664:
         return []
-    wanted = [
-        item for item in strings
-        if str(item.get("value", "")).startswith(".?A")
-    ]
+    wanted = [item for item in strings if str(item.get("value", "")).startswith(".?A")]
     if not wanted:
         return []
     data_sects = _data_sections(identity)
@@ -131,7 +130,9 @@ def _rtti_results(
                 col = _bytes_at_rva(data, identity, col_rva, 24)
                 if col is None:
                     continue
-                signature, _offset, _cd, type_ref, class_ref, self_ref = struct.unpack("<IIIIII", col)
+                signature, _offset, _cd, type_ref, class_ref, self_ref = struct.unpack(
+                    "<IIIIII", col
+                )
                 if signature not in (0, 1) or type_ref != type_rva:
                     continue
                 if not 0 < class_ref < identity.image_size:
@@ -161,7 +162,9 @@ def _rtti_results(
                         if not 0 <= target < identity.image_size:
                             break
                         if not any(
-                            section.virtual_address <= target < section.virtual_address + section.raw_size
+                            section.virtual_address
+                            <= target
+                            < section.virtual_address + section.raw_size
                             for section in _code_sections(identity)
                         ):
                             break
@@ -169,16 +172,18 @@ def _rtti_results(
                     if not vfuncs:
                         continue
                     seen_vtables.add(vtable_rva)
-                    results.append({
-                        "rva": _hex(vtable_rva),
-                        "context": {
-                            "kind": "msvc_rtti_vtable",
-                            "type_name": string["value"],
-                            "type_descriptor_rva": _hex(type_rva),
-                            "complete_object_locator_rva": _hex(col_rva),
-                            "vfunc_rvas": vfuncs,
-                        },
-                    })
+                    results.append(
+                        {
+                            "rva": _hex(vtable_rva),
+                            "context": {
+                                "kind": "msvc_rtti_vtable",
+                                "type_name": string["value"],
+                                "type_descriptor_rva": _hex(type_rva),
+                                "complete_object_locator_rva": _hex(col_rva),
+                                "vfunc_rvas": vfuncs,
+                            },
+                        }
+                    )
     return results
 
 
@@ -186,7 +191,11 @@ def _module_public(store_name: str, record: dict[str, Any], identity: PeIdentity
     return {
         "store_name": store_name,
         "image": str(record.get("image") or store_name)[:260],
-        "architecture": "x64" if identity.machine == 0x8664 else "x86" if identity.machine == 0x14C else f"0x{identity.machine:04x}",
+        "architecture": "x64"
+        if identity.machine == 0x8664
+        else "x86"
+        if identity.machine == 0x14C
+        else f"0x{identity.machine:04x}",
         "sha256": identity.sha256,
         "image_size": identity.image_size,
         "artifact_source": str(record.get("artifact_source") or "symbols-store"),
@@ -208,12 +217,19 @@ def search_cached_module(
     requested_limit = _validate_limit(limit)
     store = SymbolStore(cfg.symbols_dir)
     store_name, record, path, identity, data = _load_exact_artifact(
-        cfg, store, requested_module, sha256=requested_sha256,
+        cfg,
+        store,
+        requested_module,
+        sha256=requested_sha256,
     )
     functions = _runtime_functions(path, identity, data)
     strings = _find_strings(data, identity, requested_query)
     xrefs, truncated = _scan_string_xrefs(
-        data, identity, functions, strings, limit=requested_limit,
+        data,
+        identity,
+        functions,
+        strings,
+        limit=requested_limit,
     )
     rtti = _rtti_results(data, identity, strings)
     exports = _exports(path, requested_query, functions)
@@ -281,27 +297,39 @@ def direct_call_xrefs(
         rendered = _bounded_text(f"{instruction.mnemonic} {instruction.op_str}".strip(), 260)
         if callers and target == rva and source is not None and source.begin not in caller_seen:
             caller_seen.add(source.begin)
-            caller_rows.append({
-                "rva": _hex(source.begin),
-                "context": {
-                    "kind": "direct_caller", "function_end": _hex(source.end),
-                    "call_rva": _hex(instruction_rva_val), "instruction": rendered,
-                    "target_rva": _hex(rva),
-                },
-            })
+            caller_rows.append(
+                {
+                    "rva": _hex(source.begin),
+                    "context": {
+                        "kind": "direct_caller",
+                        "function_end": _hex(source.end),
+                        "call_rva": _hex(instruction_rva_val),
+                        "instruction": rendered,
+                        "target_rva": _hex(rva),
+                    },
+                }
+            )
             if len(caller_rows) >= limit:
                 caller_truncated = True
-        if callees and selected.begin <= instruction_rva_val < selected.end and target not in callee_seen:
+        if (
+            callees
+            and selected.begin <= instruction_rva_val < selected.end
+            and target not in callee_seen
+        ):
             callee_seen.add(target)
             target_function = functions.find(target)
-            callee_rows.append({
-                "rva": _hex(target_function.begin if target_function is not None else target),
-                "context": {
-                    "kind": "direct_callee", "call_rva": _hex(instruction_rva_val),
-                    "instruction": rendered, "target_rva": _hex(target),
-                    "function": _function_public(target_function),
-                },
-            })
+            callee_rows.append(
+                {
+                    "rva": _hex(target_function.begin if target_function is not None else target),
+                    "context": {
+                        "kind": "direct_callee",
+                        "call_rva": _hex(instruction_rva_val),
+                        "instruction": rendered,
+                        "target_rva": _hex(target),
+                        "function": _function_public(target_function),
+                    },
+                }
+            )
             if len(callee_rows) >= limit:
                 callee_truncated = True
         if (not callers or caller_truncated) and (not callees or callee_truncated):

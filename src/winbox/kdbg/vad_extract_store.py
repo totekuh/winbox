@@ -59,7 +59,9 @@ class VadExtractStore:
 
     def _assert_absent(self, name: str) -> None:
         if self._safe_existing(self.path(name)) or self._safe_existing(self.blob_path(name)):
-            raise VadExtractError(f"VAD extraction artifact {name!r} already exists and is immutable")
+            raise VadExtractError(
+                f"VAD extraction artifact {name!r} already exists and is immutable"
+            )
 
     def ensure_available(self, name: str) -> str:
         """Reject an existing artifact before a caller spends a VM stop."""
@@ -93,10 +95,14 @@ class VadExtractStore:
         with self._exclusive(name):
             self._assert_absent(name)
             blob_fd, blob_temp_name = tempfile.mkstemp(
-                prefix=f".{blob_path.name}.", suffix=".tmp", dir=blob_path.parent,
+                prefix=f".{blob_path.name}.",
+                suffix=".tmp",
+                dir=blob_path.parent,
             )
             manifest_fd, manifest_temp_name = tempfile.mkstemp(
-                prefix=f".{path.name}.", suffix=".tmp", dir=path.parent,
+                prefix=f".{path.name}.",
+                suffix=".tmp",
+                dir=path.parent,
             )
             blob_temp = Path(blob_temp_name)
             manifest_temp = Path(manifest_temp_name)
@@ -136,7 +142,8 @@ class VadExtractStore:
         blob_path = self.blob_path(name)
         try:
             if (
-                path.is_symlink() or blob_path.is_symlink()
+                path.is_symlink()
+                or blob_path.is_symlink()
                 or path.stat().st_size > MAX_MANIFEST_BYTES
                 or blob_path.stat().st_size > MAX_EXTRACT_BYTES
             ):
@@ -146,7 +153,9 @@ class VadExtractStore:
         except FileNotFoundError as exc:
             raise VadExtractError(f"VAD extraction artifact {name!r} was not found") from exc
         except (OSError, TypeError, ValueError) as exc:
-            raise VadExtractError(f"could not load VAD extraction artifact {name!r}: {exc}") from exc
+            raise VadExtractError(
+                f"could not load VAD extraction artifact {name!r}: {exc}"
+            ) from exc
         extraction = VadExtraction(manifest=manifest, blob=blob)
         self._validate(extraction)
         if manifest.get("artifact_name") != self.validate_name(name):

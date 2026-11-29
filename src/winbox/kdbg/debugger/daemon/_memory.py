@@ -9,7 +9,6 @@ from winbox.kdbg.debugger.rsp import RspError
 
 
 class _MemoryMixin:
-
     def op_mem(
         self,
         va: int | str,
@@ -32,9 +31,7 @@ class _MemoryMixin:
         if self.stop is not None and self.stop.cr3 in self.target.cr3_set:
             data = self.rsp.read_memory(va, length)
         else:
-            data = self._cr3_masqueraded_call(
-                vcpu, regs, lambda: self.rsp.read_memory(va, length)
-            )
+            data = self._cr3_masqueraded_call(vcpu, regs, lambda: self.rsp.read_memory(va, length))
 
         return {"va": f"0x{va:x}", "bytes": data.hex()}
 
@@ -59,9 +56,7 @@ class _MemoryMixin:
         if self.stop is not None and self.stop.cr3 in self.target.cr3_set:
             self.rsp.write_memory(va, payload)
         else:
-            self._cr3_masqueraded_call(
-                vcpu, regs, lambda: self.rsp.write_memory(va, payload)
-            )
+            self._cr3_masqueraded_call(vcpu, regs, lambda: self.rsp.write_memory(va, payload))
 
         return {"va": f"0x{va:x}", "length": len(payload)}
 
@@ -79,7 +74,7 @@ class _MemoryMixin:
             {
                 "offset": f"{stack_register}+0x{i:02x}",
                 "va": f"0x{rsp_va + i:x}",
-                "value": f"0x{int.from_bytes(raw[i:i + width], 'little'):0{width * 2}x}",
+                "value": f"0x{int.from_bytes(raw[i : i + width], 'little'):0{width * 2}x}",
             }
             for i in range(0, n * width, width)
         ]

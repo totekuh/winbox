@@ -42,7 +42,12 @@ _TOTAL_PHASES = 9
 
 class WorkerError(RuntimeError):
     def __init__(
-        self, message, *, code="operation_failed", retryable=False, details=None,
+        self,
+        message,
+        *,
+        code="operation_failed",
+        retryable=False,
+        details=None,
     ):
         super().__init__(str(message)[:2048])
         self.code = code
@@ -83,16 +88,34 @@ def _safe_binary_name(value) -> str:
 
 def _looks_like_project_corruption(exc) -> bool:
     text = f"{type(exc).__name__}: {exc}".lower()
-    if any(token in text for token in (
-        "permission denied", "access denied", "outofmemory", "out of memory",
-        "cancelled", "canceled",
-    )):
+    if any(
+        token in text
+        for token in (
+            "permission denied",
+            "access denied",
+            "outofmemory",
+            "out of memory",
+            "cancelled",
+            "canceled",
+        )
+    ):
         return False
-    return any(token in text for token in (
-        "corrupt", "malformed", "truncated", "invalid project",
-        "invalid repository", "repository error", "not a ghidra project",
-        "project data", "project file", "xml parse error", "properties file",
-    ))
+    return any(
+        token in text
+        for token in (
+            "corrupt",
+            "malformed",
+            "truncated",
+            "invalid project",
+            "invalid repository",
+            "repository error",
+            "not a ghidra project",
+            "project data",
+            "project file",
+            "xml parse error",
+            "properties file",
+        )
+    )
 
 
 def _count_projects(path: Path) -> int:
