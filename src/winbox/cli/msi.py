@@ -9,8 +9,7 @@ import click
 
 from winbox.cli import console, ensure_running, needs_vm
 from winbox.config import Config
-from winbox.vm import GuestAgent
-from winbox.vm import VM
+from winbox.vm import VM, GuestAgent
 
 # Subdir on the VirtIO-FS share used as a staging area. Appears as
 # Z:\.msi\ inside the VM. Leading dot keeps it out of tool/loot counts.

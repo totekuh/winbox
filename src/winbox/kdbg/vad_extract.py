@@ -41,7 +41,6 @@ from winbox.kdbg.vad import (
 )
 from winbox.kdbg.walk import ProcessRecord, find_process
 
-
 SCHEMA = "winbox.kdbg-vad-extract/1"
 DEFAULT_EXTRACT_BYTES = 1 * 1024 * 1024
 MAX_EXTRACT_BYTES = 8 * 1024 * 1024

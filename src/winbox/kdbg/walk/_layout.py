@@ -18,7 +18,6 @@ from winbox.kdbg.memory import (
     read_virt_cr3,
 )
 from winbox.kdbg.store import SymbolStoreError
-
 from winbox.kdbg.walk._records import (
     _MAX_PDB_STRUCT_SIZE,
     _ProcessSpan,

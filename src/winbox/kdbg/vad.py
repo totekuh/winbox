@@ -17,7 +17,6 @@ from winbox.kdbg.store import SymbolStore, SymbolStoreError
 from winbox.kdbg.symbols import ensure_types_loaded
 from winbox.kdbg.walk import ProcessRecord, find_process
 
-
 MAX_VADS = 4096
 MAX_LOOKUPS = 128
 _USER_MAX = 0x0000_7FFF_FFFF_FFFF

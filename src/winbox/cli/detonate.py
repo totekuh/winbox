@@ -29,7 +29,7 @@ from winbox.cli import console, needs_vm
 from winbox.cli.capture import pid_alive as _cap_pid_alive
 from winbox.cli.capture import read_pidfile as _cap_read_pidfile
 from winbox.config import Config
-from winbox.vm import GuestAgent, GuestAgentError, VM
+from winbox.vm import VM, GuestAgent, GuestAgentError
 
 
 def _ok(label: str, detail: str = "") -> None:

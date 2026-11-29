@@ -9,7 +9,8 @@ from winbox.kdbg.debugger.reader import current_snapshot, snapshot_operation
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.memory import PageWalkError, WalkCache, read_virt_cr3
 from winbox.kdbg.store import SymbolStoreError
-
+from winbox.kdbg.walk import _layout, _processes
+from winbox.kdbg.walk import _modules as _walk_modules_mod
 from winbox.kdbg.walk._records import (
     CurrentVcpuRecord,
     ModuleRecord,
@@ -20,9 +21,6 @@ from winbox.kdbg.walk._records import (
     UserModuleRecord,
     _ThreadField,
 )
-from winbox.kdbg.walk import _layout
-from winbox.kdbg.walk import _processes
-from winbox.kdbg.walk import _modules as _walk_modules_mod
 
 if TYPE_CHECKING:
     from winbox.kdbg.store import SymbolStore

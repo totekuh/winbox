@@ -9,18 +9,28 @@ while every consumer continues to fail closed on identity mismatches.
 
 from __future__ import annotations
 
-from pathlib import Path
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from winbox.kdbg.debugger.reader import debug_snapshot
 from winbox.kdbg.memory import WalkCache
 from winbox.kdbg.pe import PeError, read_pdb_ref
 from winbox.kdbg.staging_types import (  # noqa: F401 — re-exported
-    MAX_ERROR_CHARS, MAX_FAILURES, MAX_MANIFEST_MODULES, MAX_MODULE_FILE_SIZE,
-    MAX_MODULE_IMAGE_SIZE, MAX_PROGRESS_RECORDS, MAX_TOTAL_IMAGE_SIZE,
-    STAGING_POLICIES, FrozenUserModule, StagedUserModule, StagingError,
-    UserModuleManifest, _bounded_error, store_name_for,
+    MAX_ERROR_CHARS,
+    MAX_FAILURES,
+    MAX_MANIFEST_MODULES,
+    MAX_MODULE_FILE_SIZE,
+    MAX_MODULE_IMAGE_SIZE,
+    MAX_PROGRESS_RECORDS,
+    MAX_TOTAL_IMAGE_SIZE,
+    STAGING_POLICIES,
+    FrozenUserModule,
+    StagedUserModule,
+    StagingError,
+    UserModuleManifest,
+    _bounded_error,
+    store_name_for,
 )
 from winbox.kdbg.store import SymbolStore, SymbolStoreError
 from winbox.kdbg.symbols import (

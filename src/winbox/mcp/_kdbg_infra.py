@@ -4,38 +4,58 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp import _common as _mcp_common
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-
-from winbox.config import Config
-from winbox.vm import VMState
 from winbox import __version__ as _winbox_version
+from winbox.config import Config
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStore as _KdbgStore,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
+)
+from winbox.kdbg import (
     load_nt as _kdbg_load_nt,
+)
+from winbox.kdbg import (
     resolve_nt_base as _kdbg_resolve_nt_base,
 )
-from winbox.kdbg.hmp import probe_port as _kdbg_probe, HmpError as _KdbgHmpError
-from winbox.kdbg.debugger.reader import (
-    reader_info as _kdbg_reader_info,
-    stop_reader as _kdbg_stop_reader,
-)
-from winbox.kdbg.pe import PeError as _KdbgPeError
-from winbox.kdbg.cet import (
-    CetSafetyError as _KdbgCetSafetyError,
-    format_status as _kdbg_format_cet_status,
-    prepare as _kdbg_prepare_cet,
-    query_status as _kdbg_query_cet_status,
-    restore as _kdbg_restore_cet_policy,
-)
-from winbox.kdbg.doctor import collect_doctor as _kdbg_collect_doctor
 from winbox.kdbg.catalog import (
     MCP_CATALOG_REVISION as _MCP_CATALOG_REVISION,
+)
+from winbox.kdbg.catalog import (
     MCP_TOOL_COUNT as _MCP_TOOL_COUNT,
 )
+from winbox.kdbg.cet import (
+    CetSafetyError as _KdbgCetSafetyError,
+)
+from winbox.kdbg.cet import (
+    format_status as _kdbg_format_cet_status,
+)
+from winbox.kdbg.cet import (
+    prepare as _kdbg_prepare_cet,
+)
+from winbox.kdbg.cet import (
+    query_status as _kdbg_query_cet_status,
+)
+from winbox.kdbg.cet import (
+    restore as _kdbg_restore_cet_policy,
+)
+from winbox.kdbg.debugger.reader import (
+    reader_info as _kdbg_reader_info,
+)
+from winbox.kdbg.debugger.reader import (
+    stop_reader as _kdbg_stop_reader,
+)
+from winbox.kdbg.doctor import collect_doctor as _kdbg_collect_doctor
+from winbox.kdbg.hmp import HmpError as _KdbgHmpError
+from winbox.kdbg.hmp import probe_port as _kdbg_probe
+from winbox.kdbg.pe import PeError as _KdbgPeError
+from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
+from winbox.vm import VMState
 
 
 def _kdbg_hmp(vm_name: str, command: str) -> tuple[int, str, str]:

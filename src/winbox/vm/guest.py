@@ -7,19 +7,20 @@ import time
 import uuid
 from typing import TYPE_CHECKING
 
+from winbox.vm.guest_transport import GuestAgentBase
 from winbox.vm.guest_types import (  # noqa: F401 — re-exported
-    ExecResult,
-    GuestAgentError,
-    GuestAgentUnreachable,
-    GuestExecAbandoned,
-    GuestExecTimeout,
-    RUNEX_PATH,
     _LAUNCH_RETRIES,
     _LAUNCH_RETRY_DELAY,
     _MAX_STALE_DISCARDS,
     _MAX_TRANSIENT_ERRORS,
     _NEVER_SPAWNED_PID,
     _UNKNOWN_PID_PROBE_ATTEMPTS,
+    RUNEX_PATH,
+    ExecResult,
+    GuestAgentError,
+    GuestAgentUnreachable,
+    GuestExecAbandoned,
+    GuestExecTimeout,
     _clixml_to_text,
     _decode_b64,
     _decode_clixml_escapes,
@@ -28,7 +29,6 @@ from winbox.vm.guest_types import (  # noqa: F401 — re-exported
     _strip_nonce,
     _validate_credentials,
 )
-from winbox.vm.guest_transport import GuestAgentBase
 
 if TYPE_CHECKING:
     from winbox.config import Config

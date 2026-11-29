@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 ERROR_SCHEMA = "winbox.error/1"
 MAX_ERROR_MESSAGE = 2048
 MAX_DETAIL_KEYS = 16

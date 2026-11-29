@@ -26,7 +26,6 @@ from pathlib import Path
 from winbox import data as _data
 from winbox.vm import virsh_run
 
-
 FILTER_NAME = "winbox-isolate"
 FILTER_XML = "winbox-isolate.xml"
 FILTER_IPV4_NAME = "winbox-isolate-ipv4"

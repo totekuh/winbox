@@ -22,10 +22,11 @@ from winbox.config import Config
 from winbox.kdbg.debugger.predicate import (
     CaptureRead,
     PredicateSyntaxError,
+)
+from winbox.kdbg.debugger.predicate import (
     parse as parse_predicate,
 )
 from winbox.kdbg.debugger.protocol import WATCHPOINT_SIZES, WATCHPOINT_TYPES
-
 
 SCHEMA = "winbox.kdbg-breakpoint-intents/1"
 MAX_INTENTS = 256

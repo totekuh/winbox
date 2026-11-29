@@ -6,7 +6,6 @@ import bisect
 from dataclasses import dataclass
 from typing import Iterable
 
-
 SCHEMA = "winbox.kdbg-static-search/1"
 XREF_SCHEMA = "winbox.kdbg-direct-call-xrefs/1"
 MAX_QUERY_CHARS = 256

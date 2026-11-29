@@ -9,7 +9,6 @@ from winbox.kdbg.debugger.daemon._types import DaemonError
 from winbox.kdbg.debugger.install import _CR3_OFFSET_IN_G
 from winbox.kdbg.debugger.rsp import RspClient, RspError
 
-
 _GPR_NAMES = ["rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp",
               "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"]
 

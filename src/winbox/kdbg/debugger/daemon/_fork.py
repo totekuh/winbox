@@ -15,24 +15,24 @@ from typing import Any
 
 from winbox.config import Config
 from winbox.kdbg import SymbolStore
-from winbox.kdbg.debugger.rsp import RspClient, RspError
-from winbox.kdbg.staging import UserModuleManifest
+from winbox.kdbg.debugger.daemon._helpers import _validate_register_layout
 from winbox.kdbg.debugger.daemon._types import (
-    DaemonError,
-    TargetInfo,
     _DAEMON_STARTUP_TIMEOUT,
     _STARTUP_STATUS_MAX_BYTES,
+    DaemonError,
+    TargetInfo,
     lock_path,
     log_path,
     session_path,
     sock_path,
 )
-from winbox.kdbg.debugger.daemon._helpers import _validate_register_layout
 from winbox.kdbg.debugger.daemon._validation import (
     _apply_breakpoint_intents,
     _validate_module_bases,
     _validated_breakpoint_intents,
 )
+from winbox.kdbg.debugger.rsp import RspClient, RspError
+from winbox.kdbg.staging import UserModuleManifest
 
 
 def _detach_to_log(log_file: Path) -> None:

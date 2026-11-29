@@ -31,7 +31,11 @@ from winbox.kdbg.pdb import (
 from winbox.kdbg.pe import fetch_pdb, read_pdb_ref
 from winbox.kdbg.store import SymbolStore, SymbolStoreError
 from winbox.kdbg.symbols_copy import (  # noqa: F401 — re-exported
-    SymbolLoadError, _copy_via_share, _sha256, copy_ntoskrnl, copy_user_module,
+    SymbolLoadError,
+    _copy_via_share,
+    _sha256,
+    copy_ntoskrnl,
+    copy_user_module,
 )
 
 if TYPE_CHECKING:
@@ -326,5 +330,7 @@ def load_nt(
 # ── Re-exports from extracted modules ──────────────────────────────────
 
 from winbox.kdbg.symbols_lazy import (  # noqa: E402, F401
-    cached_pdb_path, ensure_nt_base_current, ensure_types_loaded,
+    cached_pdb_path,
+    ensure_nt_base_current,
+    ensure_types_loaded,
 )

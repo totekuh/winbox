@@ -10,17 +10,16 @@ from contextlib import contextmanager
 from typing import Any
 
 from winbox.config import Config
+from winbox.jobs import Job, JobMode, JobStore
+from winbox.kdbg.errors import bounded_details
 from winbox.vm import (
     VM,
-    VMState,
     GuestAgent,
     GuestAgentError,
     GuestAgentUnreachable,
     GuestExecAbandoned,
+    VMState,
 )
-from winbox.jobs import Job, JobMode, JobStore
-from winbox.kdbg.errors import bounded_details
-
 
 # ─── Research envelope ────────────────────────────────────────────────────────
 

@@ -19,7 +19,6 @@ from winbox.kdbg.presentation import filetime_utc, ntstatus_hex, ntstatus_name
 from winbox.kdbg.store import SymbolStore
 from winbox.kdbg.walk import ProcessRecord, ThreadRecord, find_process, list_threads
 
-
 BASELINE_SCHEMA = "winbox.kdbg-thread-baseline/1"
 DIFF_SCHEMA = "winbox.kdbg-thread-diff/1"
 _NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")

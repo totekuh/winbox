@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING
 
 from winbox.vm.net import VMNetMixin
 from winbox.vm.virsh import (  # noqa: F401 — re-exported
-    VMState, agent_channel_connected, virsh_run,
+    VMState,
+    agent_channel_connected,
+    virsh_run,
 )
 
 if TYPE_CHECKING:

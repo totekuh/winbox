@@ -9,9 +9,16 @@ from typing import Any
 
 from winbox.config import Config
 from winbox.kdbg.decomp.cache_fs import (
-    _DIGEST, _PROJECT,
-    _active_project_dir, _binary_for_digest, _entry_files, _files_size,
-    _project_names, _safe_float, _tree_size, _unattributed_inventory,
+    _DIGEST,
+    _PROJECT,
+    _active_project_dir,
+    _binary_for_digest,
+    _entry_files,
+    _files_size,
+    _project_names,
+    _safe_float,
+    _tree_size,
+    _unattributed_inventory,
 )
 from winbox.kdbg.decomp.client import cache_dir
 from winbox.kdbg.decomp.docker import project_dir

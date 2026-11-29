@@ -15,12 +15,12 @@ from typing import Any
 from winbox.config import Config
 from winbox.kdbg.decomp.client import DecompClient, DecompError, cache_dir
 from winbox.kdbg.decomp.service.prepare import (
+    _PREPARE_TOKEN,
     PREPARE_JOB_HEARTBEAT_STALE,
     PREPARE_JOB_MAX_AGE,
     PREPARE_JOB_MAX_RETAINED,
     PREPARE_JOB_SCHEMA,
     PREPARE_JOB_START_GRACE,
-    _PREPARE_TOKEN,
     _load_prepare_job,
     _lost_prepare_job,
     _prepare_job_dir,

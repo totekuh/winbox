@@ -4,17 +4,25 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp import _common as _mcp_common
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
+)
+from winbox.kdbg import (
     WalkCache as _KdbgWalkCache,
+)
+from winbox.kdbg import (
     copy_user_module as _kdbg_copy_user_module,
+)
+from winbox.kdbg import (
     ensure_types_loaded as _kdbg_ensure_types_loaded,
+)
+from winbox.kdbg import (
     load_module as _kdbg_load_module,
+)
+from winbox.kdbg import (
     read_virt_cr3 as _kdbg_read_virt_cr3,
 )
 from winbox.kdbg.debugger.reader import debug_snapshot as _kdbg_debug_snapshot
@@ -22,12 +30,18 @@ from winbox.kdbg.hmp import HmpError as _KdbgHmpError
 from winbox.kdbg.pe import PeError as _KdbgPeError
 from winbox.kdbg.walk import (
     find_process as _kdbg_find_process,
-    list_user_modules as _kdbg_list_user_modules,
+)
+from winbox.kdbg.walk import (
     is_wow64 as _kdbg_is_wow64,
 )
-from winbox.vm import VMState
-
+from winbox.kdbg.walk import (
+    list_user_modules as _kdbg_list_user_modules,
+)
+from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
 from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.vm import VMState
 
 
 @mcp.tool()

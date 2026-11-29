@@ -19,8 +19,7 @@ from winbox.eventlogs import (
     parse_events,
     parse_since,
 )
-from winbox.vm import GuestAgent, VM
-
+from winbox.vm import VM, GuestAgent
 
 _stderr = Console(stderr=True, highlight=False)
 

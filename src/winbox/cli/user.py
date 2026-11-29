@@ -9,8 +9,8 @@ import click
 from winbox.cli import console, needs_vm
 from winbox.cli.share import _validate_username
 from winbox.config import Config
-from winbox.ps import render_ps, ps_quote
-from winbox.vm import GuestAgent, VM
+from winbox.ps import ps_quote, render_ps
+from winbox.vm import VM, GuestAgent
 
 
 @click.group()

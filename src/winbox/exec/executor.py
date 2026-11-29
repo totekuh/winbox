@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 
 from rich.console import Console
 
-from winbox.vm.guest import ExecResult, GuestAgent
 from winbox.jobs import Job, JobMode, JobStatus, JobStore
 from winbox.utils import human_size
+from winbox.vm.guest import ExecResult, GuestAgent
 
 if TYPE_CHECKING:
     from winbox.config import Config

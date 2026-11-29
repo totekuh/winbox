@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 from winbox.config import Config
-from winbox.kdbg.errors import bounded_details, parse_error_info
 from winbox.kdbg.debugger.daemon import (
     lock_path,
     session_path,
@@ -28,6 +27,7 @@ from winbox.kdbg.debugger.protocol import (
     read_line,
     request,
 )
+from winbox.kdbg.errors import bounded_details, parse_error_info
 
 
 class ClientError(RuntimeError):

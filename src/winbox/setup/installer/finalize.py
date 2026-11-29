@@ -152,7 +152,7 @@ def register_nwfilter(cfg: Config) -> None:
     Ensures `winbox net isolate` can attach the filter without needing
     a separate registration step. Safe to re-run.
     """
-    from winbox.nwfilter import ensure_filter_defined, FILTER_NAME
+    from winbox.nwfilter import FILTER_NAME, ensure_filter_defined
 
     console.print(f"[blue][*][/] Registering libvirt nwfilter '{FILTER_NAME}'...")
     try:
@@ -175,7 +175,7 @@ def attach_default_filter(cfg: Config) -> None:
     Idempotent. Failures are a warning, not a hard abort — the user can
     always `winbox net isolate` manually later.
     """
-    from winbox.nwfilter import attach_filter, FILTER_NAME
+    from winbox.nwfilter import FILTER_NAME, attach_filter
 
     vm = VM(cfg)
     console.print(f"[blue][*][/] Isolating VM by default (attaching '{FILTER_NAME}')...")

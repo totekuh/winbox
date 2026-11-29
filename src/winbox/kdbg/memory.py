@@ -16,6 +16,11 @@ are active, so reader/daemon startup enforces the CET safety gate.
 
 from __future__ import annotations
 
+# ── Compatibility parser for historical HMP fixtures ───────────────────
+# `xp /<N>bx 0xADDR` prints lines like:
+#   0000000000123000: 0x48 0x89 0x5c 0x24 0x10 0x57 0x48 0x83 ...
+# We parse any line of that shape into (address, [bytes]).
+import re
 from dataclasses import dataclass, field
 
 from winbox.kdbg.debugger.reader import (
@@ -24,14 +29,6 @@ from winbox.kdbg.debugger.reader import (
     snapshot_operation,
 )
 from winbox.kdbg.hmp import HmpError
-
-
-# ── Compatibility parser for historical HMP fixtures ───────────────────
-
-# `xp /<N>bx 0xADDR` prints lines like:
-#   0000000000123000: 0x48 0x89 0x5c 0x24 0x10 0x57 0x48 0x83 ...
-# We parse any line of that shape into (address, [bytes]).
-import re
 
 _HEX_LINE_RE = re.compile(
     r"^\s*([0-9A-Fa-f]{1,16})\s*:\s*((?:0x[0-9A-Fa-f]{2}\s*)+)",

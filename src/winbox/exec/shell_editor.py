@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-import os, select, signal, socket, sys, termios, tty  # noqa: E401
+import os  # noqa: E401
+import select
+import signal
+import socket
+import sys
+import termios
+import tty
 
 
 class LineEditor:

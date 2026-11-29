@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-
 MAX_MANIFEST_MODULES = 256
 MAX_MODULE_IMAGE_SIZE = 512 * 1024 * 1024
 MAX_MODULE_FILE_SIZE = 512 * 1024 * 1024

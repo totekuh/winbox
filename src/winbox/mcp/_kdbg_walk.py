@@ -4,59 +4,104 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-from winbox.mcp._kdbg_infra import _kdbg_get_store
-
 from winbox.config import Config
-from winbox.vm import VMState
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStore as _KdbgStore,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
+)
+from winbox.kdbg import (
     WalkCache as _KdbgWalkCache,
-    ensure_types_loaded as _kdbg_ensure_types_loaded,
-    read_virt_cr3 as _kdbg_read_virt_cr3,
+)
+from winbox.kdbg import (
     copy_user_module as _kdbg_copy_user_module,
+)
+from winbox.kdbg import (
+    ensure_types_loaded as _kdbg_ensure_types_loaded,
+)
+from winbox.kdbg import (
     load_module as _kdbg_load_module,
 )
-from winbox.kdbg.hmp import HmpError as _KdbgHmpError
-from winbox.kdbg.pe import PeError as _KdbgPeError
+from winbox.kdbg import (
+    read_virt_cr3 as _kdbg_read_virt_cr3,
+)
+from winbox.kdbg.capture import (
+    CaptureError as _KdbgCaptureError,
+)
+from winbox.kdbg.capture import (
+    CaptureStore as _KdbgCaptureStore,
+)
+from winbox.kdbg.capture import (
+    capture_live as _kdbg_capture_live,
+)
+from winbox.kdbg.capture_diff import diff_captures as _kdbg_diff_captures
 from winbox.kdbg.debugger.reader import (
     debug_snapshot as _kdbg_debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
     snapshot_metadata as _kdbg_snapshot_metadata,
 )
+from winbox.kdbg.hmp import HmpError as _KdbgHmpError
 from winbox.kdbg.objects import (
     ObjectEvidenceError as _KdbgObjectEvidenceError,
+)
+from winbox.kdbg.objects import (
     ensure_object_layouts as _kdbg_ensure_object_layouts,
+)
+from winbox.kdbg.objects import (
     handle_table_status as _kdbg_handle_table_status,
+)
+from winbox.kdbg.objects import (
     object_header as _kdbg_object_header,
+)
+from winbox.kdbg.objects import (
     token_evidence as _kdbg_token_evidence,
 )
+from winbox.kdbg.pe import PeError as _KdbgPeError
 from winbox.kdbg.vad import (
     VadError as _KdbgVadError,
+)
+from winbox.kdbg.vad import (
     ensure_vad_layouts as _kdbg_ensure_vad_layouts,
+)
+from winbox.kdbg.vad import (
     list_vads as _kdbg_list_vads,
+)
+from winbox.kdbg.vad import (
     lookup_vad as _kdbg_lookup_vad,
 )
 from winbox.kdbg.vad_extract import (
     VadExtractError as _KdbgVadExtractError,
+)
+from winbox.kdbg.vad_extract import (
     VadExtractStore as _KdbgVadExtractStore,
+)
+from winbox.kdbg.vad_extract import (
     extract_live as _kdbg_extract_vad_live,
 )
-from winbox.kdbg.capture import (
-    CaptureError as _KdbgCaptureError,
-    CaptureStore as _KdbgCaptureStore,
-    capture_live as _kdbg_capture_live,
-)
-from winbox.kdbg.capture_diff import diff_captures as _kdbg_diff_captures
 from winbox.kdbg.walk import (
     find_process as _kdbg_find_process,
-    list_modules as _kdbg_list_modules,
-    list_processes as _kdbg_list_processes,
-    list_user_modules as _kdbg_list_user_modules,
+)
+from winbox.kdbg.walk import (
     is_wow64 as _kdbg_is_wow64,
 )
+from winbox.kdbg.walk import (
+    list_modules as _kdbg_list_modules,
+)
+from winbox.kdbg.walk import (
+    list_processes as _kdbg_list_processes,
+)
+from winbox.kdbg.walk import (
+    list_user_modules as _kdbg_list_user_modules,
+)
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
+from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.vm import VMState
 
 
 def _kdbg_target_for_evidence(cfg: Config, store: _KdbgStore, pid: int, cache: _KdbgWalkCache):

@@ -5,26 +5,40 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console
-from winbox.cli.kdbg import kdbg, _get_store
-from winbox.cli.kdbg.threads import _thread_json_record, _current_vcpu_json
+from winbox.cli.kdbg import _get_store, kdbg
+from winbox.cli.kdbg.threads import _current_vcpu_json, _thread_json_record
 from winbox.config import Config
 from winbox.kdbg import (
-    SymbolLoadError, SymbolStoreError, WalkCache, ensure_types_loaded,
+    SymbolLoadError,
+    SymbolStoreError,
+    WalkCache,
+    ensure_types_loaded,
 )
 from winbox.kdbg.debugger.reader import (
-    ReaderError, debug_snapshot, snapshot_metadata as _snapshot_metadata,
+    ReaderError,
+    debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.presentation import filetime_utc
 from winbox.kdbg.thread_triage import (
-    GlobalThreadTriageError, GlobalThreadTriageIncomplete,
+    GlobalThreadTriageError,
+    GlobalThreadTriageIncomplete,
     triage_all_process_threads,
 )
 from winbox.kdbg.vad import VadError, ensure_vad_layouts
 from winbox.kdbg.walk import (
-    ThreadWalkIncomplete, find_process, list_current_vcpu_threads,
-    list_modules, list_threads, list_user_modules,
-    resolve_thread_start_addresses, select_threads, thread_walk_truncation,
+    ThreadWalkIncomplete,
+    find_process,
+    list_current_vcpu_threads,
+    list_modules,
+    list_threads,
+    list_user_modules,
+    resolve_thread_start_addresses,
+    select_threads,
+    thread_walk_truncation,
 )
 from winbox.vm import VM, VMState
 

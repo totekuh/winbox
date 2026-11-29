@@ -10,7 +10,6 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-
 _registry_guard = threading.Lock()
 _process_locks: dict[str, threading.RLock] = {}
 _thread_state = threading.local()

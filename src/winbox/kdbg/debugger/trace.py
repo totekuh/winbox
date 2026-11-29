@@ -12,10 +12,10 @@ from winbox.kdbg.debugger.trace_summary import (  # noqa: F401 — re-exported
     MAX_SUMMARY_EXPRESSIONS,
     MAX_SUMMARY_TEXT_BYTES,
     MAX_TRACKED_VALUES,
-    _Summary,
     _is_error,
     _numeric,
     _selected_values,
+    _Summary,
     _value_matches,
 )
 

@@ -18,26 +18,8 @@ import pefile
 
 from winbox.config import Config
 from winbox.kdbg.decomp.identity import PeIdentity
-from winbox.kdbg.store import SymbolStore
-
-from winbox.kdbg.static_search_types import (  # noqa: F401 — re-exported
-    SCHEMA,
-    XREF_SCHEMA,
-    MAX_RESULTS,
-    MAX_VFUNCS,
-    StaticSearchError,
-    _FunctionIndex,
-    _hex,
-    _validate_limit,
-    _validate_module,
-    _validate_query,
-    _validate_sha256,
-)
-from winbox.kdbg.static_search_resolve import (
-    _load_exact_artifact,
-    _read_bounded_regular_file,
-)
 from winbox.kdbg.static_search_disasm import (
+    _bounded_text,
     _bytes_at_rva,
     _code_sections,
     _data_sections,
@@ -49,8 +31,25 @@ from winbox.kdbg.static_search_disasm import (
     _runtime_functions,
     _scan_string_xrefs,
     _section_data,
-    _bounded_text,
 )
+from winbox.kdbg.static_search_resolve import (
+    _load_exact_artifact,
+    _read_bounded_regular_file,
+)
+from winbox.kdbg.static_search_types import (  # noqa: F401 — re-exported
+    MAX_RESULTS,
+    MAX_VFUNCS,
+    SCHEMA,
+    XREF_SCHEMA,
+    StaticSearchError,
+    _FunctionIndex,
+    _hex,
+    _validate_limit,
+    _validate_module,
+    _validate_query,
+    _validate_sha256,
+)
+from winbox.kdbg.store import SymbolStore
 
 
 def _exports(path: Path, query: str, functions: _FunctionIndex) -> list[dict[str, Any]]:

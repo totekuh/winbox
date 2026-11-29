@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import click
 
+from winbox import __version__
 from winbox.cli import console
-from winbox.cli.kdbg import kdbg, _get_store
+from winbox.cli.kdbg import _get_store, kdbg
 from winbox.cli.kdbg.debugger import _client
 from winbox.config import Config
 from winbox.kdbg import SymbolStore, SymbolStoreError, resolve_nt_base
+from winbox.kdbg.catalog import MCP_CATALOG_REVISION, MCP_TOOL_COUNT
 from winbox.kdbg.debugger import ClientError, DaemonClient, RspClient, RspError
 from winbox.kdbg.hmp import ensure_not_paused, probe_port
 from winbox.vm import VM, VMState
-from winbox import __version__
-from winbox.kdbg.catalog import MCP_CATALOG_REVISION, MCP_TOOL_COUNT
 
 
 @kdbg.command("mem")
@@ -120,7 +120,10 @@ def kdbg_detach(ctx: click.Context) -> None:
     # A durable cont owns the daemon's heavy-operation slot. Interrupt it and
     # wait briefly so detach is not rejected as BUSY.
     from winbox.kdbg.debugger.continue_job import (
-        ACTIVE_STATES, ContinueJobError, cancel_continue, poll_continue,
+        ACTIVE_STATES,
+        ContinueJobError,
+        cancel_continue,
+        poll_continue,
         wait_continue,
     )
     try:

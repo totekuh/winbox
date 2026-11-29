@@ -68,18 +68,19 @@ def _get_store(cfg: Config) -> SymbolStore:
 
 # Import submodules to trigger Click command registration.
 # Order matters: debugger defines _client/_print_stop used by later modules.
-from winbox.cli.kdbg import lifecycle  # noqa: E402, F401
-from winbox.cli.kdbg import inspect  # noqa: E402, F401
-from winbox.cli.kdbg import evidence  # noqa: E402, F401
-from winbox.cli.kdbg import threads  # noqa: E402, F401
-from winbox.cli.kdbg import triage  # noqa: E402, F401
-from winbox.cli.kdbg import snapshots  # noqa: E402, F401
-from winbox.cli.kdbg import debugger  # noqa: E402, F401
-from winbox.cli.kdbg import breakpoints  # noqa: E402, F401
-from winbox.cli.kdbg import execution  # noqa: E402, F401
-from winbox.cli.kdbg import user  # noqa: E402, F401
-from winbox.cli.kdbg import decomp  # noqa: E402, F401
-from winbox.cli.kdbg import session  # noqa: E402, F401
-
+from winbox.cli.kdbg import (
+    breakpoints,  # noqa: E402, F401
+    debugger,  # noqa: E402, F401
+    decomp,  # noqa: E402, F401
+    evidence,  # noqa: E402, F401
+    execution,  # noqa: E402, F401
+    inspect,  # noqa: E402, F401
+    lifecycle,  # noqa: E402, F401
+    session,  # noqa: E402, F401
+    snapshots,  # noqa: E402, F401
+    threads,  # noqa: E402, F401
+    triage,  # noqa: E402, F401
+    user,  # noqa: E402, F401
+)
 
 REGISTER = ("Integrations", [kdbg])

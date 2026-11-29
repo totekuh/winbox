@@ -6,8 +6,7 @@ import click
 
 from winbox.cli import console, ensure_running, needs_vm
 from winbox.config import Config
-from winbox.vm import GuestAgent
-from winbox.vm import VM
+from winbox.vm import VM, GuestAgent
 
 # Winlogon is where Windows reads autologin credentials.
 _WINLOGON_REG = r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"

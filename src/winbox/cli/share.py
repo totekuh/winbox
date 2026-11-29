@@ -10,10 +10,9 @@ import click
 
 from winbox.cli import console, needs_vm
 from winbox.config import Config
-from winbox.ps import render_ps, ps_quote
-from winbox.validate import check_share_name, check_username, check_relative_path
-from winbox.vm import GuestAgent, VM
-
+from winbox.ps import ps_quote, render_ps
+from winbox.validate import check_relative_path, check_share_name, check_username
+from winbox.vm import VM, GuestAgent
 
 # ─── Validation (thin wrappers raising click-specific errors) ────────────────
 

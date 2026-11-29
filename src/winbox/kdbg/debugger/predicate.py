@@ -33,6 +33,7 @@ are enforced at breakpoint-install time, never after an untrusted hit.
 from __future__ import annotations
 
 from winbox.kdbg.debugger.predicate_ast import (  # noqa: F401 — re-exported
+    _REG_OFFSETS,
     And,
     BitAnd,
     CaptureRead,
@@ -46,10 +47,8 @@ from winbox.kdbg.debugger.predicate_ast import (  # noqa: F401 — re-exported
     PredicateSyntaxError,
     RegRef,
     TypedRead,
-    _REG_OFFSETS,
     _read_reg,
 )
-
 
 # ── Tokenizer ──────────────────────────────────────────────────────────
 

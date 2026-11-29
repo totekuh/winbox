@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from winbox.config import Config
-from winbox.kdbg.decomp.client import backend, project_dir as host_project_dir
+from winbox.kdbg.decomp.client import backend
+from winbox.kdbg.decomp.client import project_dir as host_project_dir
 from winbox.kdbg.decomp.docker import project_dir
 
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")

@@ -13,8 +13,8 @@ from typing import Any
 
 from winbox.config import Config
 from winbox.kdbg.admission import active_admission
-from winbox.kdbg.errors import bounded_details
 from winbox.kdbg.decomp.locking import exclusive_file_lock
+from winbox.kdbg.errors import bounded_details
 
 
 class DecompError(RuntimeError):

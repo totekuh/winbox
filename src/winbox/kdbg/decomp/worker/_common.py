@@ -8,7 +8,6 @@ import os
 import re
 from pathlib import Path
 
-
 MAX_REQUEST = 64 * 1024
 MAX_CODE = 256 * 1024
 MAX_CONTEXT_LINES = 20

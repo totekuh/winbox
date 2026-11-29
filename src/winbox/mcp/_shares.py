@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import json as _json
 
-from winbox.mcp import mcp
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
-
     _format_exec_result,
     _guest_errors,
 )
@@ -278,6 +277,7 @@ def user_create(
         timeout: Execution timeout in seconds (default 30).
     """
     import base64 as _b64
+
     from winbox.ps import ps_quote, render_ps
 
     _validate_mcp_username(username)

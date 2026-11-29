@@ -5,11 +5,11 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console, needs_vm
-from winbox.cli.ad import ad, _require_server
+from winbox.cli.ad import _require_server, ad
 from winbox.config import Config
 from winbox.ps import ps_quote, render_ps
 from winbox.validate import check_ad_username, check_ou_dn
-from winbox.vm import GuestAgent, VM
+from winbox.vm import VM, GuestAgent
 
 
 def _validate_group_name(name: str) -> None:

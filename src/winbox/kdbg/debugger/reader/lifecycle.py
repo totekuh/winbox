@@ -13,15 +13,16 @@ from typing import Iterator
 
 from winbox.config import Config
 from winbox.kdbg.debugger.child_lifecycle import kill_pid_until_dead
-from winbox.kdbg.debugger.rsp import RspClient
-from winbox.kdbg.hmp import HmpError, gdbstub_has_client, hmp, probe_port
+from winbox.kdbg.debugger.reader.broker import _reader_alive, _ReaderBroker
+from winbox.kdbg.debugger.reader.local import current_snapshot
+from winbox.kdbg.debugger.reader.snapshot import DebugSnapshot, _RemoteSnapshot
 from winbox.kdbg.debugger.reader.types import (
-    ReaderError,
-    SnapshotBudget,
-    SnapshotBudgetError,
     _DEFAULT_PORT,
     _READER_STARTUP_TIMEOUT,
     _STARTUP_STATUS_MAX_BYTES,
+    ReaderError,
+    SnapshotBudget,
+    SnapshotBudgetError,
     _active_snapshot,
     _request,
     lock_path,
@@ -29,9 +30,8 @@ from winbox.kdbg.debugger.reader.types import (
     session_path,
     sock_path,
 )
-from winbox.kdbg.debugger.reader.snapshot import DebugSnapshot, _RemoteSnapshot
-from winbox.kdbg.debugger.reader.local import current_snapshot
-from winbox.kdbg.debugger.reader.broker import _ReaderBroker, _reader_alive
+from winbox.kdbg.debugger.rsp import RspClient
+from winbox.kdbg.hmp import HmpError, gdbstub_has_client, hmp, probe_port
 
 
 def _acquire_lock(cfg: Config) -> int:

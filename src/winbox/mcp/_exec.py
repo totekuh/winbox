@@ -5,15 +5,14 @@ from __future__ import annotations
 import json as _json
 import shutil
 
-from winbox.mcp import mcp
+from winbox.jobs import JobStatus, JobStore
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
     _bg_label,
-
     _execution_json,
     _launch_bg_job,
 )
-from winbox.jobs import JobStatus, JobStore
 from winbox.vm import GuestAgentError
 from winbox.vm.guest import _clixml_to_text
 

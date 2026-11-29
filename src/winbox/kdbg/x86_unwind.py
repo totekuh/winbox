@@ -12,7 +12,9 @@ from __future__ import annotations
 from typing import Callable
 
 from winbox.kdbg.x86_unwind_types import (  # noqa: F401 — re-exported
-    X86Module, X86Step, X86UnwindError,
+    X86Module,
+    X86Step,
+    X86UnwindError,
 )
 
 

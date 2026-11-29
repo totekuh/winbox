@@ -17,21 +17,20 @@ import re
 import subprocess
 from contextlib import contextmanager
 
-from winbox.kdbg.hmp_qmp import (  # noqa: F401 — re-exported
-    HmpError,
-    _LibvirtConnection,
-    _QmpCommandError,
-    _QmpConnection,
-    _QmpUnavailable,
-    _discard_qmp_connection,
-    _get_qmp_connection,
-    _libvirt_hmp,
-)
 from winbox.kdbg.hmp_probe import (  # noqa: F401 — re-exported
     gdbstub_has_client,
     probe_port,
 )
-
+from winbox.kdbg.hmp_qmp import (  # noqa: F401 — re-exported
+    HmpError,
+    _discard_qmp_connection,
+    _get_qmp_connection,
+    _libvirt_hmp,
+    _LibvirtConnection,
+    _QmpCommandError,
+    _QmpConnection,
+    _QmpUnavailable,
+)
 
 logger = logging.getLogger(__name__)
 

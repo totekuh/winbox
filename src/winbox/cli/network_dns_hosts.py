@@ -11,8 +11,7 @@ import click
 from winbox.cli import console, needs_vm
 from winbox.cli._ps import ps_array, render_ps
 from winbox.config import Config
-from winbox.vm import GuestAgent, VM, VMState
-
+from winbox.vm import VM, GuestAgent, VMState
 
 # ─── validators ─────────────────────────────────────────────────────────────
 

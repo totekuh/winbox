@@ -7,11 +7,11 @@ from typing import Any
 
 from winbox.config import Config
 from winbox.kdbg import SymbolStore, SymbolStoreError
-from winbox.kdbg.debugger.daemon._types import DaemonError
 from winbox.kdbg.debugger.daemon._helpers import (
     _normalize_module_name,
     _stored_module_identity,
 )
+from winbox.kdbg.debugger.daemon._types import DaemonError
 
 
 def _validate_module_bases(

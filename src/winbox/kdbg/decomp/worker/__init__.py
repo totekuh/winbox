@@ -42,12 +42,12 @@ from winbox.kdbg.decomp.worker._mapping import (  # noqa: F401
 from winbox.kdbg.decomp.worker._recovery import (  # noqa: F401
     _recover_function,
 )
-from winbox.kdbg.decomp.worker._worker import (  # noqa: F401
-    OpenProgram,
-    Worker,
-)
 from winbox.kdbg.decomp.worker._server import (  # noqa: F401
     _read_request,
     _write_session,
     main,
+)
+from winbox.kdbg.decomp.worker._worker import (  # noqa: F401
+    OpenProgram,
+    Worker,
 )

@@ -18,7 +18,6 @@ from winbox.kdbg.walk import (
     thread_walk_truncation,
 )
 
-
 DEFAULT_PROCESS_CAP = 128
 DEFAULT_TOTAL_THREAD_CAP = 4096
 DEFAULT_SAMPLE_PER_PROCESS = 8

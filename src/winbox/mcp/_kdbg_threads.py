@@ -4,46 +4,75 @@ from __future__ import annotations
 
 from typing import Any
 
-from winbox.mcp import mcp
-from winbox.mcp import _common as _mcp_common
-from winbox.mcp._common import _get_state, _research_ok, _research_error
-from winbox.mcp._kdbg_infra import _kdbg_get_store
-
-from winbox.vm import VMState
 from winbox.kdbg import (
     SymbolLoadError as _KdbgSymbolLoadError,
+)
+from winbox.kdbg import (
     SymbolStoreError as _KdbgStoreError,
+)
+from winbox.kdbg import (
     WalkCache as _KdbgWalkCache,
+)
+from winbox.kdbg import (
     ensure_types_loaded as _kdbg_ensure_types_loaded,
+)
+from winbox.kdbg.debugger.reader import (
+    debug_snapshot as _kdbg_debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _kdbg_snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError as _KdbgHmpError
 from winbox.kdbg.presentation import (
     filetime_utc as _kdbg_filetime_utc,
+)
+from winbox.kdbg.presentation import (
     thread_presentation_fields as _kdbg_thread_presentation_fields,
 )
 from winbox.kdbg.thread_baseline import (
     ThreadBaselineError as _KdbgThreadBaselineError,
+)
+from winbox.kdbg.thread_baseline import (
     ThreadBaselineStore as _KdbgThreadBaselineStore,
+)
+from winbox.kdbg.thread_baseline import (
     capture_threads as _kdbg_capture_thread_baseline,
 )
 from winbox.kdbg.vad import (
     VadError as _KdbgVadError,
-    ensure_vad_layouts as _kdbg_ensure_vad_layouts,
 )
-from winbox.kdbg.debugger.reader import (
-    debug_snapshot as _kdbg_debug_snapshot,
-    snapshot_metadata as _kdbg_snapshot_metadata,
+from winbox.kdbg.vad import (
+    ensure_vad_layouts as _kdbg_ensure_vad_layouts,
 )
 from winbox.kdbg.walk import (
     ThreadWalkIncomplete as _KdbgThreadWalkIncomplete,
+)
+from winbox.kdbg.walk import (
     find_process as _kdbg_find_process,
+)
+from winbox.kdbg.walk import (
     list_current_vcpu_threads as _kdbg_list_current_vcpu_threads,
+)
+from winbox.kdbg.walk import (
     list_threads as _kdbg_list_threads,
+)
+from winbox.kdbg.walk import (
     resolve_thread_start_addresses as _kdbg_resolve_thread_start_addresses,
+)
+from winbox.kdbg.walk import (
     resolve_thread_wait_objects as _kdbg_resolve_thread_wait_objects,
+)
+from winbox.kdbg.walk import (
     select_threads as _kdbg_select_threads,
+)
+from winbox.kdbg.walk import (
     thread_walk_truncation as _kdbg_thread_walk_truncation,
 )
+from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
+from winbox.mcp._common import _get_state, _research_error, _research_ok
+from winbox.mcp._kdbg_infra import _kdbg_get_store
+from winbox.vm import VMState
 
 
 def _kdbg_thread_address(attribution: Any) -> dict[str, Any]:

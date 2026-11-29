@@ -89,6 +89,7 @@ def kdbg_decomp(
     offline first or pass --allow-cold deliberately.
     """
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, query_decomp
 
     cfg: Config = ctx.obj["cfg"]
@@ -129,6 +130,7 @@ def kdbg_decomp(
 def kdbg_decomp_status(ctx: click.Context) -> None:
     """Show Docker/PyGhidra API, JVM, and project-cache status."""
     import json as _json
+
     from winbox.kdbg.decomp import worker_status
 
     cfg: Config = ctx.obj["cfg"]
@@ -145,8 +147,13 @@ def kdbg_ghidra() -> None:
 
 def _ghidra_lifecycle(ctx: click.Context, operation: str, **kwargs) -> None:
     import json as _json
+
     from winbox.kdbg.decomp import (
-        DecompError, install_service, start_service, stop_service, worker_status,
+        DecompError,
+        install_service,
+        start_service,
+        stop_service,
+        worker_status,
     )
 
     cfg: Config = ctx.obj["cfg"]
@@ -200,6 +207,7 @@ def kdbg_ghidra_status(ctx: click.Context) -> None:
 def kdbg_ghidra_cache(ctx: click.Context) -> None:
     """List content-keyed binary/project cache usage and LRU age."""
     import json as _json
+
     from winbox.kdbg.decomp import cache_inventory
     click.echo(_json.dumps(cache_inventory(ctx.obj["cfg"]), indent=2))
 
@@ -219,6 +227,7 @@ def kdbg_ghidra_prune(
 ) -> None:
     """Preview or apply exact-selector and bounded LRU cache pruning."""
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, prune_cache
     try:
         result = prune_cache(
@@ -238,6 +247,7 @@ def kdbg_ghidra_prune(
 def kdbg_ghidra_repair(ctx: click.Context, digest: str) -> None:
     """Delete and rebuild one exact digest-keyed Ghidra project cache."""
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, repair_cache
     try:
         result = repair_cache(ctx.obj["cfg"], sha256=digest)
@@ -262,8 +272,11 @@ def kdbg_ghidra_prepare(
 ) -> None:
     """Analyze one cached MODULE (or all) without a debugger stop."""
     import json as _json
+
     from winbox.kdbg.decomp import (
-        DecompError, prepare_decomp, start_prepare_background,
+        DecompError,
+        prepare_decomp,
+        start_prepare_background,
     )
     try:
         if background:
@@ -292,6 +305,7 @@ def kdbg_ghidra_prepare(
 def kdbg_ghidra_prepare_status(ctx: click.Context, token: str) -> None:
     """Read the latest or token-selected background prepare job."""
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, prepare_status
     try:
         result = prepare_status(ctx.obj["cfg"], token=token)
@@ -308,6 +322,7 @@ def kdbg_ghidra_prepare_status(ctx: click.Context, token: str) -> None:
 def kdbg_ghidra_cancel(ctx: click.Context, request_id: str, token: str) -> None:
     """Cooperatively cancel the active analysis or decompilation."""
     import json as _json
+
     from winbox.kdbg.decomp import DecompError, cancel_decomp
     try:
         result = cancel_decomp(

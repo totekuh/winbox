@@ -9,6 +9,18 @@ from contextlib import suppress
 from typing import Any
 
 from winbox.kdbg import SymbolStoreError
+from winbox.kdbg.debugger.daemon._helpers import (
+    _hw_bp_failure,
+    _soft_bp_failure,
+)
+from winbox.kdbg.debugger.daemon._types import (
+    _MODULE_OFFSET_TARGET,
+    MAX_BREAKPOINT_ACTIONS,
+    MAX_CAPTURE_BYTES_PER_HIT,
+    MAX_CAPTURE_BYTES_PER_TRACE,
+    Breakpoint,
+    _runtime_dir,
+)
 from winbox.kdbg.debugger.install import (
     InstallError,
     install_user_breakpoint,
@@ -16,6 +28,8 @@ from winbox.kdbg.debugger.install import (
 from winbox.kdbg.debugger.predicate import (
     CaptureRead,
     PredicateSyntaxError,
+)
+from winbox.kdbg.debugger.predicate import (
     parse as parse_predicate,
 )
 from winbox.kdbg.debugger.protocol import WATCHPOINT_SIZES, WATCHPOINT_TYPES
@@ -24,18 +38,6 @@ from winbox.kdbg.debugger.trace import (
     MAX_SUMMARY_TOP,
     MAX_TRACE_RESULTS,
     query_trace,
-)
-from winbox.kdbg.debugger.daemon._types import (
-    Breakpoint,
-    MAX_BREAKPOINT_ACTIONS,
-    MAX_CAPTURE_BYTES_PER_HIT,
-    MAX_CAPTURE_BYTES_PER_TRACE,
-    _MODULE_OFFSET_TARGET,
-    _runtime_dir,
-)
-from winbox.kdbg.debugger.daemon._helpers import (
-    _hw_bp_failure,
-    _soft_bp_failure,
 )
 
 

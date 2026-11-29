@@ -12,7 +12,6 @@ from typing import Any
 
 from winbox.config import Config
 
-
 # ── Filesystem layout ───────────────────────────────────────────────────
 
 

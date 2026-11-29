@@ -10,7 +10,7 @@ from winbox.cli import console, needs_vm, reboot_and_wait
 from winbox.cli._ps import render_ps
 from winbox.cli.network_dns_hosts import _validate_domain, _validate_ip, _validate_user
 from winbox.config import Config
-from winbox.vm import GuestAgent, VM
+from winbox.vm import VM, GuestAgent
 
 
 @click.group()

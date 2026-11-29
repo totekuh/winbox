@@ -5,19 +5,27 @@ from __future__ import annotations
 import click
 
 from winbox.cli import console
-from winbox.cli.kdbg import kdbg, _get_store
+from winbox.cli.kdbg import _get_store, kdbg
 from winbox.config import Config
-from winbox.kdbg import WalkCache, SymbolStoreError
+from winbox.kdbg import SymbolStoreError, WalkCache
 from winbox.kdbg.debugger.reader import (
-    ReaderError, debug_snapshot, snapshot_metadata as _snapshot_metadata,
+    ReaderError,
+    debug_snapshot,
+)
+from winbox.kdbg.debugger.reader import (
+    snapshot_metadata as _snapshot_metadata,
 )
 from winbox.kdbg.hmp import HmpError
 from winbox.kdbg.objects import (
-    ObjectEvidenceError, ensure_object_layouts, handle_table_status,
-    object_header, token_evidence,
+    ObjectEvidenceError,
+    ensure_object_layouts,
+    handle_table_status,
+    object_header,
+    token_evidence,
 )
 from winbox.kdbg.vad import VadError, ensure_vad_layouts, list_vads, lookup_vad
-from winbox.kdbg.vad_extract import VadExtractError, VadExtractStore, extract_live as extract_vad_live
+from winbox.kdbg.vad_extract import VadExtractError, VadExtractStore
+from winbox.kdbg.vad_extract import extract_live as extract_vad_live
 from winbox.kdbg.walk import find_process
 from winbox.vm import VM, VMState
 

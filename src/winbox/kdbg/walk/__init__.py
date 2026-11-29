@@ -1,33 +1,17 @@
 """Windows-aware kernel walkers — re-export facade."""
 
-from winbox.kdbg.walk._records import (  # noqa: F401
-    MAX_MODULES,
-    MAX_PROCESSES,
-    MAX_THREADS_PER_PROCESS,
-    MAX_USER_MODULES,
-    CurrentVcpuRecord,
-    ModuleRecord,
-    ProcessRecord,
-    ProcessWalkResult,
-    ProcessWalkTruncation,
-    ThreadAddressAttribution,
-    ThreadFilterError,
-    ThreadRecord,
-    ThreadSelection,
-    ThreadStartAttribution,
-    UserModuleRecord,
-    ThreadWalkIncomplete,
-    ThreadWalkResult,
-    ThreadWalkTruncation,
-    _KTHREAD_STATES,
-    _KWAIT_REASONS,
-    _MAX_PDB_STRUCT_SIZE,
-    _ProcessLayout,
-    _ProcessSpan,
-    _ThreadField,
-    _ThreadLayout,
-    _WaitLayout,
-    thread_walk_truncation,
+# Re-export current_snapshot since tests patch it on the walk module
+from winbox.kdbg.debugger.reader import current_snapshot  # noqa: F401
+from winbox.kdbg.hmp import HmpError  # noqa: F401
+
+# Re-export memory primitives since tests access them via walk module
+from winbox.kdbg.memory import PageWalkError, WalkCache, read_virt_cr3  # noqa: F401
+from winbox.kdbg.store import SymbolStoreError  # noqa: F401
+from winbox.kdbg.walk._attribution import (  # noqa: F401
+    _current_vcpu_layout,
+    _CurrentVcpuLayout,
+    list_current_vcpu_threads,
+    resolve_thread_start_addresses,
 )
 from winbox.kdbg.walk._filter import (  # noqa: F401
     _enum_filter,
@@ -58,6 +42,11 @@ from winbox.kdbg.walk._layout import (  # noqa: F401
     _thread_layout,
     _wait_layout,
 )
+from winbox.kdbg.walk._modules import (  # noqa: F401
+    is_wow64,
+    list_modules,
+    list_user_modules,
+)
 from winbox.kdbg.walk._processes import (  # noqa: F401
     _iter_processes,
     _process_layout,
@@ -67,6 +56,35 @@ from winbox.kdbg.walk._processes import (  # noqa: F401
     list_processes_detailed,
     read_process_identity,
 )
+from winbox.kdbg.walk._records import (  # noqa: F401
+    _KTHREAD_STATES,
+    _KWAIT_REASONS,
+    _MAX_PDB_STRUCT_SIZE,
+    MAX_MODULES,
+    MAX_PROCESSES,
+    MAX_THREADS_PER_PROCESS,
+    MAX_USER_MODULES,
+    CurrentVcpuRecord,
+    ModuleRecord,
+    ProcessRecord,
+    ProcessWalkResult,
+    ProcessWalkTruncation,
+    ThreadAddressAttribution,
+    ThreadFilterError,
+    ThreadRecord,
+    ThreadSelection,
+    ThreadStartAttribution,
+    ThreadWalkIncomplete,
+    ThreadWalkResult,
+    ThreadWalkTruncation,
+    UserModuleRecord,
+    _ProcessLayout,
+    _ProcessSpan,
+    _ThreadField,
+    _ThreadLayout,
+    _WaitLayout,
+    thread_walk_truncation,
+)
 from winbox.kdbg.walk._threads import (  # noqa: F401
     _read_thread_entry,
     list_threads,
@@ -74,21 +92,3 @@ from winbox.kdbg.walk._threads import (  # noqa: F401
 from winbox.kdbg.walk._wait import (  # noqa: F401
     resolve_thread_wait_objects,
 )
-from winbox.kdbg.walk._modules import (  # noqa: F401
-    is_wow64,
-    list_modules,
-    list_user_modules,
-)
-from winbox.kdbg.walk._attribution import (  # noqa: F401
-    _CurrentVcpuLayout,
-    _current_vcpu_layout,
-    list_current_vcpu_threads,
-    resolve_thread_start_addresses,
-)
-
-# Re-export memory primitives since tests access them via walk module
-from winbox.kdbg.memory import read_virt_cr3, WalkCache, PageWalkError  # noqa: F401
-from winbox.kdbg.hmp import HmpError  # noqa: F401
-from winbox.kdbg.store import SymbolStoreError  # noqa: F401
-# Re-export current_snapshot since tests patch it on the walk module
-from winbox.kdbg.debugger.reader import current_snapshot  # noqa: F401

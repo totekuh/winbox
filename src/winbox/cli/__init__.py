@@ -36,8 +36,7 @@ import click
 from rich.console import Console
 
 from winbox.config import Config
-from winbox.vm import GuestAgent, GuestAgentError
-from winbox.vm import VM, VMState
+from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 
 console = Console()
 

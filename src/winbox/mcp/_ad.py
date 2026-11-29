@@ -5,9 +5,15 @@ from __future__ import annotations
 import json as _json
 import time as _time
 
-from winbox.ad import encode_password, netbios_from_fqdn, require_server, wait_for_adws, wait_for_dfsr
-from winbox.mcp import mcp
+from winbox.ad import (
+    encode_password,
+    netbios_from_fqdn,
+    require_server,
+    wait_for_adws,
+    wait_for_dfsr,
+)
 from winbox.mcp import _common as _mcp_common
+from winbox.mcp import mcp
 from winbox.mcp._common import (
     _format_exec_result,
     _guest_errors,

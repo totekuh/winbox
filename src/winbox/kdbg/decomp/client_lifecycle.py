@@ -13,13 +13,25 @@ import time
 from pathlib import Path
 from typing import Any
 
-from winbox.kdbg.errors import bounded_details, make_error_info, parse_error_info
 from winbox.kdbg.decomp.client_paths import (
-    DecompError, MAX_REQUEST_BYTES, WORKER_API,
-    backend, cache_dir, discover_pyghidra_python, lock_path, log_path,
-    maintenance_lock, open_program_limit, project_dir, protocol_family,
-    runtime_dir, session_path, socket_path, _sha256,
+    MAX_REQUEST_BYTES,
+    WORKER_API,
+    DecompError,
+    _sha256,
+    backend,
+    cache_dir,
+    discover_pyghidra_python,
+    lock_path,
+    log_path,
+    maintenance_lock,
+    open_program_limit,
+    project_dir,
+    protocol_family,
+    runtime_dir,
+    session_path,
+    socket_path,
 )
+from winbox.kdbg.errors import bounded_details, make_error_info, parse_error_info
 
 
 class _DecompLifecycleMixin:
