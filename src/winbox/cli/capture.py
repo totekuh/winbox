@@ -121,7 +121,10 @@ def can_capture_unprivileged(path: str) -> bool:
         return False
     try:
         result = subprocess.run(
-            ["getcap", path], capture_output=True, text=True, timeout=5,
+            ["getcap", path],
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
     except (OSError, subprocess.SubprocessError):
         return False
@@ -158,11 +161,17 @@ def capture() -> None:
 
 @capture.command("start")
 @click.option(
-    "--filter", "bpf", default=None,
+    "--filter",
+    "bpf",
+    default=None,
     help="Optional BPF capture filter (e.g. 'not port 22').",
 )
 @click.option(
-    "--output", "-o", "output", type=click.Path(dir_okay=False), default=None,
+    "--output",
+    "-o",
+    "output",
+    type=click.Path(dir_okay=False),
+    default=None,
     help="Override pcap output path (default: <winbox_dir>/captures/<ts>.pcap).",
 )
 @click.pass_context
@@ -178,16 +187,20 @@ def capture_start(ctx: click.Context, bpf: str | None, output: str | None) -> No
     backend = pick_backend()
     if backend is None:
         console.print("[red][-][/] Neither dumpcap nor tcpdump found.")
-        console.print("    Install with: [bold]apt install tshark[/] (recommended, no-root capture) "
-                       "or [bold]apt install tcpdump[/]")
+        console.print(
+            "    Install with: [bold]apt install tshark[/] (recommended, no-root capture) "
+            "or [bold]apt install tcpdump[/]"
+        )
         raise SystemExit(1)
 
     binary_path = shutil.which(backend)
     if not can_capture_unprivileged(binary_path):
         console.print(f"[red][-][/] {backend} needs elevated privileges to capture on the bridge.")
         if backend == "dumpcap":
-            console.print("    Join the wireshark group and re-login: "
-                           "[bold]sudo usermod -aG wireshark $USER[/]")
+            console.print(
+                "    Join the wireshark group and re-login: "
+                "[bold]sudo usermod -aG wireshark $USER[/]"
+            )
             console.print("    Or re-run with sudo: [bold]sudo -E winbox capture start[/]")
         else:
             console.print("    Re-run with sudo: [bold]sudo -E winbox capture start[/]")

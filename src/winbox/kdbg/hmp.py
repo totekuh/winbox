@@ -44,6 +44,7 @@ def paused_snapshot(vm_name: str):
     path cannot be reached accidentally.
     """
     from winbox.kdbg.debugger.reader import debug_snapshot_for_vm
+
     with debug_snapshot_for_vm(vm_name) as snapshot:
         yield snapshot
 
@@ -51,6 +52,7 @@ def paused_snapshot(vm_name: str):
 def snapshot_operation(func):
     """Compatibility alias for the RSP-backed operation decorator."""
     from winbox.kdbg.debugger.reader import snapshot_operation as rsp_operation
+
     return rsp_operation(func)
 
 
@@ -59,11 +61,18 @@ def _virsh_hmp(vm_name: str, command: str, timeout: int):
     try:
         return subprocess.run(
             [
-                "virsh", "-c", "qemu:///system",
-                "qemu-monitor-command", vm_name,
-                "--hmp", command,
+                "virsh",
+                "-c",
+                "qemu:///system",
+                "qemu-monitor-command",
+                vm_name,
+                "--hmp",
+                command,
             ],
-            capture_output=True, text=True, check=False, timeout=timeout,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired as exc:
         raise HmpError(f"HMP {command!r} timed out after {timeout}s") from exc
@@ -109,7 +118,9 @@ def hmp(
         except _QmpUnavailable as libvirt_exc:
             logger.warning(
                 "persistent QMP unavailable for %s; using virsh: direct=%s; libvirt=%s",
-                vm_name, direct_exc, libvirt_exc,
+                vm_name,
+                direct_exc,
+                libvirt_exc,
             )
             result = _virsh_hmp(vm_name, command, timeout)
         else:
@@ -124,9 +135,7 @@ def hmp(
     if mode == "tuple":
         return result.returncode, result.stdout.strip(), result.stderr.strip()
     if result.returncode != 0:
-        raise HmpError(
-            f"HMP {command!r} failed: {result.stderr.strip() or result.stdout.strip()}"
-        )
+        raise HmpError(f"HMP {command!r} failed: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout
 
 
@@ -193,7 +202,9 @@ def ensure_not_paused(vm_name: str, port: int = 1234) -> str | None:
     try:
         state = subprocess.run(
             ["virsh", "-c", "qemu:///system", "domstate", vm_name],
-            capture_output=True, text=True, check=False,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if state.stdout.strip() != "paused":
             return None
@@ -214,7 +225,9 @@ def ensure_not_paused(vm_name: str, port: int = 1234) -> str | None:
 
         resumed = subprocess.run(
             ["virsh", "-c", "qemu:///system", "resume", vm_name],
-            capture_output=True, text=True, check=False,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if resumed.returncode == 0:
             return "VM was left paused by the debug session; resumed via virsh"

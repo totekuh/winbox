@@ -137,8 +137,7 @@ OS_PROFILES: dict[str, OSProfile] = {
         # Microsoft go.microsoft.com redirect for the Windows Server 2022
         # Evaluation ISO (en-US, x64).
         iso_url=(
-            "https://go.microsoft.com/fwlink/p/"
-            "?LinkID=2195280&clcid=0x409&culture=en-us&country=US"
+            "https://go.microsoft.com/fwlink/p/?LinkID=2195280&clcid=0x409&culture=en-us&country=US"
         ),
         iso_filename="SERVER_EVAL_x64FRE_en-us.iso",
         # Server 2022 eval ISO is ~4.7GB.
@@ -169,8 +168,7 @@ OS_PROFILES: dict[str, OSProfile] = {
         # if Microsoft rotates the link the HEAD resolve fails loudly and the
         # user can pass `--iso <path>`.
         iso_url=(
-            "https://go.microsoft.com/fwlink/"
-            "?linkid=2293312&clcid=0x409&culture=en-us&country=us"
+            "https://go.microsoft.com/fwlink/?linkid=2293312&clcid=0x409&culture=en-us&country=us"
         ),
         # Distinct local name: the CDN filename is the same SERVER_EVAL...iso
         # as the 2022 media, which would clobber the cached 2022 ISO.
@@ -216,8 +214,7 @@ OS_PROFILES: dict[str, OSProfile] = {
         # for the 25H2 eval; if Microsoft rotates it the HEAD resolve fails
         # loudly and the user can pass `--iso <path>` instead.
         iso_url=(
-            "https://go.microsoft.com/fwlink/"
-            "?linkid=2334167&clcid=0x409&culture=en-us&country=us"
+            "https://go.microsoft.com/fwlink/?linkid=2334167&clcid=0x409&culture=en-us&country=us"
         ),
         iso_filename="WIN11_ENT_EVAL_x64FRE_en-us.iso",
         # Win11 Enterprise eval ISO is ~6GB+; keep a conservative floor.

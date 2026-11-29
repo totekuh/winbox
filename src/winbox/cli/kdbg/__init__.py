@@ -40,13 +40,19 @@ def _cheat_sheet(port: int) -> None:
     """Print the gdb incantation so the user doesn't have to memorize it."""
     console.print()
     console.print("  Attach from Kali:")
-    console.print(f"    [bold]gdb -ex 'set architecture i386:x86-64' -ex 'target remote :{port}'[/]")
+    console.print(
+        f"    [bold]gdb -ex 'set architecture i386:x86-64' -ex 'target remote :{port}'[/]"
+    )
     console.print()
     console.print("  Useful commands once attached:")
     console.print("    [dim]info registers rip rsp cr3[/]   show kernel state")
     console.print("    [dim]x/20i $rip[/]                    disassemble at current RIP")
-    console.print("    [dim]hbreak *0xfffff80...[/]          hardware breakpoint (stealthy, 4 slots)")
-    console.print("    [dim]break  *0xfffff80...[/]          software breakpoint (writes 0xCC, EDR-visible)")
+    console.print(
+        "    [dim]hbreak *0xfffff80...[/]          hardware breakpoint (stealthy, 4 slots)"
+    )
+    console.print(
+        "    [dim]break  *0xfffff80...[/]          software breakpoint (writes 0xCC, EDR-visible)"
+    )
     console.print("    [dim]c[/]                              resume the VM")
     console.print("    [dim]detach[/]                         release the VM")
     console.print()

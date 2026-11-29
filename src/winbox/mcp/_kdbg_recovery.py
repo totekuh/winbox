@@ -32,6 +32,7 @@ def kdbg_detach() -> dict[str, Any]:
         poll_continue,
         wait_continue,
     )
+
     try:
         job = poll_continue(cfg)
         if job.get("state") in ACTIVE_STATES:
@@ -64,22 +65,20 @@ def kdbg_detach() -> dict[str, Any]:
             "because the daemon did not certify it as safe"
         )
 
-    resume_safe = bool(
-        detach_result is not None and detach_result.get("resume_safe") is True
-    )
+    resume_safe = bool(detach_result is not None and detach_result.get("resume_safe") is True)
     note = None
     if detached and resume_safe:
         note = ensure_not_paused(cfg.vm_name)
     recovery = detach_result.get("recovery") if detach_result else None
-    return _research_ok({
-        "detached": detached,
-        "warning": warning,
-        "resume_safe": resume_safe,
-        "cr3_poisoned": bool(
-            detach_result and detach_result.get("cr3_poisoned") is True
-        ),
-        "recovery": recovery or note or None,
-    })
+    return _research_ok(
+        {
+            "detached": detached,
+            "warning": warning,
+            "resume_safe": resume_safe,
+            "cr3_poisoned": bool(detach_result and detach_result.get("cr3_poisoned") is True),
+            "recovery": recovery or note or None,
+        }
+    )
 
 
 @mcp.tool()
@@ -105,6 +104,7 @@ def kdbg_resume(port: int = 1234) -> dict[str, Any]:
         )
 
     from winbox.kdbg.hmp import probe_port as _kdbg_probe_port
+
     if not _kdbg_probe_port("127.0.0.1", port):
         return _research_error(
             f"gdbstub not listening on 127.0.0.1:{port}", operation="kdbg_resume"
@@ -113,26 +113,21 @@ def kdbg_resume(port: int = 1234) -> dict[str, Any]:
     try:
         c = _RspClient.connect("127.0.0.1", port, timeout=5)
     except (OSError, _RspError) as e:
-        return _research_error(
-            f"gdbstub connect failed: {e}", operation="kdbg_resume"
-        )
+        return _research_error(f"gdbstub connect failed: {e}", operation="kdbg_resume")
     try:
         try:
             c.handshake()
             c.query_halt_reason()
             c.cont()
         except (_RspError, OSError) as e:
-            return _research_error(
-                f"gdbstub resume failed: {e}", operation="kdbg_resume"
-            )
+            return _research_error(f"gdbstub resume failed: {e}", operation="kdbg_resume")
     finally:
         c.close()
 
     import time as _time
+
     _time.sleep(0.3)
     final = vm.state()
     if final == VMState.RUNNING:
         return _research_ok({"resumed": True, "state": final.value})
-    return _research_error(
-        f"VM state after release: {final.value}", operation="kdbg_resume"
-    )
+    return _research_error(f"VM state after release: {final.value}", operation="kdbg_resume")

@@ -34,8 +34,13 @@ def _lock_path(cfg: Config) -> Path:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace(
-        "+00:00", "Z",
+    return (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="microseconds")
+        .replace(
+            "+00:00",
+            "Z",
+        )
     )
 
 
@@ -113,14 +118,20 @@ def _atomic_write(path: Path, records: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     os.chmod(path.parent, 0o700)
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        dir=path.parent,
     )
     temporary = Path(temporary_name)
     try:
         os.fchmod(descriptor, 0o600)
         with os.fdopen(descriptor, "w", encoding="utf-8") as output:
-            json.dump({"schema": SCHEMA, "records": records[-MAX_RECORDS:]}, output,
-                      separators=(",", ":"), sort_keys=True)
+            json.dump(
+                {"schema": SCHEMA, "records": records[-MAX_RECORDS:]},
+                output,
+                separators=(",", ":"),
+                sort_keys=True,
+            )
             output.write("\n")
             output.flush()
             os.fsync(output.fileno())
@@ -143,16 +154,20 @@ def record_snapshot_operation(
     Observability must never turn a successful investigation into a failed
     one because an operator's runtime directory is momentarily unwritable.
     """
-    safe_operation = "".join(
-        char if char.isalnum() or char in "_.-" else "_" for char in str(operation)
-    )[:64] or "snapshot"
+    safe_operation = (
+        "".join(char if char.isalnum() or char in "_.-" else "_" for char in str(operation))[:64]
+        or "snapshot"
+    )
     safe_outcome = outcome if outcome in {"ok", "error", "busy", "incomplete"} else "error"
     safe_error = None
     if error_code:
-        safe_error = "".join(
-            char if char.islower() or char.isdigit() or char == "_" else "_"
-            for char in str(error_code)
-        )[:64] or None
+        safe_error = (
+            "".join(
+                char if char.islower() or char.isdigit() or char == "_" else "_"
+                for char in str(error_code)
+            )[:64]
+            or None
+        )
     record: dict[str, Any] = {
         "at": _utc_now(),
         "operation": safe_operation,
@@ -189,7 +204,8 @@ def history(cfg: Config, *, limit: int = 10) -> list[dict[str, Any]]:
 def summary(cfg: Config) -> dict[str, Any]:
     records = _read(_path(cfg))
     durations = sorted(
-        value for record in records
+        value
+        for record in records
         if isinstance(record.get("snapshot"), dict)
         for value in [_bounded_float(record["snapshot"].get("stop_duration_ms"))]
         if value is not None

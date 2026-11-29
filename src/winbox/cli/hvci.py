@@ -27,9 +27,7 @@ def hvci_status(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     if s.hypervisor_off:
         console.print("  [dim]hypervisorlaunchtype: off[/]")
     if s.hvci_enabled:
-        console.print(
-            "[yellow][!][/] Kernel breakpoints (kdbg) will not work while HVCI is on"
-        )
+        console.print("[yellow][!][/] Kernel breakpoints (kdbg) will not work while HVCI is on")
 
 
 @hvci.command("disable")
@@ -76,10 +74,7 @@ def hvci_enable(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     if s.hvci_enabled:
         console.print("[green][+][/] HVCI enabled")
     else:
-        console.print(
-            "[yellow][!][/] HVCI not active yet — may need Secure Boot enabled "
-            "in UEFI"
-        )
+        console.print("[yellow][!][/] HVCI not active yet — may need Secure Boot enabled in UEFI")
 
 
 # Auto-discovery hook for cli/__init__.py.

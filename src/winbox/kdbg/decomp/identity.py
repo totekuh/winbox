@@ -100,9 +100,7 @@ def parse_static_pe(path: Path) -> PeIdentity:
         preferred_base = int(pe.OPTIONAL_HEADER.ImageBase)
         sections = tuple(
             SectionIdentity(
-                name=bytes(section.Name).split(b"\0", 1)[0].decode(
-                    "ascii", errors="replace"
-                ),
+                name=bytes(section.Name).split(b"\0", 1)[0].decode("ascii", errors="replace"),
                 virtual_address=int(section.VirtualAddress),
                 virtual_size=int(section.Misc_VirtualSize),
                 raw_offset=int(section.PointerToRawData),
@@ -151,7 +149,10 @@ def _static_pdb_key(pe) -> str | None:
 
 
 def parse_live_pe(
-    read: Callable[[int, int], bytes], base: int, *, include_pdb: bool = True,
+    read: Callable[[int, int], bytes],
+    base: int,
+    *,
+    include_pdb: bool = True,
 ) -> PeIdentity:
     """Parse identity fields from a mapped PE using a bounded read callback."""
     first = _read_exact(read, base, 4096, "initial PE headers")
@@ -161,10 +162,8 @@ def parse_live_pe(
     if e_lfanew > MAX_PE_HEADERS - 256:
         raise IdentityError(f"PE header offset 0x{e_lfanew:x} exceeds 1 MiB cap")
     needed = e_lfanew + 24
-    header = first if needed <= len(first) else _read_exact(
-        read, base, needed, "PE signature"
-    )
-    if header[e_lfanew:e_lfanew + 4] != b"PE\0\0":
+    header = first if needed <= len(first) else _read_exact(read, base, needed, "PE signature")
+    if header[e_lfanew : e_lfanew + 4] != b"PE\0\0":
         raise IdentityError(f"module at 0x{base:x} has no PE signature")
     coff = e_lfanew + 4
     machine, section_count, timestamp = struct.unpack_from("<HHI", header, coff)
@@ -235,9 +234,7 @@ def _read_live_pdb_key(
         if data_rva >= image_size or data_size > image_size - data_rva:
             continue
         try:
-            codeview = _read_exact(
-                read, base + data_rva, data_size, "CodeView record"
-            )
+            codeview = _read_exact(read, base + data_rva, data_size, "CodeView record")
         except IdentityError as exc:
             if _is_unmapped_read(exc):
                 return None
@@ -265,21 +262,13 @@ def validate_identity(
     """
     mismatches: list[str] = []
     if live.machine != static.machine:
-        mismatches.append(
-            f"machine live=0x{live.machine:x} static=0x{static.machine:x}"
-        )
+        mismatches.append(f"machine live=0x{live.machine:x} static=0x{static.machine:x}")
     if live.image_size != static.image_size:
-        mismatches.append(
-            f"SizeOfImage live=0x{live.image_size:x} static=0x{static.image_size:x}"
-        )
+        mismatches.append(f"SizeOfImage live=0x{live.image_size:x} static=0x{static.image_size:x}")
     if live_module_size and live_module_size != live.image_size:
-        mismatches.append(
-            f"loader size=0x{live_module_size:x} header=0x{live.image_size:x}"
-        )
+        mismatches.append(f"loader size=0x{live_module_size:x} header=0x{live.image_size:x}")
     if live.timestamp != static.timestamp:
-        mismatches.append(
-            f"timestamp live=0x{live.timestamp:x} static=0x{static.timestamp:x}"
-        )
+        mismatches.append(f"timestamp live=0x{live.timestamp:x} static=0x{static.timestamp:x}")
     if live.pdb_key and static.pdb_key and live.pdb_key != static.pdb_key:
         mismatches.append(f"PDB live={live.pdb_key} static={static.pdb_key}")
     if mismatches:
@@ -311,9 +300,7 @@ def static_bytes_at_rva(path: Path, identity: PeIdentity, rva: int, length: int)
     return b""
 
 
-def _read_exact(
-    read: Callable[[int, int], bytes], address: int, length: int, label: str
-) -> bytes:
+def _read_exact(read: Callable[[int, int], bytes], address: int, length: int, label: str) -> bytes:
     if length < 0 or length > MAX_PE_HEADERS:
         raise IdentityError(f"invalid {label} read length: {length}")
     try:
@@ -321,9 +308,7 @@ def _read_exact(
     except Exception as exc:
         raise IdentityError(f"could not read {label} at 0x{address:x}: {exc}") from exc
     if len(value) != length:
-        raise IdentityError(
-            f"short {label} read at 0x{address:x}: got {len(value)}/{length} bytes"
-        )
+        raise IdentityError(f"short {label} read at 0x{address:x}: got {len(value)}/{length} bytes")
     return value
 
 

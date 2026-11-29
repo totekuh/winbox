@@ -146,16 +146,17 @@ class GuestAgent(GuestAgentBase):
 
         deadline = time.monotonic() + timeout
         ret = self._poll_exec(
-            pid, deadline=deadline, timeout=timeout,
-            poll_interval=poll_interval, resolve=resolve,
+            pid,
+            deadline=deadline,
+            timeout=timeout,
+            poll_interval=poll_interval,
+            resolve=resolve,
         )
         stdout = _decode_b64(ret.get("out-data", ""))
         exitcode = ret.get("exitcode", -1)
         stderr = _decode_b64(ret.get("err-data", ""))
 
-        return ExecResult(
-            exitcode=exitcode, stdout=_strip_nonce(stdout, nonce), stderr=stderr
-        )
+        return ExecResult(exitcode=exitcode, stdout=_strip_nonce(stdout, nonce), stderr=stderr)
 
     def exec_argv(
         self,
@@ -199,10 +200,12 @@ class GuestAgent(GuestAgentBase):
                 return ret
             first_poll = False
             try:
-                behind = self._raw_command({
-                    "execute": "guest-exec-status",
-                    "arguments": {"pid": pid},
-                })
+                behind = self._raw_command(
+                    {
+                        "execute": "guest-exec-status",
+                        "arguments": {"pid": pid},
+                    }
+                )
             except GuestAgentError:
                 return ret
             behind_ret = behind.get("return", {})
@@ -214,8 +217,11 @@ class GuestAgent(GuestAgentBase):
 
         deadline = time.monotonic() + timeout
         ret = self._poll_exec(
-            pid, deadline=deadline, timeout=timeout,
-            poll_interval=poll_interval, resolve=resolve,
+            pid,
+            deadline=deadline,
+            timeout=timeout,
+            poll_interval=poll_interval,
+            resolve=resolve,
         )
 
         exitcode = ret.get("exitcode", -1)
@@ -223,7 +229,9 @@ class GuestAgent(GuestAgentBase):
         stderr = _decode_b64(ret.get("err-data", ""))
         if user is not None or path.casefold() == RUNEX_PATH.casefold():
             exitcode = _normalized_runex_exitcode(
-                exitcode, stdout, stderr,
+                exitcode,
+                stdout,
+                stderr,
             )
 
         return ExecResult(exitcode=exitcode, stdout=stdout, stderr=stderr)
@@ -244,7 +252,10 @@ class GuestAgent(GuestAgentBase):
             result = self.exec(cmd, timeout=timeout)
         else:
             result = self.exec(
-                cmd, timeout=timeout, user=user, password=password,
+                cmd,
+                timeout=timeout,
+                user=user,
+                password=password,
             )
         return ExecResult(
             exitcode=result.exitcode,

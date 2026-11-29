@@ -217,8 +217,7 @@ def download_iso(
     # Sanity check against the profile's expected minimum ISO size.
     if final_size < profile.iso_min_size:
         raise RuntimeError(
-            f"Downloaded ISO appears truncated ({human_size(final_size)}). "
-            f"Delete {dest} and retry."
+            f"Downloaded ISO appears truncated ({human_size(final_size)}). Delete {dest} and retry."
         )
     console.print(f"[green][+][/] Downloaded: {dest} ({human_size(final_size)})")
     return dest

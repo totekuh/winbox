@@ -104,14 +104,18 @@ def kdbg_decomp_status() -> dict[str, Any]:
 def kdbg_decomp_cache() -> dict[str, Any]:
     """List Ghidra content-cache entries, sizes, profiles, and LRU timestamps."""
     from winbox.kdbg.decomp import cache_inventory
+
     return _research_ok(cache_inventory(_kdbg_cfg_only()))
 
 
 @mcp.tool()
 def kdbg_decomp_cache_prune(
-    max_bytes: int = 0, older_than_days: float = 0.0,
-    sha256: list[str] | None = None, project: list[str] | None = None,
-    module: list[str] | None = None, dry_run: bool = True,
+    max_bytes: int = 0,
+    older_than_days: float = 0.0,
+    sha256: list[str] | None = None,
+    project: list[str] | None = None,
+    module: list[str] | None = None,
+    dry_run: bool = True,
 ) -> dict[str, Any]:
     """Preview or prune cold Ghidra caches; dry-run is the safe default.
 
@@ -124,12 +128,19 @@ def kdbg_decomp_cache_prune(
         dry_run: Preview only. Set false explicitly to delete while worker is stopped.
     """
     from winbox.kdbg.decomp import DecompError, prune_cache
+
     try:
-        return _research_ok(prune_cache(
-            _kdbg_cfg_only(), max_bytes=int(max_bytes),
-            older_than_days=float(older_than_days), sha256=sha256,
-            project=project, module=module, dry_run=bool(dry_run),
-        ))
+        return _research_ok(
+            prune_cache(
+                _kdbg_cfg_only(),
+                max_bytes=int(max_bytes),
+                older_than_days=float(older_than_days),
+                sha256=sha256,
+                project=project,
+                module=module,
+                dry_run=bool(dry_run),
+            )
+        )
     except (DecompError, TypeError, ValueError) as exc:
         return _research_error(exc, operation="kdbg_decomp_cache_prune")
 
@@ -138,6 +149,7 @@ def kdbg_decomp_cache_prune(
 def kdbg_decomp_cache_repair(sha256: str) -> dict[str, Any]:
     """Delete and rebuild one exact digest-keyed Ghidra project cache."""
     from winbox.kdbg.decomp import DecompError, repair_cache
+
     try:
         return _research_ok(repair_cache(_kdbg_cfg_only(), sha256=sha256))
     except DecompError as exc:
@@ -146,8 +158,10 @@ def kdbg_decomp_cache_repair(sha256: str) -> dict[str, Any]:
 
 @mcp.tool()
 def kdbg_decomp_prepare(
-    module: str = "all", analysis_timeout: int = 900,
-    background: bool = False, force_enrichment: bool = False,
+    module: str = "all",
+    analysis_timeout: int = 900,
+    background: bool = False,
+    force_enrichment: bool = False,
 ) -> dict[str, Any]:
     """Analyze exact cached modules while the VM runs.
 
@@ -160,18 +174,27 @@ def kdbg_decomp_prepare(
         start_prepare_background,
     )
     from winbox.kdbg.decomp.service import _prepare_modules
+
     cfg = _kdbg_cfg_only()
     try:
         if background:
             selected = _prepare_modules(cfg, module)
-            return _research_ok(start_prepare_background(
-                cfg, modules=selected, analysis_timeout=analysis_timeout,
+            return _research_ok(
+                start_prepare_background(
+                    cfg,
+                    modules=selected,
+                    analysis_timeout=analysis_timeout,
+                    force_enrichment=force_enrichment,
+                )
+            )
+        return _research_ok(
+            prepare_decomp(
+                cfg,
+                module=module,
+                analysis_timeout=analysis_timeout,
                 force_enrichment=force_enrichment,
-            ))
-        return _research_ok(prepare_decomp(
-            cfg, module=module, analysis_timeout=analysis_timeout,
-            force_enrichment=force_enrichment,
-        ))
+            )
+        )
     except (DecompError, TypeError, ValueError) as exc:
         return _research_error(exc, operation="kdbg_decomp_prepare")
 
@@ -180,6 +203,7 @@ def kdbg_decomp_prepare(
 def kdbg_decomp_prepare_status(token: str = "") -> dict[str, Any]:
     """Read the latest or token-selected background preparation result."""
     from winbox.kdbg.decomp import DecompError, prepare_status
+
     try:
         return _research_ok(prepare_status(_kdbg_cfg_only(), token=token))
     except DecompError as exc:
@@ -190,10 +214,15 @@ def kdbg_decomp_prepare_status(token: str = "") -> dict[str, Any]:
 def kdbg_decomp_cancel(request_id: str = "", token: str = "") -> dict[str, Any]:
     """Cancel an active request or one exact background preparation token."""
     from winbox.kdbg.decomp import DecompError, cancel_decomp
+
     try:
-        return _research_ok(cancel_decomp(
-            _kdbg_cfg_only(), request_id=request_id, token=token,
-        ))
+        return _research_ok(
+            cancel_decomp(
+                _kdbg_cfg_only(),
+                request_id=request_id,
+                token=token,
+            )
+        )
     except DecompError as exc:
         return _research_error(exc, operation="kdbg_decomp_cancel")
 
@@ -237,7 +266,9 @@ def kdbg_ghidra_stop() -> dict[str, Any]:
 
 @mcp.tool()
 def kdbg_mem(
-    va: str, length: int = 64, decode: str = "hex",
+    va: str,
+    length: int = 64,
+    decode: str = "hex",
 ) -> dict[str, Any]:
     """Read LENGTH bytes at VA in the attached target's address space.
 
@@ -266,15 +297,13 @@ def kdbg_mem(
         elif d in ("utf-8", "utf8"):
             result["decoded"] = raw.decode("utf-8", errors="replace").rstrip("\x00")
         elif d == "ascii":
-            result["decoded"] = "".join(
-                chr(b) if 32 <= b < 127 else "." for b in raw
-            )
+            result["decoded"] = "".join(chr(b) if 32 <= b < 127 else "." for b in raw)
         elif d == "cstr":
             cut = raw.split(b"\x00", 1)[0]
             result["decoded"] = cut.decode("latin-1", errors="replace")
         elif d == "qwords":
             result["decoded"] = [
-                "0x{:016x}".format(int.from_bytes(raw[i:i+8], "little"))
+                "0x{:016x}".format(int.from_bytes(raw[i : i + 8], "little"))
                 for i in range(0, len(raw) - len(raw) % 8, 8)
             ]
         else:
@@ -314,13 +343,15 @@ def kdbg_context(
     """
     cfg = _kdbg_cfg_only()
     try:
-        return _research_ok(_kdbg_client(cfg).call(
-            "context",
-            disasm_count=disasm_count,
-            stack_qwords=stack_qwords,
-            bt_depth=bt_depth,
-            memory=memory or [],
-        ))
+        return _research_ok(
+            _kdbg_client(cfg).call(
+                "context",
+                disasm_count=disasm_count,
+                stack_qwords=stack_qwords,
+                bt_depth=bt_depth,
+                memory=memory or [],
+            )
+        )
     except _ClientError as e:
         return _research_error(e, operation="kdbg_context")
 

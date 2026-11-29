@@ -106,7 +106,8 @@ def parse_fpo(text: str) -> list[FpoRecord]:
                 if len(fields) != 9:
                     raise ValueError(f"expected 9 columns, got {len(fields)}")
                 rva, code, locals_, params, prolog, saved = (
-                    int(fields[0], 16), *(int(value, 10) for value in fields[1:6])
+                    int(fields[0], 16),
+                    *(int(value, 10) for value in fields[1:6]),
                 )
                 use_bp = _fpo_bool(fields[6])
                 frame_type = fields[8]
@@ -114,15 +115,21 @@ def parse_fpo(text: str) -> list[FpoRecord]:
                     recipe = "unsupported"
                 else:
                     recipe = "ebp-frame" if use_bp else "fpo-stack"
-                records.append(FpoRecord(
-                    rva=rva, code_size=code,
-                    locals_size=locals_ * 4, params_size=params * 4,
-                    prolog_size=prolog, saved_regs_size=saved * 4,
-                    source="pdb-old-fpo",
-                    recipe=recipe,
-                    use_bp=use_bp, has_seh=_fpo_bool(fields[7]),
-                    frame_type=frame_type,
-                ))
+                records.append(
+                    FpoRecord(
+                        rva=rva,
+                        code_size=code,
+                        locals_size=locals_ * 4,
+                        params_size=params * 4,
+                        prolog_size=prolog,
+                        saved_regs_size=saved * 4,
+                        source="pdb-old-fpo",
+                        recipe=recipe,
+                        use_bp=use_bp,
+                        has_seh=_fpo_bool(fields[7]),
+                        frame_type=frame_type,
+                    )
+                )
             else:
                 if len(fields) != 11:
                     raise ValueError(f"expected 11 columns, got {len(fields)}")
@@ -130,19 +137,24 @@ def parse_fpo(text: str) -> list[FpoRecord]:
                 if len(program) > _FPO_MAX_PROGRAM:
                     raise ValueError("frame program exceeds 4096 characters")
                 recipe, alignment = _frame_recipe(program)
-                records.append(FpoRecord(
-                    rva=int(fields[0], 16), code_size=int(fields[1], 10),
-                    locals_size=int(fields[2], 10),
-                    params_size=int(fields[3], 10),
-                    stack_size=int(fields[4], 10),
-                    prolog_size=int(fields[5], 10),
-                    saved_regs_size=int(fields[6], 10),
-                    source="pdb-frame-data", recipe=recipe,
-                    has_seh=_fpo_bool(fields[7]),
-                    has_cpp_eh=_fpo_bool(fields[8]),
-                    function_start=_fpo_bool(fields[9]),
-                    program=program, alignment=alignment,
-                ))
+                records.append(
+                    FpoRecord(
+                        rva=int(fields[0], 16),
+                        code_size=int(fields[1], 10),
+                        locals_size=int(fields[2], 10),
+                        params_size=int(fields[3], 10),
+                        stack_size=int(fields[4], 10),
+                        prolog_size=int(fields[5], 10),
+                        saved_regs_size=int(fields[6], 10),
+                        source="pdb-frame-data",
+                        recipe=recipe,
+                        has_seh=_fpo_bool(fields[7]),
+                        has_cpp_eh=_fpo_bool(fields[8]),
+                        function_start=_fpo_bool(fields[9]),
+                        program=program,
+                        alignment=alignment,
+                    )
+                )
         except ValueError as exc:
             raise PdbError(f"malformed {section} FPO row: {line[:160]} ({exc})") from exc
     records.sort(key=lambda item: (item.rva, item.source != "pdb-frame-data"))

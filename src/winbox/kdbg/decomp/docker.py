@@ -90,8 +90,11 @@ class DockerManager:
             raise DockerError("Docker CLI is not installed or not on PATH")
         try:
             result = subprocess.run(
-                ["docker", *args], text=True, capture_output=True,
-                timeout=timeout, check=False,
+                ["docker", *args],
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+                check=False,
             )
         except subprocess.TimeoutExpired as exc:
             raise DockerError(f"docker {' '.join(args[:2])} timed out") from exc
@@ -116,7 +119,7 @@ class DockerManager:
             info = values[0]
         except (json.JSONDecodeError, IndexError, TypeError) as exc:
             raise DockerError("Docker returned malformed image metadata") from exc
-        labels = ((info.get("Config") or {}).get("Labels") or {})
+        labels = (info.get("Config") or {}).get("Labels") or {}
         expected = {
             "io.winbox.component": "pyghidra",
             "io.winbox.worker-api": WORKER_API,
@@ -126,7 +129,8 @@ class DockerManager:
         if any(labels.get(key) != value for key, value in expected.items()):
             raise DockerError(f"image {IMAGE} is not an exact winbox service image")
         return {
-            "id": info.get("Id"), "created": info.get("Created"),
+            "id": info.get("Id"),
+            "created": info.get("Created"),
             "ghidra_version": labels.get("io.winbox.ghidra-version"),
             "pyghidra_version": labels.get("io.winbox.pyghidra-version"),
         }
@@ -137,15 +141,13 @@ class DockerManager:
             detail = (result.stderr or result.stdout).strip()
             if "No such container" in detail or "No such object" in detail:
                 return None
-            raise DockerError(
-                f"could not inspect PyGhidra container: {detail or 'unknown error'}"
-            )
+            raise DockerError(f"could not inspect PyGhidra container: {detail or 'unknown error'}")
         try:
             values = json.loads(result.stdout)
             info = values[0]
         except (json.JSONDecodeError, IndexError, TypeError) as exc:
             raise DockerError("Docker returned malformed container metadata") from exc
-        labels = ((info.get("Config") or {}).get("Labels") or {})
+        labels = (info.get("Config") or {}).get("Labels") or {}
         expected = {
             "io.winbox.component": "pyghidra",
             "io.winbox.state": _state_id(self.cfg),
@@ -176,9 +178,12 @@ class DockerManager:
     def status(self, *, timeout: float = 15.0) -> dict[str, Any]:
         available = shutil.which("docker") is not None
         result: dict[str, Any] = {
-            "backend": "docker", "docker_available": available,
-            "image": IMAGE, "container": self.name,
-            "image_installed": False, "container_running": False,
+            "backend": "docker",
+            "docker_available": available,
+            "image": IMAGE,
+            "container": self.name,
+            "image_installed": False,
+            "container_running": False,
             "configured_ghidra_version": GHIDRA_VERSION,
             "pyghidra_version": PYGHIDRA_VERSION,
             "worker_api": WORKER_API,
@@ -239,9 +244,7 @@ class DockerManager:
     def _start(self, *, wait_seconds: float) -> dict[str, Any]:
         image = self.image_info()
         if image is None:
-            raise DockerError(
-                f"PyGhidra image is not installed; run `winbox kdbg ghidra install`"
-            )
+            raise DockerError(f"PyGhidra image is not installed; run `winbox kdbg ghidra install`")
         root = _state_root(self.cfg)
         socket_name = f"decomp-{protocol_family()}.sock"
         session_name = f"decomp-{protocol_family()}.session.json"
@@ -249,7 +252,9 @@ class DockerManager:
         socket = root / socket_name
         existing = self.container_info()
         if (
-            existing and existing["running"] and existing["image"] == IMAGE
+            existing
+            and existing["running"]
+            and existing["image"] == IMAGE
             and existing.get("image_id") == image.get("id")
         ):
             if socket.is_socket():
@@ -266,9 +271,7 @@ class DockerManager:
                 if existing is None or not existing["running"]:
                     break
             if existing and existing["running"]:
-                raise DockerError(
-                    "PyGhidra container is running but its API socket is missing"
-                )
+                raise DockerError("PyGhidra container is running but its API socket is missing")
         if existing:
             if existing["running"]:
                 self._docker("stop", "--timeout", "15", self.name, timeout=30)
@@ -292,29 +295,68 @@ class DockerManager:
         uid, gid = os.getuid(), os.getgid()
         memory, cpus = resource_limits()
         command = [
-            "run", "--detach", "--platform", PLATFORM, "--name", self.name,
-            "--label", COMPONENT_LABEL,
-            "--label", f"io.winbox.state={_state_id(self.cfg)}",
-            "--label", f"io.winbox.owner-uid={uid}",
-            "--label", f"io.winbox.worker-api={WORKER_API}",
-            "--network", "none", "--read-only", "--cap-drop", "ALL",
-            "--security-opt", "no-new-privileges", "--pids-limit", "512",
-            "--memory", memory, "--memory-swap", memory, "--cpus", cpus,
-            "--log-opt", "max-size=10m", "--log-opt", "max-file=3",
-            "--stop-timeout", "30",
-            "--user", f"{uid}:{gid}",
-            "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,mode=1777,size=512m",
-            "--mount", f"type=bind,src={root},dst=/run/winbox",
-            "--mount", f"type=bind,src={cache},dst=/cache",
-            "--mount", f"type=bind,src={projects},dst=/projects",
+            "run",
+            "--detach",
+            "--platform",
+            PLATFORM,
+            "--name",
+            self.name,
+            "--label",
+            COMPONENT_LABEL,
+            "--label",
+            f"io.winbox.state={_state_id(self.cfg)}",
+            "--label",
+            f"io.winbox.owner-uid={uid}",
+            "--label",
+            f"io.winbox.worker-api={WORKER_API}",
+            "--network",
+            "none",
+            "--read-only",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "--pids-limit",
+            "512",
+            "--memory",
+            memory,
+            "--memory-swap",
+            memory,
+            "--cpus",
+            cpus,
+            "--log-opt",
+            "max-size=10m",
+            "--log-opt",
+            "max-file=3",
+            "--stop-timeout",
+            "30",
+            "--user",
+            f"{uid}:{gid}",
+            "--tmpfs",
+            "/tmp:rw,noexec,nosuid,nodev,mode=1777,size=512m",
+            "--mount",
+            f"type=bind,src={root},dst=/run/winbox",
+            "--mount",
+            f"type=bind,src={cache},dst=/cache",
+            "--mount",
+            f"type=bind,src={projects},dst=/projects",
             IMAGE,
-            "--socket", f"/run/winbox/{socket_name}",
-            "--lock", f"/run/winbox/{lock_name}",
-            "--session", f"/run/winbox/{session_name}",
-            "--cache", "/cache", "--projects", "/projects",
-            "--ghidra-install-dir", "/opt/ghidra",
-            "--backend", "docker",
-            "--max-open-programs", str(open_program_limit()),
+            "--socket",
+            f"/run/winbox/{socket_name}",
+            "--lock",
+            f"/run/winbox/{lock_name}",
+            "--session",
+            f"/run/winbox/{session_name}",
+            "--cache",
+            "/cache",
+            "--projects",
+            "/projects",
+            "--ghidra-install-dir",
+            "/opt/ghidra",
+            "--backend",
+            "docker",
+            "--max-open-programs",
+            str(open_program_limit()),
         ]
         self._docker(*command, timeout=60)
         deadline = time.monotonic() + max(1.0, wait_seconds)
@@ -354,7 +396,11 @@ class DockerManager:
 
     def logs(self, *, tail: int = 100) -> str:
         result = self._docker(
-            "logs", "--tail", str(max(1, min(int(tail), 1000))), self.name,
-            timeout=15, check=False,
+            "logs",
+            "--tail",
+            str(max(1, min(int(tail), 1000))),
+            self.name,
+            timeout=15,
+            check=False,
         )
         return (result.stdout + result.stderr)[-16000:].strip()

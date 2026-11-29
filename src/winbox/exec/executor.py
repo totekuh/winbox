@@ -122,12 +122,17 @@ def run_command(
             result = ga.exec(full_cmd, timeout=timeout)
         else:
             result = ga.exec(
-                full_cmd, timeout=timeout, user=user, password=password,
+                full_cmd,
+                timeout=timeout,
+                user=user,
+                password=password,
             )
         if "handle is invalid" not in result.stdout.lower() + result.stderr.lower():
             break
         if attempt < max_retries - 1:
-            console.print(f"[yellow][!][/] GA pipe race detected, retrying ({attempt + 1}/{max_retries})...")
+            console.print(
+                f"[yellow][!][/] GA pipe race detected, retrying ({attempt + 1}/{max_retries})..."
+            )
             time.sleep(0.5)
     assert result is not None  # the loop body runs at least once
 
@@ -188,14 +193,18 @@ def run_command_bg(
                 pid = ga.exec_background(tagged)
             else:
                 pid = ga.exec_background(
-                    tagged, user=user, password=password,
+                    tagged,
+                    user=user,
+                    password=password,
                 )
             mode = JobMode.BUFFERED
             job_nonce = nonce
         return Job(
-            id=job_id, pid=pid,
+            id=job_id,
+            pid=pid,
             command=f"{resolved} {args_str}".strip(),
-            mode=mode, nonce=job_nonce,
+            mode=mode,
+            nonce=job_nonce,
         )
 
     return store.claim(_spawn)

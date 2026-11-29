@@ -58,14 +58,14 @@ def guestfish(disk_path: Path, commands: list[str]) -> None:
     script = "run\n" + "\n".join(commands) + "\n"
     result = subprocess.run(
         ["guestfish", "--rw", "-a", str(disk_path)],
-        input=script, text=True, capture_output=True, env=_env(), check=False,
+        input=script,
+        text=True,
+        capture_output=True,
+        env=_env(),
+        check=False,
     )
     if result.returncode != 0:
-        msg = (
-            result.stderr.strip()
-            or result.stdout.strip()
-            or f"exit {result.returncode}"
-        )
+        msg = result.stderr.strip() or result.stdout.strip() or f"exit {result.returncode}"
         raise OfflineRegistryError(f"guestfish failed: {msg}")
 
 
@@ -116,9 +116,10 @@ def merge_hive(
         _require_valid_hive(local_hive, "downloaded")
 
         merge = subprocess.run(
-            ["hivexregedit", "--merge", "--prefix", prefix,
-             str(local_hive), str(reg_file)],
-            capture_output=True, text=True, check=False,
+            ["hivexregedit", "--merge", "--prefix", prefix, str(local_hive), str(reg_file)],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if merge.returncode != 0:
             raise OfflineRegistryError(
@@ -137,13 +138,16 @@ def merge_hive(
         # consistent hive. The previous "upload straight over the hive, then rm
         # logs" order could leave a half-written hive with its logs already gone.
         staging = f"{hive}.winbox-new"
-        guestfish(disk_path, [
-            f"mount {win_part} /",
-            f"upload {local_hive} {staging}",
-            f"rm-f {hive}.LOG1",
-            f"rm-f {hive}.LOG2",
-            f"mv {staging} {hive}",
-        ])
+        guestfish(
+            disk_path,
+            [
+                f"mount {win_part} /",
+                f"upload {local_hive} {staging}",
+                f"rm-f {hive}.LOG1",
+                f"rm-f {hive}.LOG2",
+                f"mv {staging} {hive}",
+            ],
+        )
 
 
 # A Windows registry hive begins with the "regf" magic. A file that doesn't is
@@ -181,27 +185,35 @@ def read_current_control_set(disk_path: Path, win_part: str) -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         local_hive = Path(tmp) / "SYSTEM"
-        guestfish(disk_path, [
-            f"mount {win_part} /",
-            f"download {SYSTEM_HIVE} {local_hive}",
-        ])
+        guestfish(
+            disk_path,
+            [
+                f"mount {win_part} /",
+                f"download {SYSTEM_HIVE} {local_hive}",
+            ],
+        )
         result = subprocess.run(
-            ["hivexregedit", "--export",
-             "--prefix", "HKEY_LOCAL_MACHINE\\SYSTEM",
-             str(local_hive), "Select"],
-            capture_output=True, text=True, check=False,
+            [
+                "hivexregedit",
+                "--export",
+                "--prefix",
+                "HKEY_LOCAL_MACHINE\\SYSTEM",
+                str(local_hive),
+                "Select",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if result.returncode != 0:
             raise OfflineRegistryError(
-                f"hivexregedit export Select failed: "
-                f"{result.stderr.strip() or 'unknown error'}"
+                f"hivexregedit export Select failed: {result.stderr.strip() or 'unknown error'}"
             )
         import re
+
         match = re.search(r'"Current"=dword:([0-9a-fA-F]+)', result.stdout)
         if not match:
-            raise OfflineRegistryError(
-                "Select\\Current not found in SYSTEM hive export"
-            )
+            raise OfflineRegistryError("Select\\Current not found in SYSTEM hive export")
         return int(match.group(1), 16)
 
 

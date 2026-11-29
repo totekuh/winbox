@@ -72,14 +72,16 @@ def collect_doctor(
     }
     try:
         info = SymbolStore(cfg.symbols_dir).info("nt")
-        symbols.update({
-            "available": True,
-            "build": info.build or None,
-            "base": f"0x{info.base:016x}" if info.base else None,
-            "symbol_count": info.symbol_count,
-            "type_count": info.type_count,
-            "identity": "cached_unverified",
-        })
+        symbols.update(
+            {
+                "available": True,
+                "build": info.build or None,
+                "base": f"0x{info.base:016x}" if info.base else None,
+                "symbol_count": info.symbol_count,
+                "type_count": info.type_count,
+                "identity": "cached_unverified",
+            }
+        )
     except (OSError, ValueError, KeyError, SymbolStoreError) as exc:
         symbols["error"] = str(exc)
 

@@ -23,8 +23,11 @@ def ad_ou() -> None:
 @click.option("--path", default=None, help="Parent OU distinguished name.")
 @needs_vm()
 def ou_create(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    name: str, path: str | None,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    name: str,
+    path: str | None,
 ) -> None:
     """Create an organizational unit.
 
@@ -40,8 +43,7 @@ def ou_create(
             raise click.BadParameter(err)
 
     result = ga.exec_powershell(
-        render_ps("ad_ou_create", ou_name=ps_quote(name),
-                  path=ps_quote(path or "")),
+        render_ps("ad_ou_create", ou_name=ps_quote(name), path=ps_quote(path or "")),
         timeout=30,
     )
     if result.exitcode != 0:
@@ -54,7 +56,9 @@ def ou_create(
 @click.argument("dn")
 @needs_vm()
 def ou_delete(
-    cfg: Config, vm: VM, ga: GuestAgent,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
     dn: str,
 ) -> None:
     """Delete an organizational unit by distinguished name."""

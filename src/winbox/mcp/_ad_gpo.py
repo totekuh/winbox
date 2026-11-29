@@ -75,23 +75,29 @@ def ad_gpo_edit(
 
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("ad_gpo_edit",
-                      gpo_name=ps_quote(name), key=ps_quote(key),
-                      value_name=ps_quote(value_name),
-                      reg_type=reg_type, value=ps_quote(value)),
+            render_ps(
+                "ad_gpo_edit",
+                gpo_name=ps_quote(name),
+                key=ps_quote(key),
+                value_name=ps_quote(value_name),
+                reg_type=reg_type,
+                value=ps_quote(value),
+            ),
             timeout=timeout,
         )
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "name": name,
-        "key": key,
-        "value_name": value_name,
-        "reg_type": reg_type,
-        "value": value,
-        "updated": True,
-    })
+    return _json.dumps(
+        {
+            "name": name,
+            "key": key,
+            "value_name": value_name,
+            "reg_type": reg_type,
+            "value": value,
+            "updated": True,
+        }
+    )
 
 
 @mcp.tool()
@@ -163,8 +169,7 @@ def ad_gpo_link(name: str, target: str, timeout: int = 30) -> str:
 
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("ad_gpo_link", gpo_name=ps_quote(name),
-                      target=ps_quote(target)),
+            render_ps("ad_gpo_link", gpo_name=ps_quote(name), target=ps_quote(target)),
             timeout=timeout,
         )
     if result.exitcode != 0:

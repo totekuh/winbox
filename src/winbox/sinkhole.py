@@ -137,8 +137,9 @@ class DNSQuery:
 
     __slots__ = ("txid", "flags", "qname", "qtype", "qclass", "question")
 
-    def __init__(self, txid: int, flags: int, qname: str, qtype: int,
-                 qclass: int, question: bytes) -> None:
+    def __init__(
+        self, txid: int, flags: int, qname: str, qtype: int, qclass: int, question: bytes
+    ) -> None:
         self.txid = txid
         self.flags = flags
         self.qname = qname
@@ -200,10 +201,10 @@ def build_response(query: DNSQuery, sink_ip: str, *, ttl: int = DEFAULT_TTL) -> 
         "!HHHHHH",
         query.txid,
         resp_flags,
-        1,        # qdcount
+        1,  # qdcount
         ancount,  # ancount
-        0,        # nscount
-        0,        # arcount
+        0,  # nscount
+        0,  # arcount
     )
     return header + query.question + answer
 
@@ -211,16 +212,24 @@ def build_response(query: DNSQuery, sink_ip: str, *, ttl: int = DEFAULT_TTL) -> 
 def qtype_name(qtype: int) -> str:
     """Human-readable record type for the query log."""
     return {
-        1: "A", 2: "NS", 5: "CNAME", 6: "SOA", 12: "PTR", 15: "MX",
-        16: "TXT", 28: "AAAA", 33: "SRV", 65: "HTTPS", 255: "ANY",
+        1: "A",
+        2: "NS",
+        5: "CNAME",
+        6: "SOA",
+        12: "PTR",
+        15: "MX",
+        16: "TXT",
+        28: "AAAA",
+        33: "SRV",
+        65: "HTTPS",
+        255: "ANY",
     }.get(qtype, f"TYPE{qtype}")
 
 
 # ─── query logging ─────────────────────────────────────────────────────────────
 
 
-def format_log_line(qname: str, qtype: int, client_ip: str,
-                     *, when: datetime | None = None) -> str:
+def format_log_line(qname: str, qtype: int, client_ip: str, *, when: datetime | None = None) -> str:
     """Build one greppable query-log line.
 
     Format (tab-aligned, one query per line)::
@@ -242,10 +251,7 @@ def _sanitize_qname(name: str) -> str:
     newline through literally. Unescaped, a malicious A query could embed a
     newline and forge whole log lines (or a tab and shift columns). Replace
     anything non-printable — or a literal tab — with a ``\\xNN`` escape."""
-    return "".join(
-        c if (c.isprintable() and c != "\t") else f"\\x{ord(c):02x}"
-        for c in name
-    )
+    return "".join(c if (c.isprintable() and c != "\t") else f"\\x{ord(c):02x}" for c in name)
 
 
 def append_log(path: Path, line: str) -> None:
@@ -289,8 +295,9 @@ class SinkholeServer(socketserver.UDPServer):
 
     allow_reuse_address = True
 
-    def __init__(self, bind_ip: str, port: int, sink_ip: str,
-                 log_file: Path, *, ttl: int = DEFAULT_TTL) -> None:
+    def __init__(
+        self, bind_ip: str, port: int, sink_ip: str, log_file: Path, *, ttl: int = DEFAULT_TTL
+    ) -> None:
         # Validate up front. build_response() does IPv4Address(sink_ip) per A
         # query outside the handler's try/except, so a non-IPv4 sink_ip (an
         # IPv6 literal or hostname in cfg.host_ip) would raise on every query
@@ -308,9 +315,14 @@ class SinkholeServer(socketserver.UDPServer):
         super().__init__((bind_ip, port), _SinkholeHandler)
 
 
-def serve(cfg: Config, *, sink_ip: str | None = None,
-          bind_ip: str | None = None, port: int = DNS_PORT,
-          ttl: int = DEFAULT_TTL) -> None:
+def serve(
+    cfg: Config,
+    *,
+    sink_ip: str | None = None,
+    bind_ip: str | None = None,
+    port: int = DNS_PORT,
+    ttl: int = DEFAULT_TTL,
+) -> None:
     """Run the DNS sinkhole in the FOREGROUND until SIGTERM/SIGINT.
 
     Blocks. Used both directly (foreground debugging) and as the body of the

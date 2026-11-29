@@ -21,17 +21,24 @@ _STAGING_SUBDIR = ".msi"
 _SUCCESS_EXITCODES = {0, 3010}
 
 
-@click.command("msi", context_settings=dict(
-    ignore_unknown_options=True,
-    allow_interspersed_args=False,
-))
+@click.command(
+    "msi",
+    context_settings=dict(
+        ignore_unknown_options=True,
+        allow_interspersed_args=False,
+    ),
+)
 @click.argument("msi_path", type=click.Path(exists=True, dir_okay=False))
 @click.argument("extra", nargs=-1, type=click.UNPROCESSED)
 @click.option("--timeout", default=600, help="Install timeout in seconds.")
 @needs_vm()
 def msi(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    msi_path: str, extra: tuple[str, ...], timeout: int,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    msi_path: str,
+    extra: tuple[str, ...],
+    timeout: int,
 ) -> None:
     """Install an MSI package on the VM.
 

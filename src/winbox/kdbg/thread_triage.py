@@ -116,19 +116,29 @@ def _suspicious_starts(
             ("win32_start_address", attribution.win32_start_address),
         ):
             if value.mapping == "kernel_unmapped" and kernel_trusted:
-                rows.append({
-                    "pid": process.pid, "process_name": process.name,
-                    "tid": thread.tid, "ethread": f"0x{thread.ethread:016x}",
-                    "field": field, "address": f"0x{value.address:016x}",
-                    "mapping": value.mapping,
-                })
+                rows.append(
+                    {
+                        "pid": process.pid,
+                        "process_name": process.name,
+                        "tid": thread.tid,
+                        "ethread": f"0x{thread.ethread:016x}",
+                        "field": field,
+                        "address": f"0x{value.address:016x}",
+                        "mapping": value.mapping,
+                    }
+                )
             elif value.mapping == "user_not_in_loader_module" and user_trusted:
-                rows.append({
-                    "pid": process.pid, "process_name": process.name,
-                    "tid": thread.tid, "ethread": f"0x{thread.ethread:016x}",
-                    "field": field, "address": f"0x{value.address:016x}",
-                    "mapping": value.mapping,
-                })
+                rows.append(
+                    {
+                        "pid": process.pid,
+                        "process_name": process.name,
+                        "tid": thread.tid,
+                        "ethread": f"0x{thread.ethread:016x}",
+                        "field": field,
+                        "address": f"0x{value.address:016x}",
+                        "mapping": value.mapping,
+                    }
+                )
     return rows
 
 
@@ -150,10 +160,16 @@ def triage_all_process_threads(
     """
     process_cap = _bounded(process_cap, name="process_cap", low=1, high=MAX_PROCESS_CAP)
     total_thread_cap = _bounded(
-        total_thread_cap, name="total_thread_cap", low=1, high=MAX_TOTAL_THREAD_CAP,
+        total_thread_cap,
+        name="total_thread_cap",
+        low=1,
+        high=MAX_TOTAL_THREAD_CAP,
     )
     sample_per_process = _bounded(
-        sample_per_process, name="sample_per_process", low=1, high=MAX_SAMPLE_PER_PROCESS,
+        sample_per_process,
+        name="sample_per_process",
+        low=1,
+        high=MAX_SAMPLE_PER_PROCESS,
     )
     result_limit = _bounded(result_limit, name="result_limit", low=1, high=MAX_RESULT_LIMIT)
     if not isinstance(resolve, bool):
@@ -189,29 +205,40 @@ def triage_all_process_threads(
             budget_exhausted = True
             break
         walked = list_threads(
-            vm_name, store, process, cache=cache,
+            vm_name,
+            store,
+            process,
+            cache=cache,
             max_threads=min(remaining, MAX_THREADS_PER_PROCESS),
         )
         processed += 1
         total_threads += len(walked.threads)
         selected = select_threads(
-            walked.threads, sort="context-switches", limit=sample_per_process,
+            walked.threads,
+            sort="context-switches",
+            limit=sample_per_process,
         )
         attributions: dict[int, Any] = {}
         warnings: tuple[str, ...] = ()
         if resolve:
             try:
                 attributions, warnings = resolve_thread_start_addresses(
-                    vm_name, store, process, selected.threads, cache=cache,
+                    vm_name,
+                    store,
+                    process,
+                    selected.threads,
+                    cache=cache,
                     kernel_modules=kernel_modules,
                 )
             except (HmpError, PageWalkError, SymbolStoreError) as exc:
                 warnings = (f"start attribution unavailable: {exc}",)
-        attribution_warnings.extend(
-            f"pid {process.pid}: {warning}" for warning in warnings
-        )
-        kernel_trusted = resolve and kernel_error is None and not any(
-            warning.startswith("kernel module attribution unavailable") for warning in warnings
+        attribution_warnings.extend(f"pid {process.pid}: {warning}" for warning in warnings)
+        kernel_trusted = (
+            resolve
+            and kernel_error is None
+            and not any(
+                warning.startswith("kernel module attribution unavailable") for warning in warnings
+            )
         )
         user_trusted = resolve and not any(
             warning.startswith("user module attribution unavailable") for warning in warnings
@@ -243,18 +270,29 @@ def triage_all_process_threads(
             newest.append(_thread_ref(process_newest, process=process))
         busiest.extend(
             _thread_ref(
-                thread, process=process, attribution=attributions.get(thread.ethread),
-            ) for thread in selected.threads
+                thread,
+                process=process,
+                attribution=attributions.get(thread.ethread),
+            )
+            for thread in selected.threads
         )
-        suspicious.extend(_suspicious_starts(
-            process, selected.threads, attributions,
-            kernel_trusted=kernel_trusted, user_trusted=user_trusted,
-        ))
+        suspicious.extend(
+            _suspicious_starts(
+                process,
+                selected.threads,
+                attributions,
+                kernel_trusted=kernel_trusted,
+                user_trusted=user_trusted,
+            )
+        )
         if not walked.complete:
-            partial_processes.append({
-                "pid": process.pid, "name": process.name,
-                "truncation": thread_walk_truncation(walked),
-            })
+            partial_processes.append(
+                {
+                    "pid": process.pid,
+                    "name": process.name,
+                    "truncation": thread_walk_truncation(walked),
+                }
+            )
         if total_threads >= total_thread_cap:
             budget_exhausted = processed < len(selected_processes)
             break

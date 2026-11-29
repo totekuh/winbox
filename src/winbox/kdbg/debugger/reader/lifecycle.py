@@ -38,6 +38,7 @@ def _acquire_lock(cfg: Config) -> int:
     fd = os.open(lock_path(cfg), os.O_RDWR | os.O_CREAT, 0o600)
     try:
         import fcntl
+
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError as exc:
         os.close(fd)
@@ -69,12 +70,12 @@ def _bind_listener(cfg: Config) -> socket.socket:
 
 def _open_rsp(cfg: Config, port: int) -> RspClient:
     if gdbstub_has_client(port):
-        raise ReaderError(
-            "gdbstub already has a client; detach the interactive debugger first"
-        )
+        raise ReaderError("gdbstub already has a client; detach the interactive debugger first")
     if not probe_port("127.0.0.1", port):
         rc, out, err = hmp(
-            cfg.vm_name, f"gdbserver tcp:127.0.0.1:{port}", mode="tuple",
+            cfg.vm_name,
+            f"gdbserver tcp:127.0.0.1:{port}",
+            mode="tuple",
         )
         if rc:
             raise ReaderError(err or out or "failed to start gdbserver")
@@ -117,6 +118,7 @@ def _fork_reader(cfg: Config, port: int) -> int:
         raise ReaderError(status.removeprefix("ERR: ") or "reader broker failed")
 
     os.close(pipe_r)
+
     class _StartupCancelled(Exception):
         pass
 
@@ -138,14 +140,22 @@ def _fork_reader(cfg: Config, port: int) -> int:
         guest_running = True
         listener = _bind_listener(cfg)
         reader_session_path = session_path(cfg)
-        reader_session_path.write_text(json.dumps({
-            "pid": os.getpid(), "port": port, "vm_name": cfg.vm_name,
-            "cet_safe": True,
-            "started": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        }), encoding="utf-8")
+        reader_session_path.write_text(
+            json.dumps(
+                {
+                    "pid": os.getpid(),
+                    "port": port,
+                    "vm_name": cfg.vm_name,
+                    "cet_safe": True,
+                    "started": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                }
+            ),
+            encoding="utf-8",
+        )
         os.chmod(reader_session_path, 0o600)
 
         broker = _ReaderBroker(cfg, rsp, port)
+
         def _signal(_signum, _frame):
             broker.shutdown_requested = True
 
@@ -193,11 +203,13 @@ def ensure_reader(cfg: Config, *, port: int = _DEFAULT_PORT) -> None:
             return
         stop_reader(cfg)
     from winbox.kdbg.debugger.client import DaemonClient
+
     if DaemonClient(cfg).session_alive():
         raise ReaderError(
             "interactive kdbg session owns the gdbstub; detach it before a standalone walk"
         )
     from winbox.kdbg.cet import CetSafetyError, require_safe
+
     try:
         require_safe(cfg)
     except CetSafetyError as exc:
@@ -259,9 +271,7 @@ def stop_reader(
             term_grace=term_grace,
             kill_grace=kill_grace,
         ):
-            raise ReaderError(
-                f"reader daemon pid={pid} survived SIGKILL; gdbstub may be stuck"
-            )
+            raise ReaderError(f"reader daemon pid={pid} survived SIGKILL; gdbstub may be stuck")
 
     # Confirmed dead. Tidy stale runtime files (self-heals anyway; lock untouched).
     with suppress(OSError):
@@ -289,7 +299,8 @@ def debug_snapshot(
         try:
             snapshot = (
                 _RemoteSnapshot.connect(cfg)
-                if budget is None else _RemoteSnapshot.connect(cfg, budget=budget)
+                if budget is None
+                else _RemoteSnapshot.connect(cfg, budget=budget)
             )
             break
         except (OSError, ReaderError) as exc:
@@ -315,9 +326,13 @@ def debug_snapshot(
         finally:
             try:
                 from winbox.kdbg.telemetry import record_snapshot_operation
+
                 record_snapshot_operation(
-                    cfg, operation=operation, outcome=outcome,
-                    snapshot_metadata=snapshot.operation_metadata(), error_code=error_code,
+                    cfg,
+                    operation=operation,
+                    outcome=outcome,
+                    snapshot_metadata=snapshot.operation_metadata(),
+                    error_code=error_code,
                 )
             except Exception:
                 pass
@@ -334,7 +349,13 @@ def debug_snapshot_for_vm(vm_name: str) -> Iterator[DebugSnapshot]:
 
 
 _TRANSIENT_READ_SIGNS = (
-    "e14", "m failed", "not present", "pml4e", "pdpte", "pde not", "pte not",
+    "e14",
+    "m failed",
+    "not present",
+    "pml4e",
+    "pdpte",
+    "pde not",
+    "pte not",
 )
 _SNAPSHOT_OP_RETRIES = 3
 
@@ -362,6 +383,7 @@ def snapshot_operation(func):
     operation. Only standalone calls retry; when a caller already owns the
     active snapshot the read is part of their coherent stop and must surface.
     """
+
     def wrapped(vm_name: str, *args, **kwargs):
         for attempt in range(_SNAPSHOT_OP_RETRIES):
             caller_owns_snapshot = current_snapshot(vm_name) is not None
@@ -373,6 +395,7 @@ def snapshot_operation(func):
                 if caller_owns_snapshot or last or not _is_transient_read_error(exc):
                     raise
                 time.sleep(0.15 * (attempt + 1))
+
     wrapped.__name__ = func.__name__
     wrapped.__doc__ = func.__doc__
     wrapped.__module__ = func.__module__

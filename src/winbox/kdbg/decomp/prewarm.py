@@ -41,14 +41,19 @@ def main() -> int:
     started = time.time()
     state = {
         "schema": PREPARE_JOB_SCHEMA,
-        "token": args.token, "state": "running", "pid": os.getpid(),
+        "token": args.token,
+        "state": "running",
+        "pid": os.getpid(),
         "nonce": args.nonce,
         "process_start_ticks": _process_start_ticks(os.getpid()),
-        "modules": args.module[:256], "started_at": started,
-        "heartbeat_at": started, "cancellation_state": "not_requested",
+        "modules": args.module[:256],
+        "started_at": started,
+        "heartbeat_at": started,
+        "cancellation_state": "not_requested",
         "analysis_timeout": args.analysis_timeout,
         "force_enrichment": args.force_enrichment,
-        "current_request_id": "", "current_module": "",
+        "current_request_id": "",
+        "current_module": "",
     }
     state_lock = threading.Lock()
     done = threading.Event()
@@ -93,17 +98,17 @@ def main() -> int:
             if now >= next_heartbeat:
                 publish(
                     state="cancelling" if cancelled.is_set() else "running",
-                    cancellation_state=(
-                        "requested" if cancelled.is_set() else "not_requested"
-                    ),
+                    cancellation_state=("requested" if cancelled.is_set() else "not_requested"),
                     heartbeat_at=now,
                 )
                 next_heartbeat = now + 1.0
 
     def progress(value: dict) -> None:
         publish(
-            heartbeat_at=time.time(), current_module=value.get("module", ""),
-            current_index=value.get("index"), total_modules=value.get("total"),
+            heartbeat_at=time.time(),
+            current_module=value.get("module", ""),
+            current_index=value.get("index"),
+            total_modules=value.get("total"),
             current_request_id=value.get("request_id", ""),
             module_state=value.get("state", ""),
         )
@@ -122,27 +127,35 @@ def main() -> int:
     watcher.start()
     try:
         result = prepare_decomp(
-            cfg, module=args.module, analysis_timeout=args.analysis_timeout,
+            cfg,
+            module=args.module,
+            analysis_timeout=args.analysis_timeout,
             force_enrichment=args.force_enrichment,
-            progress=progress, cancel_requested=cancelled.is_set,
+            progress=progress,
+            cancel_requested=cancelled.is_set,
         )
         final_state = (
-            "cancelled" if cancelled.is_set()
-            else "completed" if not result["failed"] else "partial"
+            "cancelled"
+            if cancelled.is_set()
+            else "completed"
+            if not result["failed"]
+            else "partial"
         )
         done.set()
         publish(
-            state=final_state, completed_at=time.time(), result=result,
-            heartbeat_at=time.time(), current_request_id="",
-            cancellation_state=(
-                "completed" if cancelled.is_set() else "not_requested"
-            ),
+            state=final_state,
+            completed_at=time.time(),
+            result=result,
+            heartbeat_at=time.time(),
+            current_request_id="",
+            cancellation_state=("completed" if cancelled.is_set() else "not_requested"),
         )
     except BaseException as exc:
         done.set()
         publish(
             state="cancelled" if cancelled.is_set() else "failed",
-            completed_at=time.time(), heartbeat_at=time.time(),
+            completed_at=time.time(),
+            heartbeat_at=time.time(),
             current_request_id="",
             error={
                 "code": str(getattr(exc, "code", None) or "operation_failed")[:64],

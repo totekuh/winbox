@@ -17,8 +17,8 @@ def _recover_function(api, program, address, rva: int, hint):
     if hint_rva < 0 or hint_rva > rva or offset > 64 * 1024:
         return None, "none"
     image_base = int(program.getImageBase().getOffset())
-    hint_address = program.getAddressFactory().getDefaultAddressSpace().getAddress(
-        image_base + hint_rva
+    hint_address = (
+        program.getAddressFactory().getDefaultAddressSpace().getAddress(image_base + hint_rva)
     )
     memory = program.getMemory()
     if not memory.contains(hint_address):

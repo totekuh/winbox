@@ -24,14 +24,12 @@ def cached_pdb_path(cfg: Config, store: SymbolStore, module: str) -> Path:
     build = data.get("build", "")
     if not image or not build:
         raise SymbolLoadError(
-            f"module {module!r} has no image/build metadata — "
-            f"re-run `winbox kdbg symbols`"
+            f"module {module!r} has no image/build metadata — re-run `winbox kdbg symbols`"
         )
     path = cfg.symbols_dir / f"{Path(image).stem}_{build}.pdb"
     if not path.exists():
         raise SymbolLoadError(
-            f"cached PDB missing for {module!r} at {path} — "
-            f"re-run `winbox kdbg symbols`"
+            f"cached PDB missing for {module!r} at {path} — re-run `winbox kdbg symbols`"
         )
     return path
 
@@ -107,7 +105,8 @@ def ensure_nt_base_current(cfg: Config, store: SymbolStore) -> bool:
     if cached:
         logger.info(
             "nt base moved 0x%x -> 0x%x (ASLR, typically a VM reboot); refreshed",
-            cached, live,
+            cached,
+            live,
         )
     else:
         logger.info("nt base established at 0x%x (no cached base)", live)

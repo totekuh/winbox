@@ -52,13 +52,10 @@ def net_isolate(ctx: click.Context) -> None:
             vm.net_set_link("up")
         except RuntimeError as e:
             console.print(
-                "[red][-][/] nwfilter attached, but the NIC link could not be "
-                "brought up:"
+                "[red][-][/] nwfilter attached, but the NIC link could not be brought up:"
             )
             console.print(f"    {e}", markup=False, highlight=False)
-            console.print(
-                "    Isolation is not active yet, and the VM may boot with no NIC."
-            )
+            console.print("    Isolation is not active yet, and the VM may boot with no NIC.")
             raise SystemExit(1)
         if live == "down":
             console.print(
@@ -105,9 +102,7 @@ def net_unplug(ctx: click.Context) -> None:
         )
         raise SystemExit(1)
 
-    console.print(
-        "[green][+][/] NIC unplugged — VM is fully air-gapped (live + next boot)"
-    )
+    console.print("[green][+][/] NIC unplugged — VM is fully air-gapped (live + next boot)")
     console.print("    Undo with: [bold]winbox net connect[/]")
 
 
@@ -146,8 +141,7 @@ def net_connect(ctx: click.Context) -> None:
     if live == "down":
         try:
             ga.exec_powershell(
-                "Restart-NetAdapter -Name (Get-NetAdapter | Select -First 1).Name "
-                "-Confirm:$false",
+                "Restart-NetAdapter -Name (Get-NetAdapter | Select -First 1).Name -Confirm:$false",
                 timeout=30,
             )
         except GuestAgentError as e:
@@ -196,8 +190,7 @@ def net_status(ctx: click.Context) -> None:
 
     if not ns.vm_running:
         console.print(
-            f"[yellow][!][/] VM is not running (state: {ns.vm_state}) — "
-            "showing next-boot state"
+            f"[yellow][!][/] VM is not running (state: {ns.vm_state}) — showing next-boot state"
         )
 
     def _color(link: str) -> str:

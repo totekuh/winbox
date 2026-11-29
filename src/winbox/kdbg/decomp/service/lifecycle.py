@@ -23,11 +23,15 @@ def worker_status(cfg: Config) -> dict[str, Any]:
 
 
 def cancel_decomp(
-    cfg: Config, *, request_id: str = "", token: str = "",
+    cfg: Config,
+    *,
+    request_id: str = "",
+    token: str = "",
 ) -> dict[str, Any]:
     if request_id and token:
         raise DecompError(
-            "request_id and token are mutually exclusive", code="invalid_argument",
+            "request_id and token are mutually exclusive",
+            code="invalid_argument",
         )
     if token:
         return cancel_prepare_job(cfg, token=token)
@@ -51,9 +55,7 @@ def start_service(cfg: Config) -> dict[str, Any]:
     manager = DockerManager(cfg)
     try:
         if manager.image_info() is None:
-            raise DockerError(
-                "PyGhidra image is not installed; run `winbox kdbg ghidra install`"
-            )
+            raise DockerError("PyGhidra image is not installed; run `winbox kdbg ghidra install`")
         DecompClient(cfg).ensure_selected_backend()
         result = manager.start()
     except DockerError as exc:

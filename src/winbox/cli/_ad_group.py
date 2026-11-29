@@ -27,14 +27,20 @@ def ad_group() -> None:
 @ad_group.command("create")
 @click.argument("name")
 @click.option(
-    "--scope", type=click.Choice(["Global", "Universal", "DomainLocal"]),
-    default="Global", help="Group scope (default: Global).",
+    "--scope",
+    type=click.Choice(["Global", "Universal", "DomainLocal"]),
+    default="Global",
+    help="Group scope (default: Global).",
 )
 @click.option("--ou", default=None, help="OU distinguished name.")
 @needs_vm()
 def group_create(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    name: str, scope: str, ou: str | None,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    name: str,
+    scope: str,
+    ou: str | None,
 ) -> None:
     """Create an AD security group.
 
@@ -51,9 +57,7 @@ def group_create(
             raise click.BadParameter(err)
 
     result = ga.exec_powershell(
-        render_ps("ad_group_create",
-                  group_name=ps_quote(name), scope=scope,
-                  ou=ps_quote(ou or "")),
+        render_ps("ad_group_create", group_name=ps_quote(name), scope=scope, ou=ps_quote(ou or "")),
         timeout=30,
     )
     if result.exitcode != 0:
@@ -66,7 +70,9 @@ def group_create(
 @click.argument("name")
 @needs_vm()
 def group_delete(
-    cfg: Config, vm: VM, ga: GuestAgent,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
     name: str,
 ) -> None:
     """Delete an AD group."""
@@ -107,8 +113,11 @@ def group_list(cfg: Config, vm: VM, ga: GuestAgent) -> None:
 @click.argument("member")
 @needs_vm()
 def group_add_member(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    group: str, member: str,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    group: str,
+    member: str,
 ) -> None:
     """Add a member to an AD group.
 
@@ -120,8 +129,7 @@ def group_add_member(
     _validate_group_name(group)
 
     result = ga.exec_powershell(
-        render_ps("ad_group_add_member",
-                  group=ps_quote(group), member=ps_quote(member)),
+        render_ps("ad_group_add_member", group=ps_quote(group), member=ps_quote(member)),
         timeout=30,
     )
     if result.exitcode != 0:
@@ -135,16 +143,18 @@ def group_add_member(
 @click.argument("member")
 @needs_vm()
 def group_remove_member(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    group: str, member: str,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    group: str,
+    member: str,
 ) -> None:
     """Remove a member from an AD group."""
     _require_server(cfg)
     _validate_group_name(group)
 
     result = ga.exec_powershell(
-        render_ps("ad_group_remove_member",
-                  group=ps_quote(group), member=ps_quote(member)),
+        render_ps("ad_group_remove_member", group=ps_quote(group), member=ps_quote(member)),
         timeout=30,
     )
     if result.exitcode != 0:

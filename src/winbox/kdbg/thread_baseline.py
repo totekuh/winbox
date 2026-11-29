@@ -137,8 +137,15 @@ def capture_threads(
         raise BaselineIncompleteError(
             f"thread count exceeds baseline cap {_MAX_THREADS}; baseline was not saved"
         )
-    system = target if target.pid == 4 else find_process(
-        cfg.vm_name, store, pid=4, cache=cache,
+    system = (
+        target
+        if target.pid == 4
+        else find_process(
+            cfg.vm_name,
+            store,
+            pid=4,
+            cache=cache,
+        )
     )
     if system is None:
         raise ThreadBaselineError("could not establish boot identity: System process not found")
@@ -175,9 +182,7 @@ class ThreadBaselineStore:
     @staticmethod
     def validate_name(name: str) -> str:
         if not isinstance(name, str) or not _NAME_RE.fullmatch(name):
-            raise ThreadBaselineError(
-                "baseline name must match [A-Za-z0-9][A-Za-z0-9_.-]{0,63}"
-            )
+            raise ThreadBaselineError("baseline name must match [A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
         return name
 
     def path(self, name: str) -> Path:
@@ -198,7 +203,9 @@ class ThreadBaselineStore:
     @staticmethod
     def _atomic_write(path: Path, data: dict[str, Any]) -> None:
         fd, temporary_name = tempfile.mkstemp(
-            prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent),
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            dir=str(path.parent),
         )
         temporary = Path(temporary_name)
         try:
@@ -215,9 +222,13 @@ class ThreadBaselineStore:
 
     def save(self, name: str, capture: ThreadCapture) -> dict[str, Any]:
         name = self.validate_name(name)
-        observations = {_thread_key(thread): _thread_observation(thread) for thread in capture.threads}
+        observations = {
+            _thread_key(thread): _thread_observation(thread) for thread in capture.threads
+        }
         if len(observations) != len(capture.threads):
-            raise ThreadBaselineError("duplicate ETHREAD/create-time identity in current thread walk")
+            raise ThreadBaselineError(
+                "duplicate ETHREAD/create-time identity in current thread walk"
+            )
         data = {
             "schema": BASELINE_SCHEMA,
             "name": name,
@@ -279,7 +290,11 @@ class ThreadBaselineStore:
                 changes[field] = {"before": previous.get(field), "after": current.get(field)}
         before_switches = previous.get("context_switches")
         current_switches = current.get("context_switches")
-        if isinstance(before_switches, int) and isinstance(current_switches, int) and before_switches != current_switches:
+        if (
+            isinstance(before_switches, int)
+            and isinstance(current_switches, int)
+            and before_switches != current_switches
+        ):
             wrapped = current_switches < before_switches
             changes["context_switches"] = {
                 "before": before_switches,
@@ -298,7 +313,9 @@ class ThreadBaselineStore:
         previous = baseline["threads"]
         current = {_thread_key(thread): _thread_observation(thread) for thread in capture.threads}
         if len(current) != len(capture.threads):
-            raise ThreadBaselineError("duplicate ETHREAD/create-time identity in current thread walk")
+            raise ThreadBaselineError(
+                "duplicate ETHREAD/create-time identity in current thread walk"
+            )
         created_keys = sorted(set(current) - set(previous))
         exited_keys = sorted(set(previous) - set(current))
         changed = []

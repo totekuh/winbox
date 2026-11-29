@@ -28,7 +28,9 @@ def ad_gpo() -> None:
 @click.argument("name")
 @needs_vm()
 def gpo_create(
-    cfg: Config, vm: VM, ga: GuestAgent,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
     name: str,
 ) -> None:
     """Create a Group Policy object.
@@ -55,15 +57,23 @@ def gpo_create(
 @click.option("--key", required=True, help="Registry key path.")
 @click.option("--value-name", required=True, help="Registry value name.")
 @click.option(
-    "--type", "reg_type", required=True,
+    "--type",
+    "reg_type",
+    required=True,
     type=click.Choice(["String", "ExpandString", "DWord", "QWord", "MultiString", "Binary"]),
     help="Registry value type.",
 )
 @click.option("--value", required=True, help="Registry value data.")
 @needs_vm()
 def gpo_edit(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    name: str, key: str, value_name: str, reg_type: str, value: str,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    name: str,
+    key: str,
+    value_name: str,
+    reg_type: str,
+    value: str,
 ) -> None:
     """Set a registry-based GPO setting.
 
@@ -77,10 +87,14 @@ def gpo_edit(
     _validate_gpo_name(name)
 
     result = ga.exec_powershell(
-        render_ps("ad_gpo_edit",
-                  gpo_name=ps_quote(name), key=ps_quote(key),
-                  value_name=ps_quote(value_name),
-                  reg_type=reg_type, value=ps_quote(value)),
+        render_ps(
+            "ad_gpo_edit",
+            gpo_name=ps_quote(name),
+            key=ps_quote(key),
+            value_name=ps_quote(value_name),
+            reg_type=reg_type,
+            value=ps_quote(value),
+        ),
         timeout=30,
     )
     if result.exitcode != 0:
@@ -93,7 +107,9 @@ def gpo_edit(
 @click.argument("name")
 @needs_vm()
 def gpo_remove(
-    cfg: Config, vm: VM, ga: GuestAgent,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
     name: str,
 ) -> None:
     """Delete a Group Policy object."""
@@ -134,8 +150,11 @@ def gpo_list(cfg: Config, vm: VM, ga: GuestAgent) -> None:
 @click.option("--target", required=True, help="OU distinguished name to link the GPO to.")
 @needs_vm()
 def gpo_link(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    name: str, target: str,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    name: str,
+    target: str,
 ) -> None:
     """Link a GPO to an organizational unit.
 

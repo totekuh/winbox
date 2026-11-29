@@ -56,8 +56,7 @@ def wait_for_adws(ga: GuestAgent, retries: int = 12, interval: int = 10) -> str:
         if attempt < retries - 1:
             time.sleep(interval)
     raise RuntimeError(
-        f"ADWS not responsive after {retries * interval}s. "
-        f"Last error: {result.stderr.strip()}"
+        f"ADWS not responsive after {retries * interval}s. Last error: {result.stderr.strip()}"
     )
 
 

@@ -112,17 +112,29 @@ _VAD_TYPES = {
     7: "large_page_section",
 }
 _PROTECTIONS = {
-    0: "no_access", 1: "read_only", 2: "execute", 3: "execute_read",
-    4: "read_write", 5: "write_copy", 6: "execute_read_write",
+    0: "no_access",
+    1: "read_only",
+    2: "execute",
+    3: "execute_read",
+    4: "read_write",
+    5: "write_copy",
+    6: "execute_read_write",
     7: "execute_write_copy",
 }
 
 
 def ensure_vad_layouts(cfg: Config, store: SymbolStore) -> None:
     """Extract VAD types before the caller stops Windows."""
-    ensure_types_loaded(cfg, store, (
-        "_RTL_AVL_TREE", "_RTL_BALANCED_NODE", "_MMVAD_SHORT", "_MMVAD_FLAGS",
-    ))
+    ensure_types_loaded(
+        cfg,
+        store,
+        (
+            "_RTL_AVL_TREE",
+            "_RTL_BALANCED_NODE",
+            "_MMVAD_SHORT",
+            "_MMVAD_FLAGS",
+        ),
+    )
 
 
 def _field(store: SymbolStore, type_name: str, name: str, size: int) -> int:
@@ -187,47 +199,84 @@ def _valid_node(pointer: int) -> bool:
 
 
 def _record(
-    vm_name: str, cr3: int, node: int, layout: _Layout, cache: WalkCache,
-    *, target: ProcessRecord | None = None, probe_header: bool = False,
+    vm_name: str,
+    cr3: int,
+    node: int,
+    layout: _Layout,
+    cache: WalkCache,
+    *,
+    target: ProcessRecord | None = None,
+    probe_header: bool = False,
 ) -> VadRecord:
     base = node - layout.vad_node
     if not _valid_node(base):
         raise VadError(f"invalid VAD base 0x{base:x}")
-    raw = _bytes(vm_name, cr3, base, max(
-        layout.flags + 4, layout.end_high + 1, layout.start_high + 1,
-        layout.end_low + 4, layout.start_low + 4,
-    ), cache)
-    start_vpn = int.from_bytes(raw[layout.start_low:layout.start_low + 4], "little")
-    end_vpn = int.from_bytes(raw[layout.end_low:layout.end_low + 4], "little")
+    raw = _bytes(
+        vm_name,
+        cr3,
+        base,
+        max(
+            layout.flags + 4,
+            layout.end_high + 1,
+            layout.start_high + 1,
+            layout.end_low + 4,
+            layout.start_low + 4,
+        ),
+        cache,
+    )
+    start_vpn = int.from_bytes(raw[layout.start_low : layout.start_low + 4], "little")
+    end_vpn = int.from_bytes(raw[layout.end_low : layout.end_low + 4], "little")
     start = ((raw[layout.start_high] << 32) | start_vpn) << 12
     end = (((raw[layout.end_high] << 32) | end_vpn) << 12) | 0xFFF
     if start > end or end > _USER_MAX:
         raise VadError(f"invalid user VAD range 0x{start:x}-0x{end:x}")
-    flags = int.from_bytes(raw[layout.flags:layout.flags + 4], "little")
+    flags = int.from_bytes(raw[layout.flags : layout.flags + 4], "little")
     vad_type = (flags >> 4) & 0x7
     protection = (flags >> 7) & 0x1F
     private = bool((flags >> 20) & 1)
     protection_name = _PROTECTIONS.get(protection)
     executable = protection_name.startswith("execute") if protection_name else None
-    writable = protection_name in {
-        "read_write", "write_copy", "execute_read_write", "execute_write_copy",
-    } if protection_name else None
+    writable = (
+        protection_name
+        in {
+            "read_write",
+            "write_copy",
+            "execute_read_write",
+            "execute_write_copy",
+        }
+        if protection_name
+        else None
+    )
     kind = "private" if private else ("image" if vad_type == 2 else "non_private")
     header = None
     if probe_header and target is not None:
         try:
-            header = "mz" if _bytes(vm_name, target.directory_table_base, start, 2, cache) == b"MZ" else "not_mz"
+            header = (
+                "mz"
+                if _bytes(vm_name, target.directory_table_base, start, 2, cache) == b"MZ"
+                else "not_mz"
+            )
         except Exception:
             header = "unreadable"
     return VadRecord(
-        node=base, start=start, end=end, flags=flags, vad_type_raw=vad_type,
-        protection_raw=protection, protection=protection_name,
-        executable=executable, writable=writable, private_memory=private,
-        kind=kind, pe_header=header,
+        node=base,
+        start=start,
+        end=end,
+        flags=flags,
+        vad_type_raw=vad_type,
+        protection_raw=protection,
+        protection=protection_name,
+        executable=executable,
+        writable=writable,
+        private_memory=private,
+        kind=kind,
+        pe_header=header,
     )
 
 
-def _children(vm_name: str, cr3: int, node: int, layout: _Layout, cache: WalkCache) -> tuple[int, int]:
+def _children(
+    vm_name: str, cr3: int, node: int, layout: _Layout, cache: WalkCache
+) -> tuple[int, int]:
     left = _u64(vm_name, cr3, node + layout.node_left, cache)
     right = _u64(vm_name, cr3, node + layout.node_right, cache)
     if not _valid_node(left) or not _valid_node(right):
@@ -236,12 +285,15 @@ def _children(vm_name: str, cr3: int, node: int, layout: _Layout, cache: WalkCac
         if child:
             parent = _u64(vm_name, cr3, child + layout.node_parent, cache) & ~0x3
             if parent != node:
-                raise VadError(f"VAD parent backlink mismatch child=0x{child:x} parent=0x{parent:x}")
+                raise VadError(
+                    f"VAD parent backlink mismatch child=0x{child:x} parent=0x{parent:x}"
+                )
     return left, right
 
 
-def _root(vm_name: str, store: SymbolStore, target: ProcessRecord, layout: _Layout,
-          cache: WalkCache) -> tuple[int, int]:
+def _root(
+    vm_name: str, store: SymbolStore, target: ProcessRecord, layout: _Layout, cache: WalkCache
+) -> tuple[int, int]:
     cr3 = _kernel_cr3(vm_name, store, cache)
     # VadRoot embeds RTL_AVL_TREE in EPROCESS.  Root is its first exact-PDB field.
     root = _u64(vm_name, cr3, target.eprocess + layout.eprocess_vad_root + layout.tree_root, cache)
@@ -251,8 +303,14 @@ def _root(vm_name: str, store: SymbolStore, target: ProcessRecord, layout: _Layo
 
 
 def list_vads(
-    vm_name: str, store: SymbolStore, target: ProcessRecord, *, cache: WalkCache | None = None,
-    executable_only: bool = False, limit: int = 256, probe_header: bool = False,
+    vm_name: str,
+    store: SymbolStore,
+    target: ProcessRecord,
+    *,
+    cache: WalkCache | None = None,
+    executable_only: bool = False,
+    limit: int = 256,
+    probe_header: bool = False,
 ) -> VadWalkResult:
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_VADS:
         raise VadError(f"limit must be between 1 and {MAX_VADS}")
@@ -266,26 +324,45 @@ def list_vads(
     while current or stack:
         while current:
             if current in seen:
-                return VadWalkResult(tuple(records), False, {"stage": "tree", "reason": "cycle", "node": f"0x{current:016x}"})
+                return VadWalkResult(
+                    tuple(records),
+                    False,
+                    {"stage": "tree", "reason": "cycle", "node": f"0x{current:016x}"},
+                )
             if len(seen) >= MAX_VADS:
-                return VadWalkResult(tuple(records), False, {"stage": "cap", "reason": f"tree cap={MAX_VADS}", "node": f"0x{current:016x}"})
+                return VadWalkResult(
+                    tuple(records),
+                    False,
+                    {"stage": "cap", "reason": f"tree cap={MAX_VADS}", "node": f"0x{current:016x}"},
+                )
             seen.add(current)
             left, _ = _children(vm_name, cr3, current, layout, cache)
             stack.append(current)
             current = left
         current = stack.pop()
-        record = _record(vm_name, cr3, current, layout, cache, target=target, probe_header=probe_header)
+        record = _record(
+            vm_name, cr3, current, layout, cache, target=target, probe_header=probe_header
+        )
         if not executable_only or record.executable is True:
             if len(records) >= limit:
-                return VadWalkResult(tuple(records), False, {"stage": "output", "reason": f"limit={limit}", "node": f"0x{current:016x}"})
+                return VadWalkResult(
+                    tuple(records),
+                    False,
+                    {"stage": "output", "reason": f"limit={limit}", "node": f"0x{current:016x}"},
+                )
             records.append(record)
         _, current = _children(vm_name, cr3, current, layout, cache)
     return VadWalkResult(tuple(records), True)
 
 
 def lookup_vad(
-    vm_name: str, store: SymbolStore, target: ProcessRecord, address: int,
-    *, cache: WalkCache | None = None, probe_header: bool = False,
+    vm_name: str,
+    store: SymbolStore,
+    target: ProcessRecord,
+    address: int,
+    *,
+    cache: WalkCache | None = None,
+    probe_header: bool = False,
 ) -> VadRecord | None:
     if isinstance(address, bool) or not isinstance(address, int) or not 0 <= address <= _USER_MAX:
         raise VadError("address must be a canonical user-mode virtual address")
@@ -299,7 +376,9 @@ def lookup_vad(
         if current in seen:
             raise VadError(f"VAD lookup cycle at 0x{current:x}")
         seen.add(current)
-        record = _record(vm_name, cr3, current, layout, cache, target=target, probe_header=probe_header)
+        record = _record(
+            vm_name, cr3, current, layout, cache, target=target, probe_header=probe_header
+        )
         if record.start <= address <= record.end:
             return record
         left, right = _children(vm_name, cr3, current, layout, cache)
@@ -308,8 +387,13 @@ def lookup_vad(
 
 
 def lookup_addresses(
-    vm_name: str, store: SymbolStore, target: ProcessRecord, addresses: Iterable[int],
-    *, cache: WalkCache | None = None, probe_header: bool = False,
+    vm_name: str,
+    store: SymbolStore,
+    target: ProcessRecord,
+    addresses: Iterable[int],
+    *,
+    cache: WalkCache | None = None,
+    probe_header: bool = False,
 ) -> dict[int, VadRecord | None]:
     values = list(addresses)
     if len(values) > MAX_LOOKUPS:

@@ -56,6 +56,7 @@ def tunnel_up(subnets: list[str], interface: str = TUN_INTERFACE) -> str:
 
             from winbox.setup.installer.downloads import LIGOLO_AGENT_EXE
             from winbox.tunnel import tunnel_dir
+
             cached = cfg.iso_dir / LIGOLO_AGENT_EXE
             if not cached.exists():
                 return (
@@ -73,7 +74,7 @@ def tunnel_up(subnets: list[str], interface: str = TUN_INTERFACE) -> str:
         return f"error: checking/uploading agent: {e}"
 
     try:
-        ga.exec(f'taskkill /im ligolo-agent.exe /f 2>nul', timeout=10)
+        ga.exec(f"taskkill /im ligolo-agent.exe /f 2>nul", timeout=10)
     except GuestAgentError:
         pass
     time.sleep(0.5)
@@ -98,8 +99,7 @@ def tunnel_up(subnets: list[str], interface: str = TUN_INTERFACE) -> str:
 
     if agent_id is None:
         return (
-            "error: agent did not connect within 30s. "
-            "Check VM firewall/connectivity and proxy log."
+            "error: agent did not connect within 30s. Check VM firewall/connectivity and proxy log."
         )
 
     try:
@@ -118,13 +118,15 @@ def tunnel_up(subnets: list[str], interface: str = TUN_INTERFACE) -> str:
     except api.ApiError as e:
         return f"error: start tunnel: {e}"
 
-    return _json.dumps({
-        "status": "tunnel_up",
-        "proxy_pid": pid,
-        "agent_id": agent_id,
-        "interface": interface,
-        "subnets": subnets,
-    })
+    return _json.dumps(
+        {
+            "status": "tunnel_up",
+            "proxy_pid": pid,
+            "agent_id": agent_id,
+            "interface": interface,
+            "subnets": subnets,
+        }
+    )
 
 
 @mcp.tool()
@@ -155,7 +157,7 @@ def tunnel_down() -> str:
         pass
 
     try:
-        ga.exec('taskkill /im ligolo-agent.exe /f 2>nul', timeout=10)
+        ga.exec("taskkill /im ligolo-agent.exe /f 2>nul", timeout=10)
         results.append("agent killed")
     except GuestAgentError:
         results.append("agent not running or VM unreachable")
@@ -170,8 +172,9 @@ def tunnel_down() -> str:
 
 
 @mcp.tool()
-def tunnel_route(add: str | None = None, remove: str | None = None,
-                 interface: str = TUN_INTERFACE) -> str:
+def tunnel_route(
+    add: str | None = None, remove: str | None = None, interface: str = TUN_INTERFACE
+) -> str:
     """Add or remove a subnet route on a running ligolo tunnel.
 
     Args:
@@ -232,9 +235,7 @@ def tunnel_status() -> str:
             token = api.auth(cfg)
             status["agents"] = api.agents(cfg, token)
             status["interfaces"] = api.list_interfaces(cfg, token)
-            status["tunnel_active"] = any(
-                a.get("Running") for a in status["agents"]
-            )
+            status["tunnel_active"] = any(a.get("Running") for a in status["agents"])
         except api.ApiError:
             status["api_error"] = "could not reach API"
 

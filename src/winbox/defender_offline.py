@@ -38,17 +38,13 @@ def _system_services_reg(
     cs = f"ControlSet{control_set:03d}"
     lines = ["Windows Registry Editor Version 5.00", ""]
     for name, start in start_values.items():
-        lines.append(
-            f"[HKEY_LOCAL_MACHINE\\SYSTEM\\{cs}\\Services\\{name}]"
-        )
+        lines.append(f"[HKEY_LOCAL_MACHINE\\SYSTEM\\{cs}\\Services\\{name}]")
         lines.append(f'"Start"=dword:{start:08x}')
         lines.append("")
     return "\r\n".join(lines).rstrip("\r\n") + "\r\n"
 
 
-DEFENDER_OFF_SYSTEM_REG = _system_services_reg(
-    {name: 4 for name in _DEFENDER_SERVICES}
-)
+DEFENDER_OFF_SYSTEM_REG = _system_services_reg({name: 4 for name in _DEFENDER_SERVICES})
 
 DEFENDER_ON_SYSTEM_REG = _system_services_reg(_DEFENDER_DEFAULT_START)
 
@@ -68,18 +64,11 @@ def start_types_unwritten(ga: "GuestAgent", *, timeout: int = 15) -> tuple[str, 
         try:
             result = ga.exec_argv(
                 "reg.exe",
-                ["query", rf"HKLM\SYSTEM\CurrentControlSet\Services\{svc}",
-                 "/v", "Start"],
+                ["query", rf"HKLM\SYSTEM\CurrentControlSet\Services\{svc}", "/v", "Start"],
                 timeout=timeout,
             )
-            match = re.search(
-                r"Start\s+REG_DWORD\s+0x([0-9a-fA-F]+)", result.stdout or ""
-            )
-            ok = (
-                result.exitcode == 0
-                and match is not None
-                and int(match.group(1), 16) == want
-            )
+            match = re.search(r"Start\s+REG_DWORD\s+0x([0-9a-fA-F]+)", result.stdout or "")
+            ok = result.exitcode == 0 and match is not None and int(match.group(1), 16) == want
         except Exception:
             ok = False
         if not ok:
@@ -95,7 +84,8 @@ def disable_offline(cfg, *, progress: ProgressFn = _noop) -> None:
     progress("Reading active ControlSet from SYSTEM hive...")
     cs = offlinereg.read_current_control_set(cfg.disk_path, win_part)
     reg_body = _system_services_reg(
-        {name: 4 for name in _DEFENDER_SERVICES}, control_set=cs,
+        {name: 4 for name in _DEFENDER_SERVICES},
+        control_set=cs,
     )
     progress(f"Disabling Defender services in ControlSet{cs:03d}...")
     offlinereg.merge_hive(

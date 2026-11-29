@@ -10,7 +10,7 @@ from winbox.mcp._common import _format_exec_result
 
 # ─── Registry helpers (shared across reg_query / reg_set / reg_delete) ────
 
-_REG_HIVE_LOOKUP = '''\
+_REG_HIVE_LOOKUP = """\
 hive_map = {
     'HKLM': winreg.HKEY_LOCAL_MACHINE,
     'HKEY_LOCAL_MACHINE': winreg.HKEY_LOCAL_MACHINE,
@@ -28,9 +28,9 @@ hive = hive_map.get(hive_name.upper())
 if hive is None:
     print(f"Unknown hive: {hive_name}", file=sys.stderr)
     sys.exit(1)
-'''
+"""
 
-_REG_TYPE_NAMES = '''\
+_REG_TYPE_NAMES = """\
 type_names = {
     winreg.REG_SZ: 'REG_SZ',
     winreg.REG_EXPAND_SZ: 'REG_EXPAND_SZ',
@@ -39,9 +39,9 @@ type_names = {
     winreg.REG_BINARY: 'REG_BINARY',
     winreg.REG_MULTI_SZ: 'REG_MULTI_SZ',
 }
-'''
+"""
 
-_REG_TYPE_MAP = '''\
+_REG_TYPE_MAP = """\
 type_map = {
     'REG_SZ':        (winreg.REG_SZ,        lambda d: d),
     'REG_EXPAND_SZ': (winreg.REG_EXPAND_SZ, lambda d: d),
@@ -50,7 +50,7 @@ type_map = {
     'REG_BINARY':    (winreg.REG_BINARY,    lambda d: bytes.fromhex(d)),
     'REG_MULTI_SZ':  (winreg.REG_MULTI_SZ,  lambda d: d.split('\\n')),
 }
-'''
+"""
 
 
 @mcp.tool()
@@ -68,7 +68,7 @@ def reg_query(key: str, value: str | None = None, timeout: int = 30) -> str:
             f"key_path = {key!r}\nvalue_name = {value!r}\n\n"
             + _REG_HIVE_LOOKUP
             + _REG_TYPE_NAMES
-            + textwrap.dedent('''\
+            + textwrap.dedent("""\
                 try:
                     with winreg.OpenKey(hive, subkey) as k:
                         data, reg_type = winreg.QueryValueEx(k, value_name)
@@ -84,7 +84,7 @@ def reg_query(key: str, value: str | None = None, timeout: int = 30) -> str:
                 except FileNotFoundError:
                     print(f"Not found: {key_path}\\\\{value_name}", file=sys.stderr)
                     sys.exit(1)
-            ''')
+            """)
         )
     else:
         script = (
@@ -92,7 +92,7 @@ def reg_query(key: str, value: str | None = None, timeout: int = 30) -> str:
             f"key_path = {key!r}\n\n"
             + _REG_HIVE_LOOKUP
             + _REG_TYPE_NAMES
-            + textwrap.dedent('''\
+            + textwrap.dedent("""\
                 try:
                     with winreg.OpenKey(hive, subkey) as k:
                         # Enumerate values
@@ -127,7 +127,7 @@ def reg_query(key: str, value: str | None = None, timeout: int = 30) -> str:
                 except FileNotFoundError:
                     print(f"Key not found: {key_path}", file=sys.stderr)
                     sys.exit(1)
-            ''')
+            """)
         )
 
     result = _mcp_common._exec_python(script, timeout=timeout)
@@ -158,7 +158,7 @@ def reg_set(
         f"raw_data = {data!r}\nreg_type_name = {value_type!r}\n\n"
         + _REG_HIVE_LOOKUP
         + _REG_TYPE_MAP
-        + textwrap.dedent('''\
+        + textwrap.dedent("""\
             # Accept the obvious shorthands ("dword", "reg_dword") rather than
             # failing a write over spelling.
             reg_type_name = reg_type_name.strip().upper()
@@ -194,7 +194,7 @@ def reg_set(
                 print(f"Access denied: {key_path}", file=sys.stderr)
                 sys.exit(1)
             print(f"Set {key_path}\\\\{value_name} = {raw_data} ({reg_type_name})")
-        ''')
+        """)
     )
 
     result = _mcp_common._exec_python(script, timeout=timeout)
@@ -218,7 +218,7 @@ def reg_delete(key: str, value: str | None = None, timeout: int = 30) -> str:
             f"import winreg\nimport sys\n\n"
             f"key_path = {key!r}\nvalue_name = {value!r}\n\n"
             + _REG_HIVE_LOOKUP
-            + textwrap.dedent('''\
+            + textwrap.dedent("""\
                 try:
                     with winreg.OpenKey(hive, subkey, 0, winreg.KEY_SET_VALUE) as k:
                         winreg.DeleteValue(k, value_name)
@@ -229,14 +229,14 @@ def reg_delete(key: str, value: str | None = None, timeout: int = 30) -> str:
                 except PermissionError:
                     print(f"Access denied: {key_path}\\\\{value_name}", file=sys.stderr)
                     sys.exit(1)
-            ''')
+            """)
         )
     else:
         script = (
             f"import winreg\nimport sys\n\n"
             f"key_path = {key!r}\n\n"
             + _REG_HIVE_LOOKUP
-            + textwrap.dedent('''\
+            + textwrap.dedent("""\
                 def delete_key_tree(hive, subkey):
                     try:
                         with winreg.OpenKey(hive, subkey, 0,
@@ -257,7 +257,7 @@ def reg_delete(key: str, value: str | None = None, timeout: int = 30) -> str:
 
                 delete_key_tree(hive, subkey)
                 print(f"Deleted key {key_path}")
-            ''')
+            """)
         )
 
     result = _mcp_common._exec_python(script, timeout=timeout)

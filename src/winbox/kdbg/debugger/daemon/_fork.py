@@ -92,12 +92,12 @@ def fork_daemon(
     never returns from this function (it enters serve_forever)."""
     if module_manifest is not None and module_manifest.pid != target_pid:
         raise DaemonError(
-            f"module manifest pid {module_manifest.pid} does not match "
-            f"target pid {target_pid}"
+            f"module manifest pid {module_manifest.pid} does not match target pid {target_pid}"
         )
     validated_intents = _validated_breakpoint_intents(breakpoint_intents)
 
     from winbox.kdbg.cet import CetSafetyError, require_safe
+
     try:
         require_safe(cfg)
     except CetSafetyError as exc:
@@ -131,6 +131,7 @@ def fork_daemon(
 
     # Child — won't return
     os.close(pipe_r)
+
     class _StartupCancelled(DaemonError):
         pass
 
@@ -165,6 +166,7 @@ def fork_daemon(
                         f"Recovery: kdbg_stop, kdbg_start, then retry."
                     ) from _rsp_err
                 from winbox.kdbg.hmp import hmp
+
                 with suppress(Exception):
                     hmp(cfg.vm_name, "gdbserver none")
                 time.sleep(0.5)
@@ -178,6 +180,7 @@ def fork_daemon(
         from winbox.kdbg.debugger.reader import use_local_rsp
         from winbox.kdbg.symbols import ensure_nt_base_current
         from winbox.kdbg.walk import find_process
+
         with use_local_rsp(cfg.vm_name, rsp, initial_sr, pagewalk=cfg.kdbg_pagewalk):
             ensure_nt_base_current(cfg, store)
             target_rec = find_process(cfg.vm_name, store, pid=target_pid)
@@ -188,6 +191,7 @@ def fork_daemon(
             ga_warning = ""
             try:
                 from winbox.vm.lifecycle import agent_channel_connected
+
                 if not agent_channel_connected(cfg.vm_name):
                     ga_warning = (
                         " (warning: guest-agent channel is down; "
@@ -218,28 +222,29 @@ def fork_daemon(
             "target_dtb": f"0x{target.dtb:x}",
             "target_name": target.name,
             "target_eprocess": f"0x{target.eprocess:x}",
-            "target_create_time": (
-                f"0x{target.create_time:x}" if target.create_time else None
-            ),
+            "target_create_time": (f"0x{target.create_time:x}" if target.create_time else None),
             "daemon_pid": os.getpid(),
             "gdbstub_port": gdbstub_port,
             "attach_iso": time.strftime("%Y-%m-%dT%H:%M:%S"),
-            "auto_stage": (
-                module_manifest.summary() if module_manifest is not None else None
-            ),
+            "auto_stage": (module_manifest.summary() if module_manifest is not None else None),
         }
         _write_session_file(session_path(cfg), session_record)
 
         from winbox.kdbg.debugger.daemon._session import DaemonSession
+
         session = DaemonSession(
-            cfg=cfg, rsp=rsp, target=target, store=store,
+            cfg=cfg,
+            rsp=rsp,
+            target=target,
+            store=store,
             module_manifest=module_manifest,
         )
         session._capture_stop(initial_sr)
         _validate_register_layout(session.stop.raw_regs)
         if validated_intents is not None:
             session.breakpoint_intents = _apply_breakpoint_intents(
-                session, validated_intents,
+                session,
+                validated_intents,
             )
             session_record["breakpoint_intents"] = session.breakpoint_intents
             _write_session_file(session_path(cfg), session_record)
@@ -249,8 +254,10 @@ def fork_daemon(
         os.close(pipe_w)
         pipe_signaled = True
 
-        sys.stderr.write(f"[kdbg-daemon pid={os.getpid()}] attached to "
-                         f"{target.name}({target.pid}) dtb=0x{target.dtb:x}\n")
+        sys.stderr.write(
+            f"[kdbg-daemon pid={os.getpid()}] attached to "
+            f"{target.name}({target.pid}) dtb=0x{target.dtb:x}\n"
+        )
         sys.stderr.flush()
 
         try:
@@ -361,9 +368,7 @@ def force_stop_daemon(
             term_grace=term_grace,
             kill_grace=kill_grace,
         ):
-            raise DaemonError(
-                f"kdbg daemon pid={pid} survived SIGKILL; gdbstub may be stuck"
-            )
+            raise DaemonError(f"kdbg daemon pid={pid} survived SIGKILL; gdbstub may be stuck")
 
     with suppress(OSError):
         sock_path(cfg).unlink()

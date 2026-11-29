@@ -22,8 +22,19 @@ from winbox.kdbg.decomp.service import (
 )
 
 __all__ = [
-    "DecompClient", "DecompError", "install_service", "query_decomp",
-    "start_service", "stop_service", "worker_status", "cache_inventory", "prune_cache",
-    "repair_cache", "prepare_decomp", "prepare_status", "start_prepare_background",
-    "cancel_decomp", "cancel_prepare_job",
+    "DecompClient",
+    "DecompError",
+    "install_service",
+    "query_decomp",
+    "start_service",
+    "stop_service",
+    "worker_status",
+    "cache_inventory",
+    "prune_cache",
+    "repair_cache",
+    "prepare_decomp",
+    "prepare_status",
+    "start_prepare_background",
+    "cancel_decomp",
+    "cancel_prepare_job",
 ]

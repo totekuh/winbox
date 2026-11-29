@@ -55,7 +55,8 @@ def applocker_disable(cfg: Config, vm: VM, ga: GuestAgent) -> None:
         raise SystemExit(1)
 
     reboot_and_wait(
-        cfg, ga,
+        cfg,
+        ga,
         msg="Rebooting VM (kernel caches enforcement)...",
     )
 

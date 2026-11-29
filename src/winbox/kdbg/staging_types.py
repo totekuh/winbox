@@ -21,7 +21,7 @@ class StagingError(RuntimeError):
 
 def _bounded_error(exc: BaseException) -> str:
     text = f"{type(exc).__name__}: {exc}"
-    return text if len(text) <= MAX_ERROR_CHARS else text[:MAX_ERROR_CHARS - 3] + "..."
+    return text if len(text) <= MAX_ERROR_CHARS else text[: MAX_ERROR_CHARS - 3] + "..."
 
 
 def store_name_for(name: str, architecture: str) -> str:
@@ -90,10 +90,9 @@ class UserModuleManifest:
 
     def by_base(self, base: int, architecture: str | None = None) -> StagedUserModule | None:
         matches = [
-            module for module in self.modules
-            if module.base == base and (
-                architecture is None or module.architecture == architecture
-            )
+            module
+            for module in self.modules
+            if module.base == base and (architecture is None or module.architecture == architecture)
         ]
         return matches[0] if len(matches) == 1 else None
 
@@ -118,17 +117,15 @@ class UserModuleManifest:
             "symbol_failed": len(symbol_failures),
             "symbol_warning_count": len(symbol_warnings),
             "failed": (
-                self.failure_count
-                if self.failure_count is not None else len(self.failures)
+                self.failure_count if self.failure_count is not None else len(self.failures)
             ),
             "total_file_bytes": self.total_file_bytes,
             "symbol_failures": symbol_failures[:16],
             "symbol_warnings": symbol_warnings[:16],
             "failures": list(self.failures[:16]),
             "staging_policy": self.staging_policy,
-            "complete_exact_snapshot": self.staging_policy == "full" and (
-                len(self.modules) == len(self.inventory) and not self.failure_count
-            ),
+            "complete_exact_snapshot": self.staging_policy == "full"
+            and (len(self.modules) == len(self.inventory) and not self.failure_count),
             "elapsed_seconds": round(self.elapsed_seconds, 3),
             "module_progress": list(self.module_progress),
             "progress_truncated": self.progress_truncated,

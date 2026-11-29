@@ -60,7 +60,9 @@ def _runex_args(
 
 
 def _normalized_runex_exitcode(
-    exitcode: int, stdout: str, stderr: str,
+    exitcode: int,
+    stdout: str,
+    stderr: str,
 ) -> int:
     """Compensate for RunEx v2.1 returning zero on its own exceptions."""
     if exitcode == 0 and _RUNEX_EXCEPTION_MARKER in stdout + stderr:
@@ -177,7 +179,7 @@ def _strip_nonce(stdout: str, nonce: str) -> str:
     idx = stdout.find(nonce)
     if idx == -1:
         return stdout
-    rest = stdout[idx + len(nonce):]
+    rest = stdout[idx + len(nonce) :]
     if rest.startswith("\r\n"):
         return rest[2:]
     if rest.startswith("\n"):

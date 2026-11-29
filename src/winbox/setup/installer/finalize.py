@@ -61,9 +61,7 @@ def _verify_runex(ga: GuestAgent) -> None:
         timeout=30,
     )
     if result.exitcode != 0 or RUNEX_SHA256 not in result.stdout.lower():
-        raise RuntimeError(
-            "RunEx is missing or corrupt in the guest. Re-run 'winbox provision'."
-        )
+        raise RuntimeError("RunEx is missing or corrupt in the guest. Re-run 'winbox provision'.")
     console.print("[green][+][/] Guest RunEx verified")
 
 
@@ -79,9 +77,7 @@ def _verify_provisioning(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     try:
         ga.wait(timeout=420)
     except GuestAgentError as e:
-        raise RuntimeError(
-            f"VM came back up but guest agent is unreachable: {e}"
-        ) from e
+        raise RuntimeError(f"VM came back up but guest agent is unreachable: {e}") from e
 
     sentinel_check = ga.exec(
         f"if exist {PROVISION_SENTINEL} (echo OK) else (echo MISSING)",

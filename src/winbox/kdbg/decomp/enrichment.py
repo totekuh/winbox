@@ -38,15 +38,17 @@ _TYPE_TOKEN_RE = re.compile(
 )
 
 
-
 def _bounded_symbol_dump(
-    pdb_path: Path, *, timeout: int = 300,
+    pdb_path: Path,
+    *,
+    timeout: int = 300,
     cancel_requested: Callable[[], bool] | None = None,
 ) -> str:
     try:
         stdout, stderr, returncode = _bounded_command(
             ["llvm-pdbutil", "dump", "--symbols", str(pdb_path)],
-            timeout=timeout, max_stdout=MAX_SYMBOL_OUTPUT,
+            timeout=timeout,
+            max_stdout=MAX_SYMBOL_OUTPUT,
             cancel_requested=cancel_requested,
         )
     except FileNotFoundError as exc:
@@ -85,7 +87,7 @@ def parse_rendered_signature(value: str) -> dict[str, Any] | None:
     returned = _simple_type(value[:split])
     if returned is None:
         return None
-    raw_parameters = value[split + 2:-1].strip()
+    raw_parameters = value[split + 2 : -1].strip()
     if not raw_parameters or raw_parameters == "void":
         parameters: list[dict[str, Any]] = []
     else:
@@ -102,7 +104,8 @@ def parse_rendered_signature(value: str) -> dict[str, Any] | None:
 
 
 def parse_symbol_enrichment(
-    text: str, sections: dict[int, int],
+    text: str,
+    sections: dict[int, int],
 ) -> tuple[dict[int, dict[str, Any]], dict[int, dict[str, Any]]]:
     """Return typed procedures and named data keyed by exact RVA."""
     procedures: dict[int, dict[str, Any]] = {}
@@ -128,9 +131,13 @@ def parse_symbol_enrichment(
                 continue
             pending["rva"] = section + int(address.group(2))
             if pending["kind"] == "DATA32":
-                data.setdefault(int(pending["rva"]), {
-                    "name": pending["name"], "scope": pending["scope"],
-                })
+                data.setdefault(
+                    int(pending["rva"]),
+                    {
+                        "name": pending["name"],
+                        "scope": pending["scope"],
+                    },
+                )
                 pending = None
                 continue
         if pending is not None and pending["kind"] == "PROC32":
@@ -138,7 +145,8 @@ def parse_symbol_enrichment(
             if type_match and pending.get("rva") is not None:
                 signature = parse_rendered_signature(type_match.group(1))
                 item = {
-                    "name": pending["name"], "scope": pending["scope"],
+                    "name": pending["name"],
+                    "scope": pending["scope"],
                 }
                 if signature is not None:
                     item["signature"] = signature
@@ -146,9 +154,13 @@ def parse_symbol_enrichment(
                 pending = None
             elif "type = `<no type>`" in line:
                 if pending.get("rva") is not None:
-                    procedures.setdefault(int(pending["rva"]), {
-                        "name": pending["name"], "scope": pending["scope"],
-                    })
+                    procedures.setdefault(
+                        int(pending["rva"]),
+                        {
+                            "name": pending["name"],
+                            "scope": pending["scope"],
+                        },
+                    )
                 pending = None
     return procedures, data
 
@@ -173,7 +185,11 @@ def enrichment_path(cfg, digest: str) -> Path:
 
 
 def build_enrichment(
-    cfg, store: SymbolStore, module: str, *, force: bool = False,
+    cfg,
+    store: SymbolStore,
+    module: str,
+    *,
+    force: bool = False,
     cancel_requested: Callable[[], bool] | None = None,
 ) -> tuple[Path, dict[str, Any]]:
     """Build one exact, bounded sidecar without starting Ghidra."""
@@ -181,7 +197,8 @@ def build_enrichment(
         record = store.load(module)
     except (SymbolStoreError, OSError, ValueError) as exc:
         raise DecompError(
-            f"symbol module is not loaded: {module}", code="cache_entry_missing",
+            f"symbol module is not loaded: {module}",
+            code="cache_entry_missing",
         ) from exc
     digest = str(record.get("pe_sha256") or "").lower()
     pe_value = str(record.get("pe_path") or "")
@@ -214,7 +231,8 @@ def build_enrichment(
     except (SymbolLoadError, OSError, ValueError) as exc:
         raise DecompError(str(exc), code="prerequisite_missing") from exc
     typed, private_data = parse_symbol_enrichment(
-        _bounded_symbol_dump(pdb_path, cancel_requested=cancel_requested), sections,
+        _bounded_symbol_dump(pdb_path, cancel_requested=cancel_requested),
+        sections,
     )
     symbols = record.get("symbols") if isinstance(record.get("symbols"), dict) else {}
     function_names = set(record.get("function_symbols") or [])
@@ -241,10 +259,13 @@ def build_enrichment(
         else:
             global_total += 1
             if len(globals_) < MAX_GLOBALS:
-                globals_.append({
-                    "rva": rva, "name": name[:MAX_NAME],
-                    "source": "exact-pdb-public",
-                })
+                globals_.append(
+                    {
+                        "rva": rva,
+                        "name": name[:MAX_NAME],
+                        "source": "exact-pdb-public",
+                    }
+                )
     # Private procedures remain exact named evidence even if their type is too
     # complex for the deliberately small safe-signature grammar.
     function_rvas = {item["rva"] for item in functions}
@@ -256,7 +277,8 @@ def build_enrichment(
         if len(functions) >= MAX_FUNCTIONS:
             continue
         item = {
-            "rva": rva, "name": typed_item["name"][:MAX_NAME],
+            "rva": rva,
+            "name": typed_item["name"][:MAX_NAME],
             "source": "exact-pdb-private",
         }
         if typed_item.get("signature"):
@@ -270,10 +292,13 @@ def build_enrichment(
             global_rvas.add(rva)
             global_total += 1
             if len(globals_) < MAX_GLOBALS:
-                globals_.append({
-                    "rva": rva, "name": item["name"],
-                    "source": "exact-pdb-private",
-                })
+                globals_.append(
+                    {
+                        "rva": rva,
+                        "name": item["name"],
+                        "source": "exact-pdb-private",
+                    }
+                )
     value = {
         "schema": ENRICHMENT_SCHEMA,
         "revision": ENRICHMENT_REVISION,
@@ -284,7 +309,8 @@ def build_enrichment(
         "functions": functions,
         "globals": globals_,
         "counts": {
-            "functions": function_total, "globals": global_total,
+            "functions": function_total,
+            "globals": global_total,
             "typed_signatures": sum("signature" in item for item in functions),
         },
         "truncated": function_total > len(functions) or global_total > len(globals_),

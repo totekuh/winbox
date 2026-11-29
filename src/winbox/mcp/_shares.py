@@ -31,6 +31,7 @@ def _build_share_access_params(
     read_access: list[str] | None,
 ) -> str:
     from winbox.ps import ps_quote
+
     parts: list[str] = []
     if full_access:
         quoted = ",".join(f"'{ps_quote(u)}'" for u in full_access)
@@ -79,22 +80,26 @@ def share_create(
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("share_create",
-                      share_name=ps_quote(name),
-                      path=ps_quote(path),
-                      access_params=access_params),
+            render_ps(
+                "share_create",
+                share_name=ps_quote(name),
+                path=ps_quote(path),
+                access_params=access_params,
+            ),
             timeout=timeout,
         )
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "name": name,
-        "path": path,
-        "full_access": full_access or [],
-        "change_access": change_access or [],
-        "read_access": read_access or [],
-    })
+    return _json.dumps(
+        {
+            "name": name,
+            "path": path,
+            "full_access": full_access or [],
+            "change_access": change_access or [],
+            "read_access": read_access or [],
+        }
+    )
 
 
 @mcp.tool()
@@ -157,12 +162,14 @@ def share_delete(
         else:
             purge_error = purge_result.stderr.strip()
 
-    return _json.dumps({
-        "name": name,
-        "removed": True,
-        "purged": purged,
-        "purge_error": purge_error,
-    })
+    return _json.dumps(
+        {
+            "name": name,
+            "removed": True,
+            "purged": purged,
+            "purge_error": purge_error,
+        }
+    )
 
 
 @mcp.tool()
@@ -212,21 +219,22 @@ def share_grant(
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("share_grant",
-                      share_name=ps_quote(name),
-                      account=ps_quote(user),
-                      permission=ps_perm),
+            render_ps(
+                "share_grant", share_name=ps_quote(name), account=ps_quote(user), permission=ps_perm
+            ),
             timeout=timeout,
         )
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "share": name,
-        "account": user,
-        "permission": ps_perm,
-        "granted": True,
-    })
+    return _json.dumps(
+        {
+            "share": name,
+            "account": user,
+            "permission": ps_perm,
+            "granted": True,
+        }
+    )
 
 
 @mcp.tool()
@@ -244,19 +252,19 @@ def share_revoke(name: str, user: str, timeout: int = 30) -> str:
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("share_revoke",
-                      share_name=ps_quote(name),
-                      account=ps_quote(user)),
+            render_ps("share_revoke", share_name=ps_quote(name), account=ps_quote(user)),
             timeout=timeout,
         )
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "share": name,
-        "account": user,
-        "revoked": True,
-    })
+    return _json.dumps(
+        {
+            "share": name,
+            "account": user,
+            "revoked": True,
+        }
+    )
 
 
 @mcp.tool()
@@ -287,22 +295,26 @@ def user_create(
     cfg, vm, ga = _mcp_common._ensure_vm_ready()
     with _guest_errors(vm):
         result = ga.exec_powershell(
-            render_ps("user_create",
-                      username=ps_quote(username),
-                      pass_b64=pass_b64,
-                      full_name=ps_quote(full_name),
-                      no_expire=no_expire),
+            render_ps(
+                "user_create",
+                username=ps_quote(username),
+                pass_b64=pass_b64,
+                full_name=ps_quote(full_name),
+                no_expire=no_expire,
+            ),
             timeout=timeout,
         )
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "username": username,
-        "full_name": full_name,
-        "password_expires": not no_password_expire,
-        "created": True,
-    })
+    return _json.dumps(
+        {
+            "username": username,
+            "full_name": full_name,
+            "password_expires": not no_password_expire,
+            "created": True,
+        }
+    )
 
 
 @mcp.tool()
@@ -333,10 +345,12 @@ def user_delete(
     if result.exitcode != 0:
         return _format_exec_result(result)
 
-    return _json.dumps({
-        "username": username,
-        "deleted": True,
-    })
+    return _json.dumps(
+        {
+            "username": username,
+            "deleted": True,
+        }
+    )
 
 
 @mcp.tool()

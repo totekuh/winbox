@@ -46,10 +46,7 @@ def derive_native_trap_layout(
     struct: Callable[[str], dict[str, Any]],
 ) -> NativeTrapLayout:
     """Derive every kernel offset from the exact running nt PDB."""
-    records = {
-        name: struct(name)
-        for name in ("_KPCR", "_KPRCB", "_KTHREAD", "_KTRAP_FRAME")
-    }
+    records = {name: struct(name) for name in ("_KPCR", "_KPRCB", "_KTHREAD", "_KTRAP_FRAME")}
 
     def field(type_name: str, field_name: str, width: int) -> int:
         record = records[type_name]
@@ -57,19 +54,23 @@ def derive_native_trap_layout(
             size = int(record["size"])
             offset = int(record["fields"][field_name]["off"])
         except (KeyError, TypeError, ValueError) as exc:
-            raise Wow64TransitionError(
-                f"exact nt PDB lacks {type_name}.{field_name}"
-            ) from exc
+            raise Wow64TransitionError(f"exact nt PDB lacks {type_name}.{field_name}") from exc
         if not 0 < size <= 1 << 20 or offset < 0 or offset + width > size:
-            raise Wow64TransitionError(
-                f"invalid exact-PDB layout for {type_name}.{field_name}"
-            )
+            raise Wow64TransitionError(f"invalid exact-PDB layout for {type_name}.{field_name}")
         return offset
 
     register_fields = (
-        ("rax", "Rax"), ("rcx", "Rcx"), ("rdx", "Rdx"),
-        ("r8", "R8"), ("r9", "R9"), ("r10", "R10"), ("r11", "R11"),
-        ("rbx", "Rbx"), ("rdi", "Rdi"), ("rsi", "Rsi"), ("rbp", "Rbp"),
+        ("rax", "Rax"),
+        ("rcx", "Rcx"),
+        ("rdx", "Rdx"),
+        ("r8", "R8"),
+        ("r9", "R9"),
+        ("r10", "R10"),
+        ("r11", "R11"),
+        ("rbx", "Rbx"),
+        ("rdi", "Rdi"),
+        ("rsi", "Rsi"),
+        ("rbp", "Rbp"),
     )
     return NativeTrapLayout(
         kpcr_size=int(records["_KPCR"]["size"]),
@@ -88,8 +89,7 @@ def derive_native_trap_layout(
         trap_rsp=field("_KTRAP_FRAME", "Rsp", 8),
         trap_seg_cs=field("_KTRAP_FRAME", "SegCs", 2),
         trap_registers=tuple(
-            (name, field("_KTRAP_FRAME", pdb_name, 8))
-            for name, pdb_name in register_fields
+            (name, field("_KTRAP_FRAME", pdb_name, 8)) for name, pdb_name in register_fields
         ),
     )
 
@@ -119,7 +119,7 @@ def recover_native_trap_context(
     candidates: list[int] = []
     for offset in (172, 180):
         if len(raw_registers) >= offset + 8:
-            value = int.from_bytes(raw_registers[offset:offset + 8], "little")
+            value = int.from_bytes(raw_registers[offset : offset + 8], "little")
             if canonical_kernel(value) and value not in candidates:
                 candidates.append(value)
 
@@ -166,25 +166,44 @@ def recover_native_trap_context(
             if len(cs_raw) != 2 or int.from_bytes(cs_raw, "little") != 0x33:
                 raise Wow64TransitionError("persisted trap is not x64 user mode")
             if not is_x64_code(rip) or not is_bridge_code(rip):
-                raise Wow64TransitionError(
-                    f"persisted RIP 0x{rip:x} is not in exact wow64cpu.dll"
-                )
+                raise Wow64TransitionError(f"persisted RIP 0x{rip:x} is not in exact wow64cpu.dll")
             if not stack_limit <= rsp < stack_base or rsp & 7:
-                raise Wow64TransitionError(
-                    f"persisted RSP 0x{rsp:x} is outside native TEB stack"
-                )
+                raise Wow64TransitionError(f"persisted RSP 0x{rsp:x} is outside native TEB stack")
 
-            registers = {name: 0 for name in (
-                "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp",
-                "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15",
-            )}
+            registers = {
+                name: 0
+                for name in (
+                    "rax",
+                    "rbx",
+                    "rcx",
+                    "rdx",
+                    "rsi",
+                    "rdi",
+                    "rbp",
+                    "rsp",
+                    "r8",
+                    "r9",
+                    "r10",
+                    "r11",
+                    "r12",
+                    "r13",
+                    "r14",
+                    "r15",
+                )
+            }
             registers["rsp"] = rsp
             for name, offset in layout.trap_registers:
                 registers[name] = qword(trap + offset)
             return Wow64NativeContext(
-                rip=rip, rsp=rsp, registers=registers, kpcr=kpcr,
-                thread=thread, trap_frame=trap, teb=teb,
-                stack_limit=stack_limit, stack_base=stack_base,
+                rip=rip,
+                rsp=rsp,
+                registers=registers,
+                kpcr=kpcr,
+                thread=thread,
+                trap_frame=trap,
+                teb=teb,
+                stack_limit=stack_limit,
+                stack_base=stack_base,
             )
         except Exception as exc:
             errors.append(f"0x{kpcr:x}: {exc}")

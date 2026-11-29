@@ -51,13 +51,17 @@ def _stage_directory(src_path: Path, staged: Path) -> tuple[int, int]:
 @click.command("upload")
 @click.argument("src", type=click.Path(exists=True, readable=True))
 @click.argument("dst", required=False)
-@click.option("-r", "--recursive", is_flag=True,
-              help="Upload a directory recursively.")
+@click.option("-r", "--recursive", is_flag=True, help="Upload a directory recursively.")
 @click.option("--timeout", default=60, help="VM-side copy timeout in seconds.")
 @needs_vm()
 def upload(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    src: str, dst: str | None, recursive: bool, timeout: int,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    src: str,
+    dst: str | None,
+    recursive: bool,
+    timeout: int,
 ) -> None:
     """Upload a file (or directory with -r) from Kali to the Windows VM.
 
@@ -72,13 +76,9 @@ def upload(
     basename = src_path.name
 
     if src_path.is_dir() and not recursive:
-        raise click.UsageError(
-            f"'{src}' is a directory. Use -r/--recursive to upload directories."
-        )
+        raise click.UsageError(f"'{src}' is a directory. Use -r/--recursive to upload directories.")
     if not src_path.is_dir() and recursive:
-        raise click.UsageError(
-            f"'{src}' is a file, not a directory. Drop -r."
-        )
+        raise click.UsageError(f"'{src}' is a file, not a directory. Drop -r.")
 
     cfg.shared_dir.mkdir(parents=True, exist_ok=True)
     staged = cfg.shared_dir / basename
@@ -86,14 +86,10 @@ def upload(
     if recursive:
         console.print(f"[blue][*][/] Staging {basename}/ on VirtIO-FS...")
         count, total = _stage_directory(src_path, staged)
-        console.print(
-            f"[blue][*][/] Staged {count} files ({total} bytes)"
-        )
+        console.print(f"[blue][*][/] Staged {count} files ({total} bytes)")
 
         if dst is None:
-            console.print(
-                f"[green][+][/] Uploaded [bold]{basename}/[/] to Z:\\{basename}\\"
-            )
+            console.print(f"[green][+][/] Uploaded [bold]{basename}/[/] to Z:\\{basename}\\")
             return
 
         guest_staged = f"Z:\\{basename}"
@@ -101,16 +97,14 @@ def upload(
             f"$src = '{_ps_quote(guest_staged)}'\n"
             f"$dst = '{_ps_quote(dst)}'\n"
             "New-Item -ItemType Directory -Path $dst -Force | Out-Null\n"
-            "Copy-Item -Path \"$src\\*\" -Destination $dst -Recurse -Force\n"
+            'Copy-Item -Path "$src\\*" -Destination $dst -Recurse -Force\n'
         )
 
         console.print(f"[blue][*][/] Copying to {dst}...")
         result = ga.exec_powershell(script, timeout=timeout)
 
         if result.exitcode != 0:
-            console.print(
-                f"[yellow][!][/] Staged at Z:\\{basename}\\ but copy to {dst} failed:"
-            )
+            console.print(f"[yellow][!][/] Staged at Z:\\{basename}\\ but copy to {dst} failed:")
             if result.stdout:
                 console.print(result.stdout.strip(), markup=False, highlight=False)
             if result.stderr:
@@ -143,18 +137,14 @@ def upload(
         result = ga.exec_powershell(script, timeout=timeout)
 
         if result.exitcode != 0:
-            console.print(
-                f"[yellow][!][/] Staged at Z:\\{basename} but copy to {dst} failed:"
-            )
+            console.print(f"[yellow][!][/] Staged at Z:\\{basename} but copy to {dst} failed:")
             if result.stdout:
                 console.print(result.stdout.strip(), markup=False, highlight=False)
             if result.stderr:
                 console.print(result.stderr.strip(), markup=False, highlight=False, style="red")
             raise SystemExit(result.exitcode or 1)
 
-        console.print(
-            f"[green][+][/] Uploaded [bold]{basename}[/] -> {dst} ({size} bytes)"
-        )
+        console.print(f"[green][+][/] Uploaded [bold]{basename}[/] -> {dst} ({size} bytes)")
 
 
 REGISTER = ("Files", [upload])

@@ -64,7 +64,9 @@ class _LocalRspSnapshot(DebugSnapshot):
         rsp.select_thread(self._vcpu)
         self._original_regs = regs_by_thread.get(self._vcpu) or rsp.read_registers()
         self.current_cr3 = struct.unpack_from(
-            "<Q", self._original_regs, _CR3_OFFSET_IN_G,
+            "<Q",
+            self._original_regs,
+            _CR3_OFFSET_IN_G,
         )[0]
         self.cr3_candidates = tuple(cr3s)
         self.kernel_gs_bases = tuple(kernel_gs_bases)
@@ -128,7 +130,10 @@ class _LocalRspSnapshot(DebugSnapshot):
             data = self.rsp.read_memory(addr, length)
         self._transport_read_count += 1
         self._transport_bytes_read += len(data)
-        if 0 < len(data) <= 4096 and self._virtual_cache_bytes + len(data) <= _SNAPSHOT_CACHE_MAX_BYTES:
+        if (
+            0 < len(data) <= 4096
+            and self._virtual_cache_bytes + len(data) <= _SNAPSHOT_CACHE_MAX_BYTES
+        ):
             self._virtual_cache[key] = data
             self._virtual_cache_bytes += len(data)
         return data
@@ -144,15 +149,23 @@ class _LocalRspSnapshot(DebugSnapshot):
             _is_canonical_x64_4level,
             _pte_index,
         )
+
         out = bytearray()
         remaining = length
         cursor = addr
         pte_cache: dict[int, int] = {}
         while remaining > 0:
             pa = self._walk_va(
-                cr3, cursor, pte_cache,
-                PAGE_MASK, PHYS_ADDR_MASK, PTE_PRESENT, PTE_LARGE,
-                _pte_index, _is_canonical_x64_4level, PageWalkError,
+                cr3,
+                cursor,
+                pte_cache,
+                PAGE_MASK,
+                PHYS_ADDR_MASK,
+                PTE_PRESENT,
+                PTE_LARGE,
+                _pte_index,
+                _is_canonical_x64_4level,
+                PageWalkError,
             )
             to_page_end = PAGE_SIZE - (pa & (PAGE_SIZE - 1))
             take = min(remaining, to_page_end)
@@ -163,12 +176,21 @@ class _LocalRspSnapshot(DebugSnapshot):
         return bytes(out)
 
     def _walk_va(
-        self, cr3: int, va: int, cache: dict[int, int],
-        PAGE_MASK, PHYS_ADDR_MASK, PTE_PRESENT, PTE_LARGE,
-        _pte_index, _is_canonical, PageWalkError,
+        self,
+        cr3: int,
+        va: int,
+        cache: dict[int, int],
+        PAGE_MASK,
+        PHYS_ADDR_MASK,
+        PTE_PRESENT,
+        PTE_LARGE,
+        _pte_index,
+        _is_canonical,
+        PageWalkError,
     ) -> int:
         if not _is_canonical(va):
             raise PageWalkError(f"non-canonical VA 0x{va:x}")
+
         def pte_at(table_pa: int, index: int) -> int:
             entry_pa = table_pa + index * 8
             cached = cache.get(entry_pa)
@@ -249,9 +271,7 @@ class _LocalRspSnapshot(DebugSnapshot):
             if self._registers_dirty:
                 reply = self.rsp.write_registers(self._original_regs)
                 if reply != b"OK":
-                    raise ReaderError(
-                        f"gdbstub rejected register restore: {reply!r}"
-                    )
+                    raise ReaderError(f"gdbstub rejected register restore: {reply!r}")
             self._active_cr3 = self.current_cr3
             self._registers_dirty = False
         except BaseException:
@@ -281,7 +301,11 @@ def snapshot_phase(name: str) -> Iterator[None]:
 
 @contextmanager
 def use_local_rsp(
-    vm_name: str, rsp: RspClient, stop: StopReply, *, pagewalk: bool = False,
+    vm_name: str,
+    rsp: RspClient,
+    stop: StopReply,
+    *,
+    pagewalk: bool = False,
 ) -> Iterator[DebugSnapshot]:
     """Expose an already halted RSP connection to walkers in this process."""
     existing = current_snapshot(vm_name)

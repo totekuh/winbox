@@ -59,6 +59,7 @@ class LoadedModule:
 
 def _pagewalk_read(snapshot, cr3: int, va: int, length: int) -> bytes:
     """4-level x86-64 page table walk via physical reads."""
+
     def _pte(table_pa: int, index: int) -> int:
         raw = snapshot.read_physical(table_pa + index * 8, 8)
         return int.from_bytes(raw, "little")
@@ -98,6 +99,7 @@ def _discover_kernel_cr3_via_eprocess(cfg, store: SymbolStore) -> int | None:
     """
     try:
         from winbox.kdbg.walk import list_processes
+
         walked = list_processes(cfg.vm_name, store, pid=4)
         for proc in walked.processes:
             if proc.pid == 4 and proc.directory_table_base:
@@ -147,8 +149,7 @@ def resolve_nt_base(cfg: Config, nt_syms: dict[str, int], *, kernel_cr3: int | N
             rvas.append(v)
     if not rvas:
         raise SymbolLoadError(
-            "KiDivideErrorFault[Shadow] missing from PDB publics — "
-            "this PDB may not be ntkrnlmp"
+            "KiDivideErrorFault[Shadow] missing from PDB publics — this PDB may not be ntkrnlmp"
         )
 
     store = SymbolStore(cfg.symbols_dir)
@@ -165,6 +166,7 @@ def resolve_nt_base(cfg: Config, nt_syms: dict[str, int], *, kernel_cr3: int | N
         if kernel_cr3 is not None and kernel_cr3 not in cr3s:
             cr3s.append(kernel_cr3)
         from winbox.kdbg.walk._layout import _cached_kernel_cr3
+
         cached = _cached_kernel_cr3(cfg.vm_name)
         if cached is not None and cached not in cr3s:
             cr3s.append(cached)
@@ -189,9 +191,7 @@ def resolve_nt_base(cfg: Config, nt_syms: dict[str, int], *, kernel_cr3: int | N
                         raise SymbolLoadError(f"invalid IDT base 0x{idt_base:x}")
                     entry = _pagewalk_read(snapshot, cr3, idt_base, 16)
                     if len(entry) != 16:
-                        raise SymbolLoadError(
-                            f"short IDT read at 0x{idt_base:x}: {len(entry)}"
-                        )
+                        raise SymbolLoadError(f"short IDT read at 0x{idt_base:x}: {len(entry)}")
                     handler = (
                         int.from_bytes(entry[0:2], "little")
                         | (int.from_bytes(entry[6:8], "little") << 16)
@@ -209,9 +209,7 @@ def resolve_nt_base(cfg: Config, nt_syms: dict[str, int], *, kernel_cr3: int | N
                         f"valid nt base with any known RVA"
                     )
                 except (HmpError, SymbolLoadError) as exc:
-                    failures.append(
-                        f"KPCR=0x{kpcr:x}/CR3=0x{cr3:x}: {exc}"
-                    )
+                    failures.append(f"KPCR=0x{kpcr:x}/CR3=0x{cr3:x}: {exc}")
     if not failures:
         raise SymbolLoadError("could not resolve nt base: no KPCR candidates from RSP")
     summary = "; ".join(failures[:4])
@@ -247,10 +245,7 @@ def load_module(
     publics = load_publics_metadata(pdb_path, sections)
     symbols = publics.symbols
     types = build_type_map(pdb_path, wanted=wanted_types) if wanted_types else {}
-    frame_data = (
-        [record.to_json() for record in load_fpo(pdb_path)]
-        if machine == 0x014C else []
-    )
+    frame_data = [record.to_json() for record in load_fpo(pdb_path)] if machine == 0x014C else []
 
     store.save(
         module=module_name,
@@ -299,7 +294,8 @@ def load_nt(
         pe_path = copy_ntoskrnl(cfg, ga)
 
     info = load_module(
-        cfg, store,
+        cfg,
+        store,
         pe_path=pe_path,
         module_name="nt",
         base=None,
@@ -321,7 +317,8 @@ def load_nt(
         _log.warning(
             "load_nt: symbols cached but nt base unresolved (%s: %s); "
             "re-run `winbox kdbg base` once the VM is in kernel context",
-            type(e).__name__, e,
+            type(e).__name__,
+            e,
         )
 
     return info

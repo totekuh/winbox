@@ -265,8 +265,9 @@ def inetsim_installed() -> str | None:
     return None
 
 
-def build_inetsim_conf(cfg: Config, *, bind_ip: str | None = None,
-                       sink_ip: str | None = None) -> str:
+def build_inetsim_conf(
+    cfg: Config, *, bind_ip: str | None = None, sink_ip: str | None = None
+) -> str:
     """Render an INETSim config bound to the bridge IP.
 
     DNS is left OFF on purpose — our own sinkhole owns udp/53. The fake
@@ -303,8 +304,9 @@ def build_inetsim_conf(cfg: Config, *, bind_ip: str | None = None,
     return "\n".join(lines) + "\n"
 
 
-def write_inetsim_conf(cfg: Config, *, bind_ip: str | None = None,
-                       sink_ip: str | None = None) -> Path:
+def write_inetsim_conf(
+    cfg: Config, *, bind_ip: str | None = None, sink_ip: str | None = None
+) -> Path:
     """Write the generated INETSim config + data dir, return the conf path."""
     conf = build_inetsim_conf(cfg, bind_ip=bind_ip, sink_ip=sink_ip)
     path = inetsim_conf_path(cfg)

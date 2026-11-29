@@ -51,9 +51,7 @@ def kdbg_user_lm(cfg: Config, vm: VM, ga: GuestAgent, pid: int) -> None:
         with debug_snapshot(cfg):
             store = _get_store(cfg)
         # Lazy-extract the PEB structs if the store predates their addition.
-        ensure_types_loaded(
-            cfg, store, ["_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS"], module="nt"
-        )
+        ensure_types_loaded(cfg, store, ["_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS"], module="nt")
     except (SymbolStoreError, SymbolLoadError, ReaderError) as e:
         console.print(f"[red][-][/] {e}")
         raise SystemExit(1)
@@ -71,16 +69,16 @@ def kdbg_user_lm(cfg: Config, vm: VM, ga: GuestAgent, pid: int) -> None:
         raise SystemExit(1)
 
     if not mods:
-        console.print(f"[yellow][!][/] pid {pid} ({target.name}) has no user modules "
-                      f"(kernel-only process or PEB not yet initialised)")
+        console.print(
+            f"[yellow][!][/] pid {pid} ({target.name}) has no user modules "
+            f"(kernel-only process or PEB not yet initialised)"
+        )
         return
 
     console.print(f"[dim]pid {pid} ({target.name}) — DTB 0x{target.directory_table_base:x}[/]")
     console.print("[dim]  Base              Size        Arch  Name[/]")
     for m in mods:
-        console.print(
-            f"  0x{m.base:016x}  0x{m.size:08x}  {m.architecture:4}  {m.name}"
-        )
+        console.print(f"  0x{m.base:016x}  0x{m.size:08x}  {m.architecture:4}  {m.name}")
     console.print(f"[dim]({len(mods)} modules)[/]")
 
 
@@ -88,12 +86,18 @@ def kdbg_user_lm(cfg: Config, vm: VM, ga: GuestAgent, pid: int) -> None:
 @click.argument("pid", type=int)
 @click.argument("module_name", metavar="MODULE")
 @click.option(
-    "--architecture", type=click.Choice(["auto", "x86", "x64"]),
-    default="auto", show_default=True,
+    "--architecture",
+    type=click.Choice(["auto", "x86", "x64"]),
+    default="auto",
+    show_default=True,
 )
 @needs_vm(auto_start=False)
 def kdbg_user_symbols(
-    cfg: Config, vm: VM, ga: GuestAgent, pid: int, module_name: str,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    pid: int,
+    module_name: str,
     architecture: str,
 ) -> None:
     """Load PDB symbols for a user-mode MODULE in ``pid``.
@@ -114,9 +118,7 @@ def kdbg_user_symbols(
     try:
         with debug_snapshot(cfg):
             store = _get_store(cfg)
-        ensure_types_loaded(
-            cfg, store, ["_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS"], module="nt"
-        )
+        ensure_types_loaded(cfg, store, ["_PEB", "_PEB_LDR_DATA", "_EWOW64PROCESS"], module="nt")
     except (SymbolStoreError, SymbolLoadError, ReaderError) as e:
         console.print(f"[red][-][/] {e}")
         raise SystemExit(1)
@@ -157,12 +159,16 @@ def kdbg_user_symbols(
     with console.status(f"[blue]Copying {match.name}, fetching PDB, parsing..."):
         try:
             pe_path = copy_user_module(
-                cfg, ga, match.full_path, cached_basename,
+                cfg,
+                ga,
+                match.full_path,
+                cached_basename,
                 architecture=match.architecture,
                 expected_size=match.size,
             )
             info = load_module(
-                cfg, store,
+                cfg,
+                store,
                 pe_path=pe_path,
                 module_name=short_name,
                 base=match.base,
@@ -184,15 +190,23 @@ def kdbg_user_symbols(
 @click.argument("pid", type=int)
 @click.argument("target", metavar="VA_OR_SYMBOL")
 @click.option(
-    "--port", default=1234, show_default=True,
+    "--port",
+    default=1234,
+    show_default=True,
     help="Port the gdbstub is listening on.",
 )
 @click.option(
-    "--timeout", default=30.0, show_default=True, type=float,
+    "--timeout",
+    default=30.0,
+    show_default=True,
+    type=float,
     help="Wall-clock budget for the install dance (seconds).",
 )
 @click.option(
-    "--max-hits", default=10, show_default=True, type=int,
+    "--max-hits",
+    default=10,
+    show_default=True,
+    type=int,
     help="Number of bp fires to observe before detaching.",
 )
 @click.pass_context
@@ -285,7 +299,9 @@ def kdbg_user_bp(
         with console.status(f"[blue]Installing user bp via CR3 masquerade..."):
             try:
                 report = install_user_breakpoint(
-                    cli, cfg.vm_name, store,
+                    cli,
+                    cfg.vm_name,
+                    store,
                     cr3_candidates=cr3_candidates,
                     user_va=user_va,
                     timeout=timeout,
@@ -295,18 +311,21 @@ def kdbg_user_bp(
                 raise SystemExit(1)
 
         console.print(
-            f"[green][+][/] bp installed in {report.elapsed*1000:.1f}ms "
+            f"[green][+][/] bp installed in {report.elapsed * 1000:.1f}ms "
             f"via CR3 masquerade (target_dtb=0x{report.target_dtb:x})"
         )
 
         # Drain hits, silent-continue when firing CR3 != target (this
         # is the Day 4 stop-time CR3 filter, inlined here for the demo).
         target_dtb = target_proc.directory_table_base
-        console.print(f"\n[dim]Waiting for {max_hits} hits in target's address space (silent-cont others)...[/]\n")
+        console.print(
+            f"\n[dim]Waiting for {max_hits} hits in target's address space (silent-cont others)...[/]\n"
+        )
         target_hits = 0
         skipped = 0
         deadline = timeout * 6  # generous outer budget
         import time as _t
+
         start_drain = _t.monotonic()
         while target_hits < max_hits and _t.monotonic() - start_drain < deadline:
             cli.cont()
@@ -322,6 +341,7 @@ def kdbg_user_bp(
                     skipped += 1
                     continue
                 import struct as _struct
+
                 regs = cli.read_registers()
                 rip = _struct.unpack_from("<Q", regs, 16 * 8)[0]
             except RspError as e:
@@ -332,7 +352,9 @@ def kdbg_user_bp(
                 f"  hit #{target_hits}: vCPU={sr.thread} RIP=0x{rip:x} "
                 f"CR3=0x{cr3:x}  [bold green]<-- IN NOTEPAD[/]"
             )
-        console.print(f"\n[dim]({target_hits} target hits, {skipped} silent-continues from other processes)[/]")
+        console.print(
+            f"\n[dim]({target_hits} target hits, {skipped} silent-continues from other processes)[/]"
+        )
 
         # Cleanup: remove user bp, resume VM, detach.
         try:

@@ -60,6 +60,7 @@ from winbox.vm import VMState
 
 def _kdbg_hmp(vm_name: str, command: str) -> tuple[int, str, str]:
     from winbox.kdbg.hmp import hmp as _hmp_call
+
     return _hmp_call(vm_name, command, mode="tuple")
 
 
@@ -103,7 +104,8 @@ def kdbg_start(port: int = 1234, any_interface: bool = False) -> dict[str, Any]:
         owned_port = active_reader.get("port", 1234)
         return _research_error(
             f"Persistent kdbg reader already owns the gdbstub on port "
-            f"{owned_port}. Call kdbg_stop() first.", operation="kdbg_start"
+            f"{owned_port}. Call kdbg_stop() first.",
+            operation="kdbg_start",
         )
 
     if _kdbg_probe("127.0.0.1", port):
@@ -115,22 +117,19 @@ def kdbg_start(port: int = 1234, any_interface: bool = False) -> dict[str, Any]:
 
     rc, out, err = _kdbg_hmp(cfg.vm_name, f"gdbserver tcp:{bind}:{port}")
     if rc != 0:
-        return _research_error(
-            f"Failed to start gdb stub: {err or out}", operation="kdbg_start"
-        )
+        return _research_error(f"Failed to start gdb stub: {err or out}", operation="kdbg_start")
     if "Waiting for gdb connection" not in out:
-        return _research_error(
-            f"Unexpected HMP response: {out}", operation="kdbg_start"
-        )
+        return _research_error(f"Unexpected HMP response: {out}", operation="kdbg_start")
 
-    return _research_ok({
-        "listening": True, "bind": bind, "port": port,
-        "lan_accessible": bool(any_interface),
-        "gdb_command": (
-            "gdb -ex 'set architecture i386:x86-64' "
-            f"-ex 'target remote :{port}'"
-        ),
-    })
+    return _research_ok(
+        {
+            "listening": True,
+            "bind": bind,
+            "port": port,
+            "lan_accessible": bool(any_interface),
+            "gdb_command": (f"gdb -ex 'set architecture i386:x86-64' -ex 'target remote :{port}'"),
+        }
+    )
 
 
 @mcp.tool()
@@ -145,9 +144,7 @@ def kdbg_stop() -> dict[str, Any]:
     _kdbg_stop_reader(cfg)
     rc, out, err = _kdbg_hmp(cfg.vm_name, "gdbserver none")
     if rc != 0:
-        return _research_error(
-            f"Failed to stop gdb stub: {err or out}", operation="kdbg_stop"
-        )
+        return _research_error(f"Failed to stop gdb stub: {err or out}", operation="kdbg_stop")
     return _research_ok({"stopped": True})
 
 
@@ -162,28 +159,45 @@ def kdbg_status(port: int = 1234) -> dict[str, Any]:
     cfg, vm, ga = _get_state()
     vm_state = vm.state()
     if vm_state != VMState.RUNNING:
-        return _research_ok({
-            "state": "vm_not_running", "vm_state": vm_state.value,
-            "listening": False, "port": port,
-        })
+        return _research_ok(
+            {
+                "state": "vm_not_running",
+                "vm_state": vm_state.value,
+                "listening": False,
+                "port": port,
+            }
+        )
 
     active_reader = _kdbg_reader_info(cfg)
     if active_reader is not None:
         owned_port = active_reader.get("port", port)
-        return _research_ok({
-            "state": "connected", "listening": True, "host": "127.0.0.1",
-            "port": owned_port, "owner": "persistent_reader",
-        })
+        return _research_ok(
+            {
+                "state": "connected",
+                "listening": True,
+                "host": "127.0.0.1",
+                "port": owned_port,
+                "owner": "persistent_reader",
+            }
+        )
 
     if _kdbg_probe("127.0.0.1", port):
-        return _research_ok({
-            "state": "listening", "listening": True,
-            "host": "127.0.0.1", "port": port,
-        })
-    return _research_ok({
-        "state": "stopped", "listening": False,
-        "host": "127.0.0.1", "port": port,
-    })
+        return _research_ok(
+            {
+                "state": "listening",
+                "listening": True,
+                "host": "127.0.0.1",
+                "port": port,
+            }
+        )
+    return _research_ok(
+        {
+            "state": "stopped",
+            "listening": False,
+            "host": "127.0.0.1",
+            "port": port,
+        }
+    )
 
 
 @mcp.tool()
@@ -198,12 +212,17 @@ def kdbg_doctor(port: int = 1234) -> dict[str, Any]:
     """
     cfg, vm, ga = _get_state()
     try:
-        return _research_ok(_kdbg_collect_doctor(
-            cfg, vm, ga, port=port,
-            catalog_revision=_MCP_CATALOG_REVISION,
-            tool_count=_MCP_TOOL_COUNT,
-            version=_winbox_version,
-        ))
+        return _research_ok(
+            _kdbg_collect_doctor(
+                cfg,
+                vm,
+                ga,
+                port=port,
+                catalog_revision=_MCP_CATALOG_REVISION,
+                tool_count=_MCP_TOOL_COUNT,
+                version=_winbox_version,
+            )
+        )
     except Exception as exc:
         return _research_error(exc, operation="kdbg_doctor")
 
@@ -221,10 +240,12 @@ def kdbg_cet_status() -> dict[str, Any]:
         status = _kdbg_query_cet_status(ga)
     except _KdbgCetSafetyError as exc:
         return _research_error(exc, operation="kdbg_cet_status")
-    return _research_ok({
-        "safe_for_debug": bool(status.safe_for_debug),
-        "summary": _kdbg_format_cet_status(status),
-    })
+    return _research_ok(
+        {
+            "safe_for_debug": bool(status.safe_for_debug),
+            "summary": _kdbg_format_cet_status(status),
+        }
+    )
 
 
 @mcp.tool()
@@ -253,9 +274,13 @@ def kdbg_prepare(confirm: bool = False) -> dict[str, Any]:
         return _research_error(exc, operation="kdbg_prepare")
     if backup is None:
         return _research_ok({"changed": False, "safe_for_debug": True})
-    return _research_ok({
-        "changed": True, "backup": str(backup), "reboot_required": True,
-    })
+    return _research_ok(
+        {
+            "changed": True,
+            "backup": str(backup),
+            "reboot_required": True,
+        }
+    )
 
 
 @mcp.tool()
@@ -264,8 +289,7 @@ def kdbg_restore_cet(confirm: bool = False) -> dict[str, Any]:
     if not confirm:
         # invalid_argument, as in kdbg_prepare: a missing required confirm.
         return _research_error(
-            "confirm must be true to restore the CET policy; "
-            "call again with confirm=true",
+            "confirm must be true to restore the CET policy; call again with confirm=true",
             operation="kdbg_restore_cet",
         )
     cfg, _, ga = _mcp_common._ensure_vm_ready()
@@ -296,16 +320,23 @@ def kdbg_symbols_load() -> dict[str, Any]:
         info = _kdbg_load_nt(cfg, ga, store)
     except (_KdbgSymbolLoadError, _KdbgStoreError, _KdbgPeError) as e:
         return _research_error(e, operation="kdbg_symbols_load")
-    return _research_ok({
-        "module": "nt", "build": info.build,
-        "symbol_count": info.symbol_count, "type_count": info.type_count,
-        "base": f"0x{info.base:x}" if info.base else None,
-    })
+    return _research_ok(
+        {
+            "module": "nt",
+            "build": info.build,
+            "symbol_count": info.symbol_count,
+            "type_count": info.type_count,
+            "base": f"0x{info.base:x}" if info.base else None,
+        }
+    )
 
 
 @mcp.tool()
 def kdbg_sym(
-    name: str, search: bool = False, limit: int = 16, rva: bool = False,
+    name: str,
+    search: bool = False,
+    limit: int = 16,
+    rva: bool = False,
 ) -> dict[str, Any]:
     """Resolve a kernel symbol. Use ``mod!sym`` to pick a module (default nt).
 
@@ -333,7 +364,9 @@ def kdbg_sym(
 
 @mcp.tool()
 def kdbg_struct(
-    type_name: str, field: str = "", module: str = "nt",
+    type_name: str,
+    field: str = "",
+    module: str = "nt",
 ) -> dict[str, Any]:
     """Return a struct layout or a single field offset from the symbol store.
 
@@ -353,10 +386,14 @@ def kdbg_struct(
         lines = format_struct(store, type_name, field=field or None, module=module)
     except _KdbgStoreError as e:
         return _research_error(e, operation="kdbg_struct")
-    return _research_ok({
-        "module": module, "type": type_name, "field": field or None,
-        "lines": lines,
-    })
+    return _research_ok(
+        {
+            "module": module,
+            "type": type_name,
+            "field": field or None,
+            "lines": lines,
+        }
+    )
 
 
 @mcp.tool()
@@ -381,8 +418,6 @@ def kdbg_base_refresh() -> dict[str, Any]:
     try:
         base = _kdbg_resolve_nt_base(cfg, data.get("symbols", {}))
     except Exception as e:
-        return _research_error(
-            f"could not resolve nt base: {e}", operation="kdbg_base_refresh"
-        )
+        return _research_error(f"could not resolve nt base: {e}", operation="kdbg_base_refresh")
     store.set_base("nt", base)
     return _research_ok({"module": "nt", "base": f"0x{base:x}"})

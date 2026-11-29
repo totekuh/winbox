@@ -56,7 +56,10 @@ def _define_domain(cfg: Config, domain_xml: str) -> None:
     temporary: str | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".xml", delete=False, encoding="utf-8",
+            mode="w",
+            suffix=".xml",
+            delete=False,
+            encoding="utf-8",
         ) as handle:
             handle.write(domain_xml)
             temporary = handle.name

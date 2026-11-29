@@ -39,17 +39,23 @@ def ad() -> None:
 
 @ad.command("promote")
 @click.option(
-    "--domain", required=True,
+    "--domain",
+    required=True,
     help="FQDN for the new forest root (e.g. TESTLAB.LOCAL).",
 )
 @click.option(
-    "--password", prompt=True, hide_input=True,
+    "--password",
+    prompt=True,
+    hide_input=True,
     help="Directory Services Restore Mode (DSRM) password.",
 )
 @needs_vm()
 def ad_promote(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    domain: str, password: str,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    domain: str,
+    password: str,
 ) -> None:
     """Promote the VM to a domain controller (new forest)."""
     _require_server(cfg)
@@ -59,8 +65,7 @@ def ad_promote(
 
     console.print("[blue][*][/] Installing AD Domain Services...")
     result = ga.exec_powershell(
-        render_ps("ad_promote", domain=domain, netbios=netbios,
-                  pass_b64=pass_b64),
+        render_ps("ad_promote", domain=domain, netbios=netbios, pass_b64=pass_b64),
         timeout=600,
     )
     if result.stdout:
@@ -70,8 +75,7 @@ def ad_promote(
         raise SystemExit(1)
     console.print(f"[green][+][/] AD DS installed — promoting to DC for {domain}")
 
-    reboot_and_wait(cfg, ga, msg="Rebooting after DC promotion...",
-                    wait_timeout=300)
+    reboot_and_wait(cfg, ga, msg="Rebooting after DC promotion...", wait_timeout=300)
 
     console.print("[blue][*][/] Waiting for AD Web Services...")
     try:
@@ -94,17 +98,24 @@ def ad_promote(
 
 @ad.command("demote")
 @click.option(
-    "--password", prompt=True, hide_input=True,
+    "--password",
+    prompt=True,
+    hide_input=True,
     help="Local administrator password after demotion.",
 )
 @click.option(
-    "--admin-password", default=None, hide_input=True,
+    "--admin-password",
+    default=None,
+    hide_input=True,
     help="Domain admin password (default: same as --password).",
 )
 @needs_vm()
 def ad_demote(
-    cfg: Config, vm: VM, ga: GuestAgent,
-    password: str, admin_password: str | None,
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    password: str,
+    admin_password: str | None,
 ) -> None:
     """Demote the domain controller back to a standalone server."""
     _require_server(cfg)
@@ -122,8 +133,7 @@ def ad_demote(
         console.print(f"[red][-][/] Demotion failed: {result.stderr.strip()}")
         raise SystemExit(1)
 
-    reboot_and_wait(cfg, ga, msg="Rebooting after demotion...",
-                    wait_timeout=300)
+    reboot_and_wait(cfg, ga, msg="Rebooting after demotion...", wait_timeout=300)
     console.print("[green][+][/] Domain controller demoted — back to standalone")
 
 
@@ -139,6 +149,7 @@ def ad_status(cfg: Config, vm: VM, ga: GuestAgent) -> None:
         raise SystemExit(1)
 
     import json
+
     try:
         info = json.loads(result.stdout)
     except json.JSONDecodeError:
@@ -151,7 +162,9 @@ def ad_status(cfg: Config, vm: VM, ga: GuestAgent) -> None:
         console.print(f"    NetBIOS: {info.get('netbios', '?')}")
         console.print(f"    Forest:  {info.get('forest', '?')}")
         console.print(f"    Site:    {info.get('site', '?')}")
-        console.print(f"    DFS:     {'installed' if info.get('dfs_installed') else 'not installed'}")
+        console.print(
+            f"    DFS:     {'installed' if info.get('dfs_installed') else 'not installed'}"
+        )
     elif info.get("feature_installed"):
         console.print("[yellow][!][/] AD DS feature installed but not promoted")
         if info.get("ad_error"):

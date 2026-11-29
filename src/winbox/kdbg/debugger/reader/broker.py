@@ -41,7 +41,9 @@ class _ReaderBroker:
         self.rsp.interrupt()
         stop = self.rsp.wait_for_stop(timeout=10.0)
         return stop, _LocalRspSnapshot(
-            self.cfg.vm_name, self.rsp, stop,
+            self.cfg.vm_name,
+            self.rsp,
+            stop,
             pagewalk=self.cfg.kdbg_pagewalk,
         )
 
@@ -75,9 +77,7 @@ class _ReaderBroker:
                 stop, snapshot = self._halt_snapshot()
             except BaseException as exc:
                 with suppress(OSError):
-                    conn.sendall(encode(_reply_err(
-                        f"{type(exc).__name__}: {exc}"
-                    )))
+                    conn.sendall(encode(_reply_err(f"{type(exc).__name__}: {exc}")))
                 self.shutdown_requested = True
                 return
             started = time.monotonic()
@@ -85,7 +85,8 @@ class _ReaderBroker:
             def budget_error(reason: str) -> SnapshotBudgetError:
                 counters = snapshot.transport_counters()
                 return SnapshotBudgetError(
-                    reason, budget=budget,
+                    reason,
+                    budget=budget,
                     read_count=counters["transport_read_count"],
                     bytes_read=counters["transport_bytes_read"],
                     elapsed_ms=(time.monotonic() - started) * 1000,
@@ -101,21 +102,27 @@ class _ReaderBroker:
                 if counters["transport_bytes_read"] + length > budget.max_bytes:
                     raise budget_error("bytes")
 
-            conn.sendall(encode(_reply_ok({
-                "stop": stop.raw,
-                "current_cr3": f"0x{snapshot.current_cr3:x}",
-                "cr3s": [f"0x{value:x}" for value in snapshot.cr3_candidates],
-                "kernel_gs_bases": [
-                    f"0x{value:x}" for value in snapshot.kernel_gs_bases
-                ],
-                "vcpu_kernel_gs_bases": [
-                    {
-                        "vcpu": vcpu,
-                        "bases": [f"0x{value:x}" for value in bases],
-                    }
-                    for vcpu, bases in snapshot.vcpu_kernel_gs_bases
-                ],
-            })))
+            conn.sendall(
+                encode(
+                    _reply_ok(
+                        {
+                            "stop": stop.raw,
+                            "current_cr3": f"0x{snapshot.current_cr3:x}",
+                            "cr3s": [f"0x{value:x}" for value in snapshot.cr3_candidates],
+                            "kernel_gs_bases": [
+                                f"0x{value:x}" for value in snapshot.kernel_gs_bases
+                            ],
+                            "vcpu_kernel_gs_bases": [
+                                {
+                                    "vcpu": vcpu,
+                                    "bases": [f"0x{value:x}" for value in bases],
+                                }
+                                for vcpu, bases in snapshot.vcpu_kernel_gs_bases
+                            ],
+                        }
+                    )
+                )
+            )
             while True:
                 # Notice a shutdown (SIGTERM sets this) promptly even while a
                 # client holds the snapshot open and idle. Returning here runs
@@ -156,20 +163,36 @@ class _ReaderBroker:
                         if not snapshot.virtual_cache_hit(cr3, address, length):
                             check_transport_fill(length)
                         data = snapshot.read_virtual(
-                            cr3, address, length,
+                            cr3,
+                            address,
+                            length,
                         )
-                        conn.sendall(encode(_reply_ok({
-                            "bytes": data.hex(), **snapshot.transport_counters(),
-                        })))
+                        conn.sendall(
+                            encode(
+                                _reply_ok(
+                                    {
+                                        "bytes": data.hex(),
+                                        **snapshot.transport_counters(),
+                                    }
+                                )
+                            )
+                        )
                     elif op == "read_phys":
                         length = int(args["length"])
                         if not 0 <= length <= _MAX_READ:
                             raise ReaderError(f"invalid read length {length}")
                         check_transport_fill(length)
                         data = snapshot.read_physical(int(args["addr"], 0), length)
-                        conn.sendall(encode(_reply_ok({
-                            "bytes": data.hex(), **snapshot.transport_counters(),
-                        })))
+                        conn.sendall(
+                            encode(
+                                _reply_ok(
+                                    {
+                                        "bytes": data.hex(),
+                                        **snapshot.transport_counters(),
+                                    }
+                                )
+                            )
+                        )
                     elif op == "end":
                         counters = snapshot.transport_counters()
                         snapshot.restore()
@@ -179,10 +202,16 @@ class _ReaderBroker:
                         except BaseException:
                             self.poisoned = True
                             raise
-                        conn.sendall(encode(_reply_ok({
-                            **counters,
-                            "budget": budget.public(),
-                        })))
+                        conn.sendall(
+                            encode(
+                                _reply_ok(
+                                    {
+                                        **counters,
+                                        "budget": budget.public(),
+                                    }
+                                )
+                            )
+                        )
                         return
                     else:
                         conn.sendall(encode(_reply_err(f"unknown reader op {op!r}")))

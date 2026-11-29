@@ -31,7 +31,7 @@ def kdbg_mem(ctx: click.Context, address: str, length: int) -> None:
     raw = bytes.fromhex(result["bytes"])
     base = int(result["va"], 16)
     for i in range(0, len(raw), 16):
-        chunk = raw[i:i + 16]
+        chunk = raw[i : i + 16]
         hex_part = " ".join(f"{b:02x}" for b in chunk)
         ascii_part = "".join(chr(b) if 32 <= b < 127 else "." for b in chunk)
         console.print(f"  0x{base + i:016x}  {hex_part:<48}  {ascii_part}")
@@ -59,17 +59,17 @@ def kdbg_stack(ctx: click.Context, n: int) -> None:
 @click.option("--stack-qwords", type=click.IntRange(0, 32), default=16)
 @click.option("--bt-depth", type=click.IntRange(0, 16), default=8)
 @click.pass_context
-def kdbg_context(
-    ctx: click.Context, disasm_count: int, stack_qwords: int, bt_depth: int
-) -> None:
+def kdbg_context(ctx: click.Context, disasm_count: int, stack_qwords: int, bt_depth: int) -> None:
     """Emit a bounded JSON triage bundle for the current stop."""
     import json as _json
 
     cfg: Config = ctx.obj["cfg"]
     try:
         result = _client(cfg).call(
-            "context", disasm_count=disasm_count,
-            stack_qwords=stack_qwords, bt_depth=bt_depth,
+            "context",
+            disasm_count=disasm_count,
+            stack_qwords=stack_qwords,
+            bt_depth=bt_depth,
         )
     except ClientError as e:
         console.print(f"[red][-][/] {e}")
@@ -94,9 +94,7 @@ def kdbg_bt(ctx: click.Context, depth: int) -> None:
         if result.get("error"):
             console.print(f"[yellow][!][/] {result['error']}")
         return
-    console.print(
-        f"[dim]RSP = {result['rsp']}  method={result.get('method', 'unknown')}[/]"
-    )
+    console.print(f"[dim]RSP = {result['rsp']}  method={result.get('method', 'unknown')}[/]")
     for f in frames:
         sym = f.get("sym") or "?"
         location = f"{f.get('module', '?')}+{f.get('rva', '?')}"
@@ -126,6 +124,7 @@ def kdbg_detach(ctx: click.Context) -> None:
         poll_continue,
         wait_continue,
     )
+
     try:
         job = poll_continue(cfg)
         if job.get("state") in ACTIVE_STATES:
@@ -142,6 +141,7 @@ def kdbg_detach(ctx: click.Context) -> None:
         console.print(f"[yellow][!][/] {e}")
     # Daemon should exit shortly. Wait briefly for the lock to release.
     import time as _t
+
     deadline = _t.monotonic() + 5.0
     detached = False
     while _t.monotonic() < deadline:
@@ -152,9 +152,7 @@ def kdbg_detach(ctx: click.Context) -> None:
         _t.sleep(0.1)
     if not detached:
         console.print("[yellow][!][/] daemon didn't exit within 5s; lock may be stale")
-    resume_safe = bool(
-        detach_result is not None and detach_result.get("resume_safe") is True
-    )
+    resume_safe = bool(detach_result is not None and detach_result.get("resume_safe") is True)
     note = ensure_not_paused(cfg.vm_name) if detached and resume_safe else None
     if note:
         console.print(f"[yellow][!][/] {note}")
@@ -163,15 +161,13 @@ def kdbg_detach(ctx: click.Context) -> None:
         console.print(f"[yellow][!][/] {recovery}")
     if detach_error is not None and not detached:
         console.print(
-            "[red][-][/] automatic resume skipped: daemon did not certify "
-            "that resuming is safe"
+            "[red][-][/] automatic resume skipped: daemon did not certify that resuming is safe"
         )
         raise SystemExit(1)
 
 
 @kdbg.command("resume")
-@click.option("--port", default=1234, show_default=True,
-              help="gdbstub port to talk through.")
+@click.option("--port", default=1234, show_default=True, help="gdbstub port to talk through.")
 @click.pass_context
 def kdbg_resume(ctx: click.Context, port: int) -> None:
     """Resume a VM stuck in 'paused (debug)' state.
@@ -227,6 +223,7 @@ def kdbg_resume(ctx: click.Context, port: int) -> None:
 
     # Verify
     import time as _t
+
     _t.sleep(0.3)
     final = vm.state()
     if final == VMState.RUNNING:

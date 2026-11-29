@@ -146,19 +146,25 @@ def admit_operation(
         started_monotonic = time.monotonic()
         acquired_at = time.time()
         lease = OperationLease(
-            token=secrets.token_hex(16), operation=operation[:64], owner=owner[:64],
-            started_monotonic=started_monotonic, acquired_at=acquired_at,
+            token=secrets.token_hex(16),
+            operation=operation[:64],
+            owner=owner[:64],
+            started_monotonic=started_monotonic,
+            acquired_at=acquired_at,
             state_path=state,
         )
-        _write_state(state, {
-            "schema": "winbox.operation-admission/1",
-            "id": lease.token,
-            "operation": lease.operation,
-            "owner": lease.owner,
-            "pid": os.getpid(),
-            "started_at": acquired_at,
-            "details": bounded_details(details or {}),
-        })
+        _write_state(
+            state,
+            {
+                "schema": "winbox.operation-admission/1",
+                "id": lease.token,
+                "operation": lease.operation,
+                "owner": lease.owner,
+                "pid": os.getpid(),
+                "started_at": acquired_at,
+                "details": bounded_details(details or {}),
+            },
+        )
         try:
             yield lease
         finally:

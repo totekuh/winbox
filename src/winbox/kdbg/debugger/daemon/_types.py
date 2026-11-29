@@ -46,9 +46,7 @@ MAX_CAPTURE_BYTES_PER_HIT = 1024
 MAX_CAPTURE_BYTES_PER_TRACE = 16 * 1024 * 1024
 _DAEMON_STARTUP_TIMEOUT = 60.0
 _STARTUP_STATUS_MAX_BYTES = 64 * 1024
-_MODULE_OFFSET_TARGET = re.compile(
-    r"^(?P<module>[A-Za-z0-9_.-]+)\+(?P<offset>0x[0-9a-fA-F]+)$"
-)
+_MODULE_OFFSET_TARGET = re.compile(r"^(?P<module>[A-Za-z0-9_.-]+)\+(?P<offset>0x[0-9a-fA-F]+)$")
 
 
 @dataclass
@@ -57,14 +55,14 @@ class Breakpoint:
 
     bp_id: int
     va: int
-    target: str           # the user-supplied "module!sym" or hex string
-    user_mode: bool       # True if VA is in user-half of address space
-    hw: bool              # True if installed via Z1 (hardware DR), False if Z0 (software 0xCC)
-    installed_at: float   # monotonic timestamp
-    installed_cr3: int = 0   # CR3 used by install_user_breakpoint; 0 = not applicable
+    target: str  # the user-supplied "module!sym" or hex string
+    user_mode: bool  # True if VA is in user-half of address space
+    hw: bool  # True if installed via Z1 (hardware DR), False if Z0 (software 0xCC)
+    installed_at: float  # monotonic timestamp
+    installed_cr3: int = 0  # CR3 used by install_user_breakpoint; 0 = not applicable
     hits: int = 0
     wp_type: str | None = None  # None = exec bp; "write"/"read"/"access" = watchpoint
-    wp_size: int = 0            # watched region size (1/2/4/8); 0 for exec bps
+    wp_size: int = 0  # watched region size (1/2/4/8); 0 for exec bps
     condition: str | None = None
     _predicate: Any = field(default=None, repr=False)
     predicate_hits: int = 0
@@ -84,11 +82,11 @@ class Breakpoint:
 class StopState:
     """Latest debugger halt info (returned by ops that need it)."""
 
-    vcpu: str             # gdb thread id, e.g. "01"
+    vcpu: str  # gdb thread id, e.g. "01"
     rip: int
     cr3: int
     signal: int
-    raw_regs: bytes       # full g-packet blob — kept so re-reads are cheap
+    raw_regs: bytes  # full g-packet blob — kept so re-reads are cheap
 
 
 def masquerade_cr3_candidates(dtb: int, user_dtb: int) -> tuple[int, ...]:
@@ -122,8 +120,8 @@ class TargetInfo:
     dtb: int
     name: str
     user_dtb: int = 0  # KPROCESS.UserDirectoryTableBase if present (KVA
-                       # Shadow / KPTI builds). 0 means "field absent or
-                       # read failed; we only know one CR3".
+    # Shadow / KPTI builds). 0 means "field absent or
+    # read failed; we only know one CR3".
     eprocess: int = 0  # VA of the EPROCESS struct (for PEB.Ldr walks)
     create_time: int = 0  # captured EPROCESS.CreateTime identity evidence
 

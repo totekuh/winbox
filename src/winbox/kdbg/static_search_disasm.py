@@ -31,7 +31,10 @@ def _section_data(data: bytes, identity: PeIdentity, section) -> bytes:
 
 
 def _bytes_at_rva(
-    data: bytes, identity: PeIdentity, rva: int, length: int,
+    data: bytes,
+    identity: PeIdentity,
+    rva: int,
+    length: int,
 ) -> bytes | None:
     if rva < 0 or length < 0:
         return None
@@ -56,15 +59,13 @@ def _rva_to_offset(identity: PeIdentity, rva: int) -> int | None:
 
 def _data_sections(identity: PeIdentity) -> tuple[Any, ...]:
     return tuple(
-        section for section in identity.sections
-        if not section.name.lower().startswith(".text")
+        section for section in identity.sections if not section.name.lower().startswith(".text")
     )
 
 
 def _code_sections(identity: PeIdentity) -> tuple[Any, ...]:
     return tuple(
-        section for section in identity.sections
-        if section.name.lower().startswith(".text")
+        section for section in identity.sections if section.name.lower().startswith(".text")
     )
 
 
@@ -82,11 +83,11 @@ def _ascii_string(raw: bytes, offset: int) -> tuple[int, str] | None:
 def _utf16_string(raw: bytes, offset: int) -> tuple[int, str] | None:
     offset -= offset % 2
     start = offset
-    while start >= 2 and raw[start - 2:start] != b"\0\0":
+    while start >= 2 and raw[start - 2 : start] != b"\0\0":
         start -= 2
     end = offset
     limit = min(len(raw) - (len(raw) % 2), start + 512)
-    while end + 2 <= limit and raw[end:end + 2] != b"\0\0":
+    while end + 2 <= limit and raw[end : end + 2] != b"\0\0":
         end += 2
     if end <= start:
         return None
@@ -121,9 +122,13 @@ def _find_strings(data: bytes, identity: PeIdentity, query: str) -> list[dict[st
                 if key in seen:
                     continue
                 seen.add(key)
-                matches.append({
-                    "rva": _hex(rva), "encoding": encoding, "value": value,
-                })
+                matches.append(
+                    {
+                        "rva": _hex(rva),
+                        "encoding": encoding,
+                        "value": value,
+                    }
+                )
     return matches
 
 
@@ -239,18 +244,21 @@ def _scan_string_xrefs(
         if key in seen:
             continue
         seen.add(key)
-        results.append({
-            "rva": _hex(function.begin),
-            "context": {
-                "kind": "direct_string_xref",
-                "function_end": _hex(function.end),
-                "xref_rva": _hex(instruction_rva),
-                "instruction": _bounded_text(
-                    f"{instruction.mnemonic} {instruction.op_str}".strip(), 260,
-                ),
-                "string": by_rva[target],
-            },
-        })
+        results.append(
+            {
+                "rva": _hex(function.begin),
+                "context": {
+                    "kind": "direct_string_xref",
+                    "function_end": _hex(function.end),
+                    "xref_rva": _hex(instruction_rva),
+                    "instruction": _bounded_text(
+                        f"{instruction.mnemonic} {instruction.op_str}".strip(),
+                        260,
+                    ),
+                    "string": by_rva[target],
+                },
+            }
+        )
         if len(results) >= limit:
             return results, True
     return results, False

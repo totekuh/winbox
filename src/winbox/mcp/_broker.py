@@ -84,7 +84,9 @@ def pipe_connect(name: str, access: str = "read", timeout: int = 30) -> str:
         print(f"OK: opened {pipe_path} [{access_str}] successfully")
     """)
 
-    result = _mcp_common._exec_python(script, timeout=timeout, args={"name": name, "access": access})
+    result = _mcp_common._exec_python(
+        script, timeout=timeout, args={"name": name, "access": access}
+    )
     return _format_exec_result(result)
 
 
@@ -303,9 +305,7 @@ def pipe_open(name: str, access: str = "readwrite", timeout: int = 10) -> str:
     session_dir = cfg.shared_dir / ".mcp" / "pipes" / session_id
     session_dir.mkdir(parents=True, exist_ok=True)
 
-    (session_dir / "config.json").write_text(
-        _json.dumps({"name": name, "access": access})
-    )
+    (session_dir / "config.json").write_text(_json.dumps({"name": name, "access": access}))
     (session_dir / "broker.py").write_text(_BROKER_SCRIPT)
 
     broker_win = f"Z:\\.mcp\\pipes\\{session_id}\\broker.py"
@@ -333,6 +333,7 @@ def pipe_open(name: str, access: str = "readwrite", timeout: int = 10) -> str:
     result = _mcp_common._exec_python(spawner, args={"broker_path": broker_win})
     if result["exitcode"] != 0:
         import shutil
+
         shutil.rmtree(session_dir, ignore_errors=True)
         return f"spawner failed: {result['stderr'].strip()}"
 
@@ -350,6 +351,7 @@ def pipe_open(name: str, access: str = "readwrite", timeout: int = 10) -> str:
 
     def _abort(reason: str) -> str:
         import shutil
+
         pid = broker_pid
         if pid is None:
             try:

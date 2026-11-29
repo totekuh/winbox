@@ -149,12 +149,17 @@ class VM(VMNetMixin):
 
     def snapshot_create(self, name: str) -> None:
         result = virsh_run(
-            "snapshot-create-as", self.name, name,
-            "--description", f"winbox snapshot: {name}",
+            "snapshot-create-as",
+            self.name,
+            name,
+            "--description",
+            f"winbox snapshot: {name}",
             check=False,
         )
         if result.returncode != 0:
-            msg = result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
+            msg = (
+                result.stderr.strip() or result.stdout.strip() or f"virsh exit {result.returncode}"
+            )
             raise RuntimeError(msg)
 
     def snapshot_revert(self, name: str) -> None:

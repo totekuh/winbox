@@ -12,7 +12,6 @@ import tty
 
 
 class LineEditor:
-
     def __init__(self, term_cols: int = 80):
         self.buf = bytearray()
         self.pos = 0
@@ -86,7 +85,7 @@ class LineEditor:
 
     def insert(self, data: bytes) -> bytes:
         old = self.pos
-        self.buf[self.pos:self.pos] = data
+        self.buf[self.pos : self.pos] = data
         self.pos += len(data)
         if self.pos == len(self.buf):
             return data
@@ -206,7 +205,7 @@ class LineEditor:
     def ctrl_k(self) -> bytes:
         if self.pos >= len(self.buf):
             return b""
-        del self.buf[self.pos:]
+        del self.buf[self.pos :]
         return self.redraw(self.pos)
 
     def ctrl_u(self) -> bytes:
@@ -242,6 +241,7 @@ class LineEditor:
 
 def _relay_pipe(sock: socket.socket) -> None:
     from rich.console import Console
+
     console = Console()
     if not sys.stdin.isatty():
         console.print("[red][-][/] shell requires an interactive terminal")
@@ -258,7 +258,8 @@ def _relay_pipe(sock: socket.socket) -> None:
     _inbuf = bytearray()
 
     sig_r, sig_w = os.pipe()
-    os.set_blocking(sig_r, False); os.set_blocking(sig_w, False)  # noqa: E702
+    os.set_blocking(sig_r, False)
+    os.set_blocking(sig_w, False)  # noqa: E702
     old_wakeup = signal.set_wakeup_fd(sig_w)
     old_sighandler = signal.signal(signal.SIGWINCH, lambda *_: None)
 

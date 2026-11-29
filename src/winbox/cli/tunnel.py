@@ -55,16 +55,20 @@ def tunnel_up(ctx: click.Context, subnets: tuple[str, ...], interface: str) -> N
 
     try:
         check = ga.exec(
-            f'if exist "{AGENT_VM_PATH}" (echo OK) else (echo MISSING)', timeout=10,
+            f'if exist "{AGENT_VM_PATH}" (echo OK) else (echo MISSING)',
+            timeout=10,
         )
         if "MISSING" in check.stdout:
             console.print("[blue][*][/] Uploading ligolo-agent.exe to VM...")
             import shutil
 
             from winbox.setup.installer.downloads import LIGOLO_AGENT_EXE
+
             cached = cfg.iso_dir / LIGOLO_AGENT_EXE
             if not cached.exists():
-                console.print(f"[red][-][/] {LIGOLO_AGENT_EXE} not cached. Run winbox setup or download it.")
+                console.print(
+                    f"[red][-][/] {LIGOLO_AGENT_EXE} not cached. Run winbox setup or download it."
+                )
                 raise SystemExit(1)
             shared_dest = cfg.shared_dir / LIGOLO_AGENT_EXE
             cfg.shared_dir.mkdir(parents=True, exist_ok=True)
@@ -76,7 +80,7 @@ def tunnel_up(ctx: click.Context, subnets: tuple[str, ...], interface: str) -> N
         raise SystemExit(1)
 
     try:
-        ga.exec('taskkill /im ligolo-agent.exe /f 2>nul', timeout=10)
+        ga.exec("taskkill /im ligolo-agent.exe /f 2>nul", timeout=10)
     except GuestAgentError:
         pass
     time.sleep(0.5)
@@ -142,7 +146,7 @@ def tunnel_down(ctx: click.Context) -> None:
             pass
 
     try:
-        ga.exec('taskkill /im ligolo-agent.exe /f 2>nul', timeout=10)
+        ga.exec("taskkill /im ligolo-agent.exe /f 2>nul", timeout=10)
         console.print("[green][+][/] Agent killed")
     except GuestAgentError:
         pass
@@ -175,7 +179,11 @@ def tunnel_status(ctx: click.Context) -> None:
             name = agent.get("Name", "?")
             alive = agent.get("SessionID", "") != ""
             running = agent.get("Running", False)
-            status = "[green]active[/]" if running else ("[yellow]connected[/]" if alive else "[red]offline[/]")
+            status = (
+                "[green]active[/]"
+                if running
+                else ("[yellow]connected[/]" if alive else "[red]offline[/]")
+            )
             console.print(f"  Agent: {name} — {status}")
         if interfaces:
             console.print(f"  Interfaces: {json.dumps(interfaces, indent=2)}")
