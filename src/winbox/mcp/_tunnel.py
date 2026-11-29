@@ -55,11 +55,13 @@ def _up_kvm() -> str:
     except kvm.KvmRoutingError as e:
         return f"error: enable routing: {e}"
 
-    return _json.dumps({
-        "status": "tunnel_up",
-        "mode": "kvm",
-        "vm_ip": vm_ip,
-    })
+    return _json.dumps(
+        {
+            "status": "tunnel_up",
+            "mode": "kvm",
+            "vm_ip": vm_ip,
+        }
+    )
 
 
 def _up_ligolo(interface: str) -> str:
@@ -101,7 +103,7 @@ def _up_ligolo(interface: str) -> str:
             cfg.shared_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(cached, shared_dest)
             ga.exec(
-                f'copy Z:\\{LIGOLO_AGENT_EXE} {AGENT_VM_PATH}',
+                f"copy Z:\\{LIGOLO_AGENT_EXE} {AGENT_VM_PATH}",
                 timeout=30,
             )
     except GuestAgentError as e:
@@ -170,7 +172,7 @@ def tunnel_down(mode: str | None = None) -> str:
     Args:
         mode: Tunnel mode to tear down — "kvm" or "ligolo" (auto-detected if omitted).
     """
-    from winbox.tunnel import load_active_mode, clear_active_mode
+    from winbox.tunnel import clear_active_mode, load_active_mode
 
     cfg, _, _ = _get_state()
     if mode is None:
@@ -371,11 +373,13 @@ def _routes_kvm() -> str:
         return _json.dumps({"mode": "kvm", "routes": [], "error": "VM IP not detected"})
 
     routes = kvm.list_host_routes(vm_ip)
-    return _json.dumps({
-        "mode": "kvm",
-        "vm_ip": vm_ip,
-        "routes": [{"destination": r, "via": vm_ip} for r in routes],
-    })
+    return _json.dumps(
+        {
+            "mode": "kvm",
+            "vm_ip": vm_ip,
+            "routes": [{"destination": r, "via": vm_ip} for r in routes],
+        }
+    )
 
 
 def _routes_ligolo(interface: str) -> str:
@@ -393,7 +397,9 @@ def _routes_ligolo(interface: str) -> str:
     interfaces = api.list_interfaces(cfg, token)
     iface = interfaces.get(interface)
     if not iface:
-        return _json.dumps({"mode": "ligolo", "interface": interface, "routes": [], "error": "interface not found"})
+        return _json.dumps(
+            {"mode": "ligolo", "interface": interface, "routes": [], "error": "interface not found"}
+        )
 
     routes = iface.get("Routes", [])
     return _json.dumps({"mode": "ligolo", "interface": interface, "routes": routes})
@@ -444,7 +450,7 @@ def tunnel_listener(
         try:
             _, port_s = add_addr.rsplit(":", 1)
             port = int(port_s)
-            check = ga.exec('netstat -ano', timeout=10)
+            check = ga.exec("netstat -ano", timeout=10)
             for line in check.stdout.splitlines():
                 if "LISTENING" not in line:
                     continue
@@ -492,7 +498,7 @@ def tunnel_listeners() -> str:
 @mcp.tool()
 def tunnel_status() -> str:
     """Report tunnel state — detects both KVM and ligolo modes."""
-    from winbox.tunnel import api, proxy, kvm
+    from winbox.tunnel import api, kvm, proxy
     from winbox.vm import VMState
 
     cfg, vm, ga = _get_state()

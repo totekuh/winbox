@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from winbox.vm.virsh import virsh_run, VMState
+from winbox.vm.virsh import VMState, virsh_run
 
 if TYPE_CHECKING:
     from winbox.config import Config
@@ -33,7 +33,10 @@ def _define_domain(cfg: Config, domain: ET.Element) -> None:
     temporary: str | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".xml", delete=False, encoding="utf-8",
+            mode="w",
+            suffix=".xml",
+            delete=False,
+            encoding="utf-8",
         ) as handle:
             handle.write(domain_xml)
             temporary = handle.name
@@ -98,9 +101,7 @@ def set_resources(
 
     vm = VM(cfg)
     if vm.state() not in (VMState.SHUTOFF, VMState.NOT_FOUND):
-        raise ResourceError(
-            f"VM must be shut off to change resources (state: {vm.state().value})"
-        )
+        raise ResourceError(f"VM must be shut off to change resources (state: {vm.state().value})")
 
     if cpus is None and ram_mb is None:
         raise ResourceError("specify cpus or ram_mb (or both)")
@@ -128,9 +129,14 @@ def set_resources(
 
         cpu_el = domain.find("cpu")
         if cpu_el is None:
-            cpu_el = ET.SubElement(domain, "cpu", {
-                "mode": "host-passthrough", "check": "none",
-            })
+            cpu_el = ET.SubElement(
+                domain,
+                "cpu",
+                {
+                    "mode": "host-passthrough",
+                    "check": "none",
+                },
+            )
         topo_el = cpu_el.find("topology")
         if topo_el is None:
             topo_el = ET.SubElement(cpu_el, "topology")

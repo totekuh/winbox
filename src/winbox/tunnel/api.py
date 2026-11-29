@@ -148,7 +148,9 @@ def create_listener(
     network: str = "tcp",
 ) -> str:
     resp = _request(
-        cfg, "POST", "/api/v1/listeners",
+        cfg,
+        "POST",
+        "/api/v1/listeners",
         {
             "AgentID": agent_id,
             "ListenerAddr": listener_addr,
@@ -167,7 +169,9 @@ def delete_listener(
     agent_id: int,
 ) -> str:
     resp = _request(
-        cfg, "DELETE", "/api/v1/listeners",
+        cfg,
+        "DELETE",
+        "/api/v1/listeners",
         {"ListenerID": listener_id, "AgentID": agent_id},
         token=token,
     )

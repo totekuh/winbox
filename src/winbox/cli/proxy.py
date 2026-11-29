@@ -44,7 +44,8 @@ def proxy_up(ctx: click.Context, port: int, socks_port: int) -> None:
     # Upload chisel.exe to VM if missing
     try:
         check = ga.exec(
-            f'if exist "{CHISEL_VM_PATH}" (echo OK) else (echo MISSING)', timeout=10,
+            f'if exist "{CHISEL_VM_PATH}" (echo OK) else (echo MISSING)',
+            timeout=10,
         )
         if "MISSING" in check.stdout:
             console.print("[blue][*][/] Uploading chisel.exe to VM...")
@@ -64,7 +65,7 @@ def proxy_up(ctx: click.Context, port: int, socks_port: int) -> None:
 
     # Kill any existing client on VM
     try:
-        ga.exec('taskkill /im chisel.exe /f 2>nul', timeout=10)
+        ga.exec("taskkill /im chisel.exe /f 2>nul", timeout=10)
     except GuestAgentError:
         pass
     time.sleep(0.5)
@@ -91,16 +92,18 @@ def _upload_chisel(cfg: Config, ga: GuestAgent) -> None:
         console.print("[red][-][/] chisel.exe (Windows binary) not found. Download it first.")
         raise SystemExit(1)
     import shutil as _shutil
+
     dest = cfg.shared_dir / "chisel.exe"
     cfg.shared_dir.mkdir(parents=True, exist_ok=True)
     _shutil.copy2(chisel_src, dest)
-    ga.exec(f'copy Z:\\chisel.exe {CHISEL_VM_PATH}', timeout=30)
+    ga.exec(f"copy Z:\\chisel.exe {CHISEL_VM_PATH}", timeout=30)
     console.print("[green][+][/] chisel.exe uploaded")
 
 
 def _find_chisel_exe():
     """Find chisel.exe Windows binary on disk."""
     from pathlib import Path
+
     candidates = [
         Path("/tmp/chisel.exe"),
         Path.home() / "tools" / "chisel.exe",
@@ -123,7 +126,7 @@ def proxy_down(ctx: click.Context) -> None:
 
     # Kill client on VM
     try:
-        ga.exec('taskkill /im chisel.exe /f 2>nul', timeout=10)
+        ga.exec("taskkill /im chisel.exe /f 2>nul", timeout=10)
         console.print("[green][+][/] Client killed")
     except GuestAgentError:
         pass
@@ -152,7 +155,7 @@ def proxy_status(ctx: click.Context) -> None:
 
     ga = GuestAgent(cfg)
     try:
-        result = ga.exec('tasklist /fo csv /nh', timeout=10)
+        result = ga.exec("tasklist /fo csv /nh", timeout=10)
         if "chisel" in result.stdout.lower():
             console.print("[green][+][/] Client running on VM")
         else:

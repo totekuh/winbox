@@ -14,7 +14,7 @@ def vm_resources() -> str:
 
     Returns JSON with cpus, ram_mb, and topology (sockets/cores/threads).
     """
-    from winbox.vm.resources import get_resources, ResourceError
+    from winbox.vm.resources import ResourceError, get_resources
 
     cfg, vm, ga = _get_state()
     try:
@@ -35,7 +35,7 @@ def vm_resources_set(cpus: int | None = None, ram_mb: int | None = None) -> str:
         cpus: Number of vCPUs (None to leave unchanged).
         ram_mb: RAM in megabytes (None to leave unchanged).
     """
-    from winbox.vm.resources import set_resources, ResourceError
+    from winbox.vm.resources import ResourceError, set_resources
 
     cfg, vm, ga = _get_state()
     if cpus is None and ram_mb is None:

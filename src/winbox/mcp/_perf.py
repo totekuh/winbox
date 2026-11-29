@@ -5,7 +5,7 @@ from __future__ import annotations
 import json as _json
 
 from winbox.mcp import mcp
-from winbox.mcp._common import _ensure_vm_ready, _get_state, GuestAgentError
+from winbox.mcp._common import GuestAgentError, _ensure_vm_ready, _get_state
 
 
 @mcp.tool()

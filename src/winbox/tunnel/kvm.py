@@ -14,9 +14,7 @@ from winbox.vm.guest import GuestAgent, GuestAgentError
 
 logger = logging.getLogger(__name__)
 
-_ROUTING_REG = (
-    r"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters"
-)
+_ROUTING_REG = r"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters"
 
 _ENABLE_ROUTING_PS = r"""
 Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name 'IPEnableRouter' -Value 1
@@ -93,7 +91,8 @@ def add_host_route(subnet: str, gateway: str) -> None:
     """Add a Linux kernel route: subnet via gateway."""
     result = subprocess.run(
         ["sudo", "ip", "route", "add", subnet, "via", gateway],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     )
     if result.returncode != 0:
         stderr = result.stderr.strip()
@@ -107,7 +106,8 @@ def remove_host_route(subnet: str) -> None:
     """Remove a Linux kernel route for subnet."""
     result = subprocess.run(
         ["sudo", "ip", "route", "del", subnet],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     )
     if result.returncode != 0:
         stderr = result.stderr.strip()
@@ -120,7 +120,9 @@ def remove_host_route(subnet: str) -> None:
 def list_host_routes(gateway: str) -> list[str]:
     """List subnets routed via the given gateway IP."""
     result = subprocess.run(
-        ["ip", "route"], capture_output=True, text=True,
+        ["ip", "route"],
+        capture_output=True,
+        text=True,
     )
     if result.returncode != 0:
         return []

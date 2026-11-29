@@ -8,7 +8,6 @@ from winbox.cli import console, needs_vm
 from winbox.config import Config
 from winbox.vm import VM, GuestAgent, GuestAgentError
 
-
 _SID_LOOKUP = (
     "$sid = (Get-CimInstance Win32_UserProfile "
     "| Where-Object { $_.LocalPath -like '*Administrator' }).SID"
@@ -154,9 +153,13 @@ def perf_status(cfg: Config, vm: VM, ga: GuestAgent) -> None:
     vfx = info.get("VisualFXSetting", "?")
     vfx_label = "best performance" if vfx == "2" else ("default" if vfx == "1" else "custom")
     console.print(f"  Visual effects:    {vfx_label} ({vfx})")
-    console.print(f"  Taskbar anim:      {'off' if info.get('TaskbarAnimations') in ('0x0', '0') else 'on'}")
+    console.print(
+        f"  Taskbar anim:      {'off' if info.get('TaskbarAnimations') in ('0x0', '0') else 'on'}"
+    )
     console.print(f"  Menu delay:        {info.get('MenuShowDelay', '?')} ms")
-    console.print(f"  Transparency:      {'off' if info.get('EnableTransparency') == '0' else 'on'}")
+    console.print(
+        f"  Transparency:      {'off' if info.get('EnableTransparency') == '0' else 'on'}"
+    )
     console.print(f"  Cortana:           {'off' if info.get('AllowCortana') == '0' else 'on'}")
 
 

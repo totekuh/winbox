@@ -13,13 +13,14 @@ import time
 import click
 
 from winbox.cli import console
-from winbox.config import Config, TUNNEL_MODES
+from winbox.config import TUNNEL_MODES, Config
 from winbox.vm import VM, GuestAgent, GuestAgentError, VMState
 
 
 def _resolve_mode(ctx: click.Context, mode: str | None) -> str:
     """Resolve tunnel mode: explicit flag > active state file > config default."""
     from winbox.tunnel import load_active_mode
+
     cfg: Config = ctx.obj["cfg"]
     if mode:
         return mode
@@ -39,8 +40,13 @@ def tunnel() -> None:
 
 
 @tunnel.command("up")
-@click.option("--mode", "-m", type=click.Choice(TUNNEL_MODES), default=None,
-              help="Tunnel mode (default: from config, usually kvm).")
+@click.option(
+    "--mode",
+    "-m",
+    type=click.Choice(TUNNEL_MODES),
+    default=None,
+    help="Tunnel mode (default: from config, usually kvm).",
+)
 @click.option("--interface", "-i", default="ligolo", help="TUN interface name (ligolo mode).")
 @click.pass_context
 def tunnel_up(ctx: click.Context, mode: str | None, interface: str) -> None:
@@ -124,7 +130,7 @@ def _up_ligolo(cfg: Config, ga: GuestAgent, interface: str) -> None:
             shared_dest = cfg.shared_dir / LIGOLO_AGENT_EXE
             cfg.shared_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(cached, shared_dest)
-            ga.exec(f'copy Z:\\{LIGOLO_AGENT_EXE} {AGENT_VM_PATH}', timeout=30)
+            ga.exec(f"copy Z:\\{LIGOLO_AGENT_EXE} {AGENT_VM_PATH}", timeout=30)
             console.print("[green][+][/] Agent uploaded")
     except GuestAgentError as e:
         console.print(f"[red][-][/] Agent check/upload failed: {e}")
@@ -180,8 +186,13 @@ def _up_ligolo(cfg: Config, ga: GuestAgent, interface: str) -> None:
 
 
 @tunnel.command("down")
-@click.option("--mode", "-m", type=click.Choice(TUNNEL_MODES), default=None,
-              help="Tunnel mode (default: from config).")
+@click.option(
+    "--mode",
+    "-m",
+    type=click.Choice(TUNNEL_MODES),
+    default=None,
+    help="Tunnel mode (default: from config).",
+)
 @click.pass_context
 def tunnel_down(ctx: click.Context, mode: str | None) -> None:
     """Stop the tunnel and clean up."""
@@ -227,7 +238,7 @@ def _down_kvm(cfg: Config) -> None:
 
 
 def _down_ligolo(cfg: Config) -> None:
-    from winbox.tunnel import api, proxy, TUN_INTERFACE
+    from winbox.tunnel import TUN_INTERFACE, api, proxy
 
     ga = GuestAgent(cfg)
 
@@ -268,7 +279,7 @@ def _down_ligolo(cfg: Config) -> None:
 @click.pass_context
 def tunnel_status(ctx: click.Context) -> None:
     """Show tunnel state (auto-detects active mode)."""
-    from winbox.tunnel import api, proxy, kvm
+    from winbox.tunnel import api, kvm, proxy
 
     cfg: Config = ctx.obj["cfg"]
     vm = VM(cfg)
@@ -308,7 +319,11 @@ def tunnel_status(ctx: click.Context) -> None:
                 name = agent.get("Name", "?")
                 alive = agent.get("SessionID", "") != ""
                 running = agent.get("Running", False)
-                status = "[green]active[/]" if running else ("[yellow]connected[/]" if alive else "[red]offline[/]")
+                status = (
+                    "[green]active[/]"
+                    if running
+                    else ("[yellow]connected[/]" if alive else "[red]offline[/]")
+                )
                 console.print(f"  Agent: {name} — {status}")
             if interfaces:
                 console.print(f"  Interfaces: {json.dumps(interfaces, indent=2)}")
@@ -316,7 +331,6 @@ def tunnel_status(ctx: click.Context) -> None:
             console.print(f"[yellow][!][/] API error: {e}")
     else:
         console.print("[dim]Ligolo proxy not running[/]")
-
 
     console.print(f"[green][+][/] Proxy running (PID {pid})")
     try:
@@ -351,11 +365,13 @@ def tunnel_route() -> None:
 def _parse_subnets(subnet: str | None, file: str | None) -> list[str]:
     """Collect subnets from argument and/or file, validate CIDR format."""
     import ipaddress
+
     subnets = []
     if subnet:
         subnets.append(subnet)
     if file:
         from pathlib import Path
+
         path = Path(file)
         if not path.exists():
             raise click.BadParameter(f"file not found: {file}")
@@ -402,6 +418,7 @@ def route_add(ctx: click.Context, subnet: str | None, file: str | None, interfac
 
 def _route_add_kvm(cfg: Config, subnet: str) -> None:
     from winbox.tunnel import kvm
+
     vm = VM(cfg)
     vm_ip = vm.ip()
     if not vm_ip:
@@ -417,6 +434,7 @@ def _route_add_kvm(cfg: Config, subnet: str) -> None:
 
 def _route_add_ligolo(cfg: Config, subnet: str, interface: str) -> None:
     from winbox.tunnel import api, proxy
+
     if not proxy.is_running(cfg):
         console.print("[red][-][/] Proxy not running")
         raise SystemExit(1)
@@ -441,6 +459,7 @@ def route_rm(ctx: click.Context, subnet: str | None, remove_all: bool, interface
 
     if mode == "kvm":
         from winbox.tunnel import kvm
+
         vm = VM(cfg)
         vm_ip = vm.ip()
         if not vm_ip:
@@ -467,6 +486,7 @@ def route_rm(ctx: click.Context, subnet: str | None, remove_all: bool, interface
                 raise SystemExit(1)
     else:
         from winbox.tunnel import api, proxy
+
         if not proxy.is_running(cfg):
             console.print("[red][-][/] Proxy not running")
             raise SystemExit(1)
@@ -501,6 +521,7 @@ def route_ls(ctx: click.Context, interface: str) -> None:
 
     if mode == "kvm":
         from winbox.tunnel import kvm
+
         vm = VM(cfg)
         vm_ip = vm.ip()
         if not vm_ip:
@@ -514,6 +535,7 @@ def route_ls(ctx: click.Context, interface: str) -> None:
             console.print(f"  {r} via {vm_ip}")
     else:
         from winbox.tunnel import api, proxy
+
         if not proxy.is_running(cfg):
             console.print("[red][-][/] Proxy not running")
             raise SystemExit(1)
@@ -569,7 +591,7 @@ def listener_add(ctx: click.Context, agent_addr: str, redirect_addr: str, networ
 
     ga = GuestAgent(cfg)
     try:
-        result = ga.exec('netstat -ano', timeout=10)
+        result = ga.exec("netstat -ano", timeout=10)
         for line in result.stdout.splitlines():
             if "LISTENING" not in line:
                 continue

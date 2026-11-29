@@ -6,7 +6,7 @@ import json as _json
 import time
 
 from winbox.mcp import mcp
-from winbox.mcp._common import _ensure_vm_ready, _get_state, GuestAgentError
+from winbox.mcp._common import GuestAgentError, _ensure_vm_ready, _get_state
 from winbox.proxy import CHISEL_VM_PATH, DEFAULT_PORT, DEFAULT_SOCKS_PORT
 
 
@@ -33,18 +33,21 @@ def proxy_up(port: int = DEFAULT_PORT, socks_port: int = DEFAULT_SOCKS_PORT) -> 
     # Upload chisel.exe if missing
     try:
         check = ga.exec(
-            f'if exist "{CHISEL_VM_PATH}" (echo OK) else (echo MISSING)', timeout=10,
+            f'if exist "{CHISEL_VM_PATH}" (echo OK) else (echo MISSING)',
+            timeout=10,
         )
         if "MISSING" in check.stdout:
-            from winbox.cli.proxy import _find_chisel_exe
             import shutil
+
+            from winbox.cli.proxy import _find_chisel_exe
+
             chisel_src = _find_chisel_exe()
             if not chisel_src:
                 return "error: chisel.exe (Windows binary) not found on host"
             dest = cfg.shared_dir / "chisel.exe"
             cfg.shared_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(chisel_src, dest)
-            ga.exec(f'copy Z:\\chisel.exe {CHISEL_VM_PATH}', timeout=30)
+            ga.exec(f"copy Z:\\chisel.exe {CHISEL_VM_PATH}", timeout=30)
     except GuestAgentError as e:
         return f"error: checking/uploading chisel: {e}"
 
@@ -56,7 +59,7 @@ def proxy_up(port: int = DEFAULT_PORT, socks_port: int = DEFAULT_SOCKS_PORT) -> 
 
     # Kill old client, start new
     try:
-        ga.exec('taskkill /im chisel.exe /f 2>nul', timeout=10)
+        ga.exec("taskkill /im chisel.exe /f 2>nul", timeout=10)
     except GuestAgentError:
         pass
     time.sleep(0.5)
@@ -70,12 +73,14 @@ def proxy_up(port: int = DEFAULT_PORT, socks_port: int = DEFAULT_SOCKS_PORT) -> 
         return f"error: failed to start client: {e}"
 
     time.sleep(2)
-    return _json.dumps({
-        "status": "proxy_up",
-        "server_pid": pid,
-        "port": port,
-        "socks": f"socks5://127.0.0.1:{socks_port}",
-    })
+    return _json.dumps(
+        {
+            "status": "proxy_up",
+            "server_pid": pid,
+            "port": port,
+            "socks": f"socks5://127.0.0.1:{socks_port}",
+        }
+    )
 
 
 @mcp.tool()
@@ -87,7 +92,7 @@ def proxy_down() -> str:
     results = []
 
     try:
-        ga.exec('taskkill /im chisel.exe /f 2>nul', timeout=10)
+        ga.exec("taskkill /im chisel.exe /f 2>nul", timeout=10)
         results.append("client killed")
     except GuestAgentError:
         results.append("client not running or VM unreachable")
@@ -116,7 +121,7 @@ def proxy_status() -> str:
 
     if pid:
         try:
-            result = ga.exec('tasklist /fo csv /nh', timeout=10)
+            result = ga.exec("tasklist /fo csv /nh", timeout=10)
             status["client_running"] = "chisel" in result.stdout.lower()
         except GuestAgentError:
             status["client_error"] = "VM unreachable"

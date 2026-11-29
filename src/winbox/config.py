@@ -282,7 +282,11 @@ class Config:
                 if value not in TUNNEL_MODES:
                     logger.warning(
                         "%s:%d: %s must be one of %s (got %r) — keeping default",
-                        path, lineno, key, ", ".join(sorted(TUNNEL_MODES)), value,
+                        path,
+                        lineno,
+                        key,
+                        ", ".join(sorted(TUNNEL_MODES)),
+                        value,
                     )
                     continue
                 setattr(cfg, attr, value)
