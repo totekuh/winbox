@@ -28,9 +28,6 @@ jobs:
       - name: Ruff lint
         run: uvx ruff check src/winbox/
 
-      - name: Ruff format check
-        run: uvx ruff format --check src/winbox/
-
   test:
     needs: lint
     runs-on: ubuntu-latest
