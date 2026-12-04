@@ -152,6 +152,51 @@ class TestMCPGuestAgentErrors:
             ad_ou_create(name="TestOU")
 
 
+# ─── user ops + gpupdate guest errors ────────────────────────────────────────
+
+
+class TestMCPUserOpsGuestErrors:
+    def test_enable_guest_error(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.side_effect = GuestAgentError("ADWS timeout")
+        from winbox.mcp._ad_user_ops import ad_user_enable
+
+        with pytest.raises(RuntimeError, match="ADWS timeout"):
+            ad_user_enable(sam="jdoe")
+
+    def test_disable_guest_error(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.side_effect = GuestAgentError("connection reset")
+        from winbox.mcp._ad_user_ops import ad_user_disable
+
+        with pytest.raises(RuntimeError, match="connection reset"):
+            ad_user_disable(sam="jdoe")
+
+    def test_reset_password_guest_error(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.side_effect = GuestAgentError("agent gone")
+        from winbox.mcp._ad_user_ops import ad_user_reset_password
+
+        with pytest.raises(RuntimeError, match="agent gone"):
+            ad_user_reset_password(sam="jdoe", password="x")
+
+    def test_unlock_unreachable(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.side_effect = GuestAgentUnreachable("not responding")
+        from winbox.mcp._ad_user_ops import ad_user_unlock
+
+        with pytest.raises(RuntimeError, match="unreachable|reboot"):
+            ad_user_unlock(sam="jdoe")
+
+    def test_gpupdate_guest_error(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec.side_effect = GuestAgentError("agent gone")
+        from winbox.mcp._ad_gpo import ad_gpo_gpupdate
+
+        with pytest.raises(RuntimeError, match="agent gone"):
+            ad_gpo_gpupdate()
+
+
 # ─── MCP boundary validation ────────────────────────────────────────────────
 
 

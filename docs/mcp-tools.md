@@ -18,7 +18,7 @@ pip install -e '.[mcp]'
 claude mcp add winbox -- winbox mcp
 ```
 
-## Available tools (155)
+## Available tools (160)
 
 ### VM lifecycle
 
@@ -84,6 +84,10 @@ claude mcp add winbox -- winbox mcp
 | `ad_user_create(sam, password, upn?, ou?, timeout?)` | Create a domain user account. |
 | `ad_user_delete(sam, timeout?)` | Delete a domain user account. |
 | `ad_user_list(ou?, timeout?)` | List domain users as JSON. |
+| `ad_user_enable(sam, timeout?)` | Enable a domain user account. |
+| `ad_user_disable(sam, timeout?)` | Disable a domain user account. |
+| `ad_user_reset_password(sam, password, timeout?)` | Reset password for a domain user account. |
+| `ad_user_unlock(sam, timeout?)` | Unlock a locked-out domain user account. |
 | `ad_group_create(name, scope?, ou?, timeout?)` | Create an AD security group (Global/Universal/DomainLocal). |
 | `ad_group_delete(name, timeout?)` | Delete an AD group. |
 | `ad_group_list(timeout?)` | List AD groups (excluding builtins) as JSON. |
@@ -97,6 +101,7 @@ claude mcp add winbox -- winbox mcp
 | `ad_gpo_remove(name, timeout?)` | Delete a Group Policy object. |
 | `ad_gpo_list(timeout?)` | List all GPOs as JSON. |
 | `ad_gpo_link(name, target, timeout?)` | Link a GPO to an organizational unit. |
+| `ad_gpo_gpupdate(target?, timeout?)` | Force a Group Policy update (local or remote computer). |
 | `ad_dfs_create(namespace, target, timeout?)` | Create a domain-based DFS namespace (DomainV2). Installs DFS feature if needed. |
 | `ad_dfs_add_target(namespace, folder, target, timeout?)` | Add a folder target to an existing DFS namespace. |
 | `ad_dfs_delete(namespace, timeout?)` | Remove a DFS namespace. |

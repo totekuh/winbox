@@ -1,4 +1,4 @@
-"""AD Group Policy management — create, edit, remove, list, link."""
+"""AD Group Policy management — create, edit, remove, list, link, gpupdate."""
 
 from __future__ import annotations
 
@@ -176,3 +176,40 @@ def gpo_link(
         console.print(f"[red][-][/] Failed to link GPO: {result.stderr.strip()}")
         raise SystemExit(1)
     console.print(f"[green][+][/] GPO '{name}' linked to {target}")
+
+
+@ad_gpo.command("gpupdate")
+@click.option("--target", default=None, help="Remote computer name to push GP update to.")
+@click.option("--timeout", default=180, type=int, help="Execution timeout in seconds.")
+@needs_vm()
+def gpo_gpupdate(
+    cfg: Config,
+    vm: VM,
+    ga: GuestAgent,
+    target: str | None,
+    timeout: int,
+) -> None:
+    """Force a Group Policy update.
+
+    \b
+    Example:
+        winbox ad gpo gpupdate
+        winbox ad gpo gpupdate --target WORKSTATION1
+    """
+    _require_server(cfg)
+
+    if target:
+        result = ga.exec_powershell(
+            f"Invoke-GPUpdate -Computer '{ps_quote(target)}' -Force"
+            " -RandomDelayInMinutes 0 -ErrorAction Stop",
+            timeout=timeout,
+        )
+    else:
+        result = ga.exec("gpupdate /force", timeout=timeout)
+
+    if result.exitcode != 0:
+        console.print(f"[red][-][/] gpupdate failed: {result.stderr.strip()}")
+        raise SystemExit(1)
+    console.print("[green][+][/] Group Policy update forced")
+    if result.stdout.strip():
+        console.print(result.stdout, end="", markup=False, highlight=False)
