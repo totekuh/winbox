@@ -7,7 +7,7 @@ Windows 10) into
 an automation, instrumentation, and analysis environment controlled from
 Kali. Execute tools, drive a PDB-aware hypervisor debugger, inspect protected
 memory, exercise drivers and IPC, change security posture, contain malware,
-and collect evidence through one CLI and a 140-tool MCP surface.
+and collect evidence through one CLI and a 160-tool MCP surface.
 
 ## Quick Demo
 
@@ -98,7 +98,7 @@ See [Guest OS Targets](docs/guest-os.md) for per-OS notes and display options.
 | Guide | Description |
 |-------|-------------|
 | [Usage](docs/usage.md) | CLI commands, shells, tools, network, snapshots, event logs |
-| [MCP Tools](docs/mcp-tools.md) | 140-tool AI agent surface — full reference |
+| [MCP Tools](docs/mcp-tools.md) | 160-tool AI agent surface — full reference |
 | [Guest OS Targets](docs/guest-os.md) | Server 2022/2025, Win11, Win10 notes; display stack |
 | [Malware Detonation](docs/malware-detonation.md) | Containment, preflight, capture, sinkhole |
 | [Architecture](docs/architecture.md) | Platform layers, control planes |
