@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import signal
 import subprocess
 from unittest.mock import MagicMock, patch, mock_open
 
@@ -11,6 +12,7 @@ from click.testing import CliRunner
 
 from winbox.config import Config
 from winbox.proxy import server_pidfile
+from winbox.proxy.server import ChiselError
 from winbox.vm import GuestAgentError
 
 
@@ -95,6 +97,70 @@ class TestServerLifecycle:
             assert server.stop(cfg) is True
         assert (12345, 15) in killed
         assert not pf.exists()
+
+    def test_stop_sigkill_on_timeout(self, cfg):
+        from winbox.proxy import server
+        pf = server_pidfile(cfg)
+        pf.parent.mkdir(parents=True, exist_ok=True)
+        pf.write_text("12345\n")
+        signals_sent = []
+        with patch.object(server, "_pid_alive", return_value=True), \
+             patch.object(server, "_is_chisel_proc", return_value=True), \
+             patch("os.kill", side_effect=lambda pid, sig: signals_sent.append((pid, sig))), \
+             patch("winbox.proxy.server.time.sleep"), \
+             patch("winbox.proxy.server.time.time", side_effect=[0.0, 0.0, 10.0, 10.0]):
+            server.stop(cfg, timeout=0.001)
+        assert (12345, signal.SIGTERM) in signals_sent
+        assert (12345, signal.SIGKILL) in signals_sent
+
+    def test_read_pidfile_corrupt(self, cfg):
+        from winbox.proxy.server import _read_pidfile
+        pf = server_pidfile(cfg)
+        pf.parent.mkdir(parents=True, exist_ok=True)
+        pf.write_text("not-a-number\n")
+        assert _read_pidfile(cfg) is None
+
+    def test_read_pidfile_empty(self, cfg):
+        from winbox.proxy.server import _read_pidfile
+        pf = server_pidfile(cfg)
+        pf.parent.mkdir(parents=True, exist_ok=True)
+        pf.write_text("")
+        assert _read_pidfile(cfg) is None
+
+
+# ─── start validation ────────────────────────────────────────────────────
+
+
+class TestStartValidation:
+    def test_port_zero(self, cfg):
+        from winbox.proxy.server import start
+        with pytest.raises(ValueError, match="port"):
+            start(cfg, 0)
+
+    def test_port_negative(self, cfg):
+        from winbox.proxy.server import start
+        with pytest.raises(ValueError, match="port"):
+            start(cfg, -1)
+
+    def test_port_too_high(self, cfg):
+        from winbox.proxy.server import start
+        with pytest.raises(ValueError, match="port"):
+            start(cfg, 70000)
+
+    def test_concurrent_start_blocked(self, cfg):
+        import fcntl
+        from winbox.proxy import server
+        pdir = server.proxy_dir(cfg)
+        pdir.mkdir(parents=True, exist_ok=True)
+        lockfile = pdir / "start.lock"
+        lock_fd = open(lockfile, "w")
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            with pytest.raises(ChiselError, match="another proxy start"):
+                server.start(cfg, 8443)
+        finally:
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            lock_fd.close()
 
 
 # ─── CLI ─────────────────────────────────────────────────────────────────
@@ -235,8 +301,8 @@ class TestMcpProxyDownNotRunning:
              patch("winbox.proxy.server.stop", return_value=False):
             result = json.loads(proxy_down())
         assert result["status"] == "proxy_down"
-        assert "not running" in result["details"][1].lower() or "not running" in str(result["details"]).lower()
-        assert any("not running" in d or "unreachable" in d for d in result["details"])
+        assert "server was not running" in result["details"]
+        assert "client not running or VM unreachable" in result["details"]
 
 
 # ─── _find_chisel_exe ───────────────────────────────────────────────────

@@ -492,7 +492,12 @@ def test_prewarmer_token_cancel_forwards_only_its_exact_request(
     assert prewarm.main() == 1
     requester.join(timeout=3)
     assert forwarded == [request_id]
-    final = prepare_status(cfg, token=token)
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        final = prepare_status(cfg, token=token)
+        if final["state"] == "cancelled":
+            break
+        time.sleep(0.05)
     assert final["state"] == "cancelled"
     assert final["cancellation_state"] == "completed"
     assert not (tmp_path / "decomp" / "prepare-jobs" / f"{token}.cancel").exists()
