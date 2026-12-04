@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import os
 import shutil
 import signal
@@ -91,30 +92,49 @@ def is_running(cfg: Config) -> int | None:
 
 def start(cfg: Config, port: int) -> int:
     """Start chisel server in reverse mode. Returns PID."""
-    existing = is_running(cfg)
-    if existing:
-        return existing
+    if not (1 <= port <= 65535):
+        raise ValueError(f"port must be 1-65535, got {port}")
 
-    chisel_bin = find_chisel()
     pdir = proxy_dir(cfg)
     pdir.mkdir(parents=True, exist_ok=True)
+    lockfile = pdir / "start.lock"
 
-    proc = subprocess.Popen(
-        [chisel_bin, "server", "--reverse", "--port", str(port)],
-        stdout=open(pdir / "chisel-server.log", "w"),
-        stderr=subprocess.STDOUT,
-        start_new_session=True,
-    )
+    lock_fd = open(lockfile, "w")
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock_fd.close()
+        raise ChiselError("another proxy start is in progress")
 
-    time.sleep(1.0)
-    if proc.poll() is not None:
-        raise ChiselError(
-            f"chisel server exited immediately (code {proc.returncode}). "
-            f"Check {pdir / 'chisel-server.log'}"
-        )
+    try:
+        existing = is_running(cfg)
+        if existing:
+            return existing
 
-    _write_pidfile(cfg, proc.pid)
-    return proc.pid
+        chisel_bin = find_chisel()
+        log_fh = open(pdir / "chisel-server.log", "w")
+        try:
+            proc = subprocess.Popen(
+                [chisel_bin, "server", "--reverse", "--port", str(port)],
+                stdout=log_fh,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+        finally:
+            log_fh.close()
+
+        time.sleep(1.0)
+        if proc.poll() is not None:
+            raise ChiselError(
+                f"chisel server exited immediately (code {proc.returncode}). "
+                f"Check {pdir / 'chisel-server.log'}"
+            )
+
+        _write_pidfile(cfg, proc.pid)
+        return proc.pid
+    finally:
+        fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        lock_fd.close()
 
 
 def stop(cfg: Config, *, timeout: float = 5.0) -> bool:
