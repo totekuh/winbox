@@ -176,3 +176,31 @@ def ad_gpo_link(name: str, target: str, timeout: int = 30) -> str:
         return _format_exec_result(result)
 
     return _json.dumps({"name": name, "target": target, "linked": True})
+
+
+@mcp.tool()
+def ad_gpo_gpupdate(target: str | None = None, timeout: int = 180) -> str:
+    """Force a Group Policy update on the local machine or a remote computer.
+
+    Args:
+        target: Remote computer name (default: local machine).
+        timeout: Execution timeout in seconds (default 180).
+    """
+    cfg, vm, ga = _mcp_common._ensure_vm_ready()
+    require_server(cfg)
+
+    with _guest_errors(vm):
+        if target:
+            from winbox.ps import ps_quote
+
+            result = ga.exec_powershell(
+                f"Invoke-GPUpdate -Computer '{ps_quote(target)}' -Force"
+                " -RandomDelayInMinutes 0 -ErrorAction Stop",
+                timeout=timeout,
+            )
+        else:
+            result = ga.exec("gpupdate /force", timeout=timeout)
+
+    if result.exitcode != 0:
+        return _format_exec_result(result)
+    return _json.dumps({"gpupdate": True, "target": target or "localhost"})

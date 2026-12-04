@@ -2483,6 +2483,28 @@ class TestTunnelRouteLs:
         result = run("tunnel", "route", "ls")
         assert result.exit_code == 0
 
+    def test_tunnel_status(self, run):
+        result = run("tunnel", "status")
+        assert result.exit_code == 0
+
+    def test_mcp_tunnel_status(self, tool):
+        import json as _json
+        raw = tool("tunnel_status")()
+        data = _json.loads(raw)
+        assert "mode" in data or "kvm" in data or "default_mode" in data
+
+    def test_mcp_tunnel_routes(self, tool):
+        import json as _json
+        raw = tool("tunnel_routes")()
+        data = _json.loads(raw)
+        assert isinstance(data, (dict, list))
+
+    def test_mcp_tunnel_down_noop(self, tool):
+        import json as _json
+        raw = tool("tunnel_down")()
+        data = _json.loads(raw)
+        assert "stopped" in data or "status" in data or "mode" in data
+
 
 # ─── provisioning ───────────────────────────────────────────────────────────
 

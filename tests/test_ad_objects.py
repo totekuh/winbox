@@ -255,6 +255,92 @@ class TestAdUserCreateFailure:
         assert "Failed" in result.output
 
 
+# ─── ad user enable/disable/reset-password/unlock ────────────────────────────
+
+
+class TestAdUserEnable:
+    def test_enable_success(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(0, "", "")
+        result = runner.invoke(cli, ["ad", "user", "enable", "jdoe"])
+        assert result.exit_code == 0
+        script = mock_env.exec_powershell.call_args[0][0]
+        assert "Enable-ADAccount" in script
+        assert "-Server localhost" in script
+        assert "jdoe" in script
+
+    def test_enable_failure(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(
+            1, "", "Cannot find an object"
+        )
+        result = runner.invoke(cli, ["ad", "user", "enable", "ghost"])
+        assert result.exit_code != 0
+
+    def test_enable_invalid_sam(self, runner, mock_env):
+        result = runner.invoke(cli, ["ad", "user", "enable", "a" * 25])
+        assert result.exit_code != 0
+
+
+class TestAdUserDisable:
+    def test_disable_success(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(0, "", "")
+        result = runner.invoke(cli, ["ad", "user", "disable", "jdoe"])
+        assert result.exit_code == 0
+        script = mock_env.exec_powershell.call_args[0][0]
+        assert "Disable-ADAccount" in script
+        assert "-Server localhost" in script
+
+    def test_disable_failure(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(
+            1, "", "Cannot find an object"
+        )
+        result = runner.invoke(cli, ["ad", "user", "disable", "ghost"])
+        assert result.exit_code != 0
+
+
+class TestAdUserResetPassword:
+    def test_reset_success(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(0, "", "")
+        result = runner.invoke(
+            cli,
+            ["ad", "user", "reset-password", "jdoe", "--password", "NewP@ss1"],
+        )
+        assert result.exit_code == 0
+        script = mock_env.exec_powershell.call_args[0][0]
+        assert "Set-ADAccountPassword" in script
+        assert "FromBase64String" in script
+        assert "-Server localhost" in script
+
+    def test_reset_failure(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(
+            1, "", "password does not meet complexity"
+        )
+        result = runner.invoke(
+            cli,
+            ["ad", "user", "reset-password", "jdoe", "--password", "x"],
+        )
+        assert result.exit_code != 0
+
+
+class TestAdUserUnlock:
+    def test_unlock_success(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(0, "", "")
+        result = runner.invoke(cli, ["ad", "user", "unlock", "jdoe"])
+        assert result.exit_code == 0
+        script = mock_env.exec_powershell.call_args[0][0]
+        assert "Unlock-ADAccount" in script
+        assert "-Server localhost" in script
+
+    def test_unlock_failure(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(
+            1, "", "Cannot find an object"
+        )
+        result = runner.invoke(cli, ["ad", "user", "unlock", "ghost"])
+        assert result.exit_code != 0
+
+
+# ─── ad group ────────────────────────────────────────────────────────────────
+
+
 class TestAdGroupCreate:
     def test_create_default_scope(self, runner, mock_env):
         mock_env.exec_powershell.return_value = ExecResult(0, "", "")
@@ -421,6 +507,45 @@ class TestAdGpoLink:
                   "--target", "not-a-dn"],
         )
         assert result.exit_code != 0
+
+
+# ─── ad gpo gpupdate ─────────────────────────────────────────────────────────
+
+
+class TestAdGpoGpupdate:
+    def test_gpupdate_local(self, runner, mock_env):
+        mock_env.exec.return_value = ExecResult(
+            0, "Updating policy...\n\nComputer Policy update has completed.", ""
+        )
+        result = runner.invoke(cli, ["ad", "gpo", "gpupdate"])
+        assert result.exit_code == 0
+        cmd = mock_env.exec.call_args[0][0]
+        assert "gpupdate /force" in cmd
+
+    def test_gpupdate_remote(self, runner, mock_env):
+        mock_env.exec_powershell.return_value = ExecResult(0, "", "")
+        result = runner.invoke(
+            cli, ["ad", "gpo", "gpupdate", "--target", "WORKSTATION1"],
+        )
+        assert result.exit_code == 0
+        script = mock_env.exec_powershell.call_args[0][0]
+        assert "Invoke-GPUpdate" in script
+        assert "WORKSTATION1" in script
+        assert "-Force" in script
+
+    def test_gpupdate_failure(self, runner, mock_env):
+        mock_env.exec.return_value = ExecResult(1, "", "gpupdate error")
+        result = runner.invoke(cli, ["ad", "gpo", "gpupdate"])
+        assert result.exit_code != 0
+
+    def test_gpupdate_custom_timeout(self, runner, mock_env):
+        mock_env.exec.return_value = ExecResult(0, "done", "")
+        result = runner.invoke(
+            cli, ["ad", "gpo", "gpupdate", "--timeout", "60"],
+        )
+        assert result.exit_code == 0
+        _, kwargs = mock_env.exec.call_args
+        assert kwargs.get("timeout") == 60
 
 
 # ─── ad computer ──────────────────────────────────────────────────────────────

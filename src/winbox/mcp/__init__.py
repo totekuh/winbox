@@ -31,6 +31,7 @@ from winbox.mcp import (
     _ad_dfs,  # noqa: E402, F401
     _ad_gpo,  # noqa: E402, F401
     _ad_objects,  # noqa: E402, F401
+    _ad_user_ops,  # noqa: E402, F401
     _broker,  # noqa: E402, F401
     _common,  # noqa: E402, F401
     _defenses,  # noqa: E402, F401
@@ -61,6 +62,7 @@ from winbox.mcp._ad import *  # noqa: E402, F401, F403
 from winbox.mcp._ad_dfs import *  # noqa: E402, F401, F403
 from winbox.mcp._ad_gpo import *  # noqa: E402, F401, F403
 from winbox.mcp._ad_objects import *  # noqa: E402, F401, F403
+from winbox.mcp._ad_user_ops import *  # noqa: E402, F401, F403
 from winbox.mcp._broker import *  # noqa: E402, F401, F403
 from winbox.mcp._broker import _BROKER_SCRIPT  # noqa: E402, F401
 from winbox.mcp._common import *  # noqa: E402, F401, F403

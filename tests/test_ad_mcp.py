@@ -85,6 +85,20 @@ class TestMCPServerGate:
         with pytest.raises(ValueError, match="Windows Server"):
             ad_dfs_create(namespace="x", target=r"\\S\X")
 
+    def test_user_enable_rejected_on_client(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        cfg.vm_os = "win11"
+        from winbox.mcp._ad_user_ops import ad_user_enable
+        with pytest.raises(ValueError, match="Windows Server"):
+            ad_user_enable(sam="x")
+
+    def test_gpo_gpupdate_rejected_on_client(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        cfg.vm_os = "win11"
+        from winbox.mcp._ad_gpo import ad_gpo_gpupdate
+        with pytest.raises(ValueError, match="Windows Server"):
+            ad_gpo_gpupdate()
+
 
 # ─── validation ───────────────────────────────────────────────────────────────
 
@@ -99,6 +113,26 @@ class TestMCPValidation:
         from winbox.mcp._ad_objects import ad_user_create
         with pytest.raises(ValueError, match="SAM"):
             ad_user_create(sam="a" * 25, password="x")
+
+    def test_user_enable_invalid_sam(self, mock_mcp):
+        from winbox.mcp._ad_user_ops import ad_user_enable
+        with pytest.raises(ValueError, match="SAM"):
+            ad_user_enable(sam="a" * 25)
+
+    def test_user_disable_invalid_sam(self, mock_mcp):
+        from winbox.mcp._ad_user_ops import ad_user_disable
+        with pytest.raises(ValueError, match="SAM"):
+            ad_user_disable(sam="a" * 25)
+
+    def test_user_reset_password_invalid_sam(self, mock_mcp):
+        from winbox.mcp._ad_user_ops import ad_user_reset_password
+        with pytest.raises(ValueError, match="SAM"):
+            ad_user_reset_password(sam="a" * 25, password="x")
+
+    def test_user_unlock_invalid_sam(self, mock_mcp):
+        from winbox.mcp._ad_user_ops import ad_user_unlock
+        with pytest.raises(ValueError, match="SAM"):
+            ad_user_unlock(sam="a" * 25)
 
     def test_user_create_invalid_ou(self, mock_mcp):
         from winbox.mcp._ad_objects import ad_user_create
@@ -251,6 +285,63 @@ class TestMCPUserCRUD:
         assert "jdoe" in result
 
 
+# ─── user ops (enable/disable/reset-password/unlock) ─────────────────────────
+
+
+class TestMCPUserOps:
+    def test_enable(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.return_value = ExecResult(0, "", "")
+        from winbox.mcp._ad_user_ops import ad_user_enable
+        result = json.loads(ad_user_enable(sam="jdoe"))
+        assert result["enabled"] is True
+        script = ga.exec_powershell.call_args[0][0]
+        assert "Enable-ADAccount" in script
+        assert "-Server localhost" in script
+
+    def test_disable(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.return_value = ExecResult(0, "", "")
+        from winbox.mcp._ad_user_ops import ad_user_disable
+        result = json.loads(ad_user_disable(sam="jdoe"))
+        assert result["disabled"] is True
+        script = ga.exec_powershell.call_args[0][0]
+        assert "Disable-ADAccount" in script
+
+    def test_reset_password(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.return_value = ExecResult(0, "", "")
+        from winbox.mcp._ad_user_ops import ad_user_reset_password
+        result = json.loads(ad_user_reset_password(sam="jdoe", password="New1!"))
+        assert result["password_reset"] is True
+        script = ga.exec_powershell.call_args[0][0]
+        assert "Set-ADAccountPassword" in script
+        assert "FromBase64String" in script
+
+    def test_unlock(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.return_value = ExecResult(0, "", "")
+        from winbox.mcp._ad_user_ops import ad_user_unlock
+        result = json.loads(ad_user_unlock(sam="jdoe"))
+        assert result["unlocked"] is True
+        script = ga.exec_powershell.call_args[0][0]
+        assert "Unlock-ADAccount" in script
+
+    def test_enable_failure(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.return_value = ExecResult(1, "", "Cannot find")
+        from winbox.mcp._ad_user_ops import ad_user_enable
+        result = ad_user_enable(sam="ghost")
+        assert "Cannot find" in result
+
+    def test_disable_failure(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.return_value = ExecResult(1, "", "Cannot find")
+        from winbox.mcp._ad_user_ops import ad_user_disable
+        result = ad_user_disable(sam="ghost")
+        assert "Cannot find" in result
+
+
 # ─── group CRUD ───────────────────────────────────────────────────────────────
 
 
@@ -380,6 +471,38 @@ class TestMCPGpoCRUD:
             name="P", target="DC=T,DC=L",
         ))
         assert result["linked"] is True
+
+
+# ─── GPO gpupdate ────────────────────────────────────────────────────────────
+
+
+class TestMCPGpoGpupdate:
+    def test_gpupdate_local(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec.return_value = ExecResult(0, "Policy updated", "")
+        from winbox.mcp._ad_gpo import ad_gpo_gpupdate
+        result = json.loads(ad_gpo_gpupdate())
+        assert result["gpupdate"] is True
+        assert result["target"] == "localhost"
+        cmd = ga.exec.call_args[0][0]
+        assert "gpupdate /force" in cmd
+
+    def test_gpupdate_remote(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec_powershell.return_value = ExecResult(0, "", "")
+        from winbox.mcp._ad_gpo import ad_gpo_gpupdate
+        result = json.loads(ad_gpo_gpupdate(target="WORKSTATION1"))
+        assert result["gpupdate"] is True
+        assert result["target"] == "WORKSTATION1"
+        script = ga.exec_powershell.call_args[0][0]
+        assert "Invoke-GPUpdate" in script
+
+    def test_gpupdate_failure(self, mock_mcp):
+        ga, vm, cfg = mock_mcp
+        ga.exec.return_value = ExecResult(1, "", "gpupdate error")
+        from winbox.mcp._ad_gpo import ad_gpo_gpupdate
+        result = ad_gpo_gpupdate()
+        assert "gpupdate error" in result
 
 
 # ─── DFS CRUD ─────────────────────────────────────────────────────────────────
