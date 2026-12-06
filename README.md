@@ -98,6 +98,7 @@ See [Guest OS Targets](docs/guest-os.md) for per-OS notes and display options.
 | Guide | Description |
 |-------|-------------|
 | [Usage](docs/usage.md) | CLI commands, shells, tools, network, snapshots, event logs |
+| [Active Directory](docs/active-directory.md) | Single-DC lab — users, groups, OUs, GPO, DFS, computers |
 | [MCP Tools](docs/mcp-tools.md) | 160-tool AI agent surface — full reference |
 | [Guest OS Targets](docs/guest-os.md) | Server 2022/2025, Win11, Win10 notes; display stack |
 | [Malware Detonation](docs/malware-detonation.md) | Containment, preflight, capture, sinkhole |
