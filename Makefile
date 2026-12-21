@@ -32,13 +32,13 @@ APT_REQUIRED := \
 	libwin-hivex-perl
 
 # Optional: enable specific features.
-#   virt-manager -> `winbox vnc`
+#   virt-viewer  -> `winbox vnc` (remote-viewer, SPICE auto-resize)
 #   llvm         -> `llvm-undname`, C++ symbol demangling in `winbox kdbg`
 #   tshark       -> packet capture during malware detonation (dumpcap)
 #   inetsim      -> fake HTTP/DNS/etc. services for detonation
 #   acl          -> setfacl, used when granting VirtIO-FS share access
 APT_OPTIONAL := \
-	virt-manager \
+	virt-viewer \
 	llvm \
 	tshark \
 	inetsim \
@@ -86,6 +86,20 @@ install-dev: ## Editable dev install into a local .venv with dev + mcp extras
 .PHONY: uninstall
 uninstall: ## Remove the pipx-installed winbox CLI
 	$(PIPX) uninstall winbox
+
+# --- lint -------------------------------------------------------------------
+
+.PHONY: lint
+lint: ## Run ruff check, ruff format check, and mypy
+	@if [ -x .venv/bin/ruff ]; then \
+		.venv/bin/ruff check src/winbox/; \
+		.venv/bin/ruff format --check src/winbox/; \
+		.venv/bin/mypy src/winbox/; \
+	else \
+		PYTHONPATH=src ruff check src/winbox/; \
+		PYTHONPATH=src ruff format --check src/winbox/; \
+		PYTHONPATH=src mypy src/winbox/; \
+	fi
 
 # --- test -------------------------------------------------------------------
 

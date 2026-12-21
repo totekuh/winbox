@@ -181,6 +181,7 @@ def build_clear_powershell(
             " | ConvertTo-Json -Compress"
         )
 
+    assert logs is not None
     return (
         "$ErrorActionPreference='Continue';"
         f"$names = {_ps_string_array(logs)};"
