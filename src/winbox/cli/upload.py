@@ -94,6 +94,7 @@ def upload(
 
         guest_staged = f"Z:\\{basename}"
         script = (
+            "$ErrorActionPreference = 'Stop'\n"
             f"$src = '{_ps_quote(guest_staged)}'\n"
             f"$dst = '{_ps_quote(dst)}'\n"
             "New-Item -ItemType Directory -Path $dst -Force | Out-Null\n"
@@ -126,6 +127,7 @@ def upload(
 
         guest_staged = f"Z:\\{basename}"
         script = (
+            "$ErrorActionPreference = 'Stop'\n"
             f"$src = '{_ps_quote(guest_staged)}'\n"
             f"$dst = '{_ps_quote(dst)}'\n"
             "$parent = Split-Path -Parent $dst\n"

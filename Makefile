@@ -72,7 +72,8 @@ install: ## Force-(re)install the winbox CLI via pipx with all dependencies
 		echo ">> pipx not found, installing via apt"; \
 		$(APT) update && $(APT) install -y pipx; }
 	$(PIPX) ensurepath
-	$(PIPX) install --force '.$(PKG_EXTRAS)'
+	$(PIPX) uninstall winbox 2>/dev/null || true
+	UV_VENV_CLEAR=1 $(PIPX) install --force '.$(PKG_EXTRAS)'
 	@echo ">> installed. If 'winbox' isn't found, open a new shell (pipx ensurepath)."
 
 .PHONY: install-dev

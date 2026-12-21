@@ -13,6 +13,7 @@ import pytest
 from click.testing import CliRunner
 
 from winbox.config import Config
+from winbox.vm import VMState
 from winbox.tunnel import (
     AGENT_VM_PATH,
     API_USER,
@@ -453,6 +454,75 @@ class TestMcpTunnelRouteKvm:
             result = tunnel_route(add="10.0.0.0/8")
         assert "error" in result
         assert "VM IP" in result
+
+
+# ─── CLI tunnel status ────────────────────────────────────────────────────
+
+
+class TestCliTunnelStatus:
+    """CLI ``winbox tunnel status`` output tests."""
+
+    def test_no_proxy_no_duplicate_output(self, mock_env):
+        """When proxy not running, only 'not running' prints — no PID None line."""
+        from winbox.cli import cli
+
+        mock_env._vm.ip.return_value = None
+        runner = CliRunner()
+        with patch("winbox.tunnel.proxy.is_running", return_value=None), \
+             patch("winbox.tunnel.kvm.list_host_routes", return_value=[]):
+            result = runner.invoke(cli, ["tunnel", "status"])
+        assert result.exit_code == 0
+        assert "Ligolo proxy not running" in result.output
+        assert "Proxy running" not in result.output
+        assert "PID None" not in result.output
+        assert "API error" not in result.output
+
+    def test_proxy_running_shows_pid(self, mock_env):
+        from winbox.cli import cli
+        from winbox.tunnel.api import ApiError
+
+        mock_env._vm.ip.return_value = None
+        runner = CliRunner()
+        mock_agents = [{"Name": "agent1", "SessionID": "s1", "Running": True}]
+        with patch("winbox.tunnel.proxy.is_running", return_value=9999), \
+             patch("winbox.tunnel.api.auth", return_value="tok"), \
+             patch("winbox.tunnel.api.agents", return_value=mock_agents), \
+             patch("winbox.tunnel.api.list_interfaces", return_value={}), \
+             patch("winbox.tunnel.kvm.list_host_routes", return_value=[]):
+            result = runner.invoke(cli, ["tunnel", "status"])
+        assert result.exit_code == 0
+        assert "Ligolo proxy running (PID 9999)" in result.output
+        assert "Agent: agent1" in result.output
+
+    def test_proxy_running_api_error(self, mock_env):
+        """When proxy running but API unreachable, error shows once."""
+        from winbox.cli import cli
+        from winbox.tunnel.api import ApiError
+
+        mock_env._vm.ip.return_value = None
+        runner = CliRunner()
+        with patch("winbox.tunnel.proxy.is_running", return_value=1234), \
+             patch("winbox.tunnel.api.auth", side_effect=ApiError("POST /api/auth -> refused")), \
+             patch("winbox.tunnel.kvm.list_host_routes", return_value=[]):
+            result = runner.invoke(cli, ["tunnel", "status"])
+        assert result.exit_code == 0
+        assert "Ligolo proxy running (PID 1234)" in result.output
+        assert result.output.count("API error") == 1
+
+    def test_kvm_routes_shown(self, mock_env):
+        from winbox.cli import cli
+
+        mock_env._vm.ip.return_value = "192.168.122.169"
+        mock_env._vm.state.return_value = VMState.RUNNING
+        runner = CliRunner()
+        with patch("winbox.tunnel.kvm.list_host_routes", return_value=["10.0.0.0/8"]), \
+             patch("winbox.tunnel.kvm.check_routing", return_value={"ip_forward": True, "rras_status": "Running"}), \
+             patch("winbox.tunnel.proxy.is_running", return_value=None):
+            result = runner.invoke(cli, ["tunnel", "status"])
+        assert result.exit_code == 0
+        assert "KVM routes via 192.168.122.169" in result.output
+        assert "10.0.0.0/8" in result.output
+        assert "IP forwarding" in result.output
 
 
 # ─── MCP tunnel_status (updated for dual-mode) ──────────────────────────

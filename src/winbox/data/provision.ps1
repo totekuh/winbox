@@ -377,6 +377,28 @@ if (Test-Path $spiceExe) {
     } catch {
         Write-Host "[!] spice-guest-tools install error: $_ - continuing (best-effort)"
     }
+
+    # Update QXL DOD driver from virtio-win ISO if a newer version is available.
+    # spice-guest-tools bundles an older QXL driver; the virtio-win ISO typically
+    # ships a newer one that fixes SPICE auto-resize on Windows 10/11.
+    try {
+        $virtioVol = Get-Volume | Where-Object { $_.FileSystemLabel -match 'virtio-win' }
+        if ($virtioVol) {
+            $vwiDrive = "$($virtioVol.DriveLetter):"
+            $qxlInf = "$vwiDrive\qxldod\w10\amd64\qxldod.inf"
+            if (Test-Path $qxlInf) {
+                Write-Host "[*] Updating QXL DOD driver from virtio-win ISO..."
+                $out = & pnputil /add-driver $qxlInf /install 2>&1
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Host "[+] QXL DOD driver updated from virtio-win ISO"
+                } else {
+                    Write-Host "[!] QXL DOD driver update exited $LASTEXITCODE - continuing"
+                }
+            }
+        }
+    } catch {
+        Write-Host "[!] QXL DOD driver update error: $_ - continuing (best-effort)"
+    }
 }
 
 # --- Skip Windows Boot Manager menu (boot default immediately) ---

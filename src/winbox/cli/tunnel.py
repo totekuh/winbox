@@ -332,26 +332,6 @@ def tunnel_status(ctx: click.Context) -> None:
     else:
         console.print("[dim]Ligolo proxy not running[/]")
 
-    console.print(f"[green][+][/] Proxy running (PID {pid})")
-    try:
-        token = api.auth(cfg)
-        agents = api.agents(cfg, token)
-        interfaces = api.list_interfaces(cfg, token)
-        for agent in agents:
-            name = agent.get("Name", "?")
-            alive = agent.get("SessionID", "") != ""
-            running = agent.get("Running", False)
-            status = (
-                "[green]active[/]"
-                if running
-                else ("[yellow]connected[/]" if alive else "[red]offline[/]")
-            )
-            console.print(f"  Agent: {name} — {status}")
-        if interfaces:
-            console.print(f"  Interfaces: {json.dumps(interfaces, indent=2)}")
-    except api.ApiError as e:
-        console.print(f"[yellow][!][/] API error: {e}")
-
 
 # ─── route ──────────────────────────────────────────────────────────────────
 
@@ -408,12 +388,19 @@ def route_add(ctx: click.Context, subnet: str | None, file: str | None, interfac
     failed = 0
 
     for s in subnets:
-        if mode == "kvm":
-            _route_add_kvm(cfg, s)
-        else:
-            _route_add_ligolo(cfg, s, interface)
+        try:
+            if mode == "kvm":
+                _route_add_kvm(cfg, s)
+            else:
+                _route_add_ligolo(cfg, s, interface)
+        except SystemExit:
+            failed += 1
 
-    console.print(f"[green][+][/] {len(subnets)} route(s) added")
+    added = len(subnets) - failed
+    if added:
+        console.print(f"[green][+][/] {added} route(s) added")
+    if failed:
+        console.print(f"[yellow][!][/] {failed} route(s) failed")
 
 
 def _route_add_kvm(cfg: Config, subnet: str) -> None:
@@ -439,7 +426,14 @@ def _route_add_ligolo(cfg: Config, subnet: str, interface: str) -> None:
         console.print("[red][-][/] Proxy not running")
         raise SystemExit(1)
     token = api.auth(cfg)
-    api.add_routes(cfg, token, interface, [subnet])
+    try:
+        api.add_routes(cfg, token, interface, [subnet])
+    except api.ApiError as e:
+        if "file exists" in str(e).lower():
+            console.print(f"  {subnet} [dim](already exists)[/]")
+            return
+        console.print(f"[red][-][/] {subnet}: {e}")
+        raise SystemExit(1)
     console.print(f"  {subnet}")
 
 
