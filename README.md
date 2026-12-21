@@ -37,8 +37,8 @@ PS C:\Windows\system32>
 
 - **MCP server** — 160 tools form a bounded, AI-native research control plane
   for autonomous agents, covering VM lifecycle, execution, memory, symbols,
-  debugging, drivers, IPC, defenses, networking, event logs, and evidence
-  collection.
+  debugging, drivers, IPC, defenses, networking, tunnelling, event logs, and
+  evidence collection.
 - **Hypervisor instrumentation** — a persistent QMP/RSP transport, PDB-backed
   symbols and Windows structure walks, CR3-aware reads/writes, breakpoints,
   watchpoints, stepping, disassembly, exact-binary live decompilation,
@@ -97,7 +97,7 @@ See [Guest OS Targets](docs/guest-os.md) for per-OS notes and display options.
 
 | Guide | Description |
 |-------|-------------|
-| [Usage](docs/usage.md) | CLI commands, shells, tools, network, snapshots, event logs |
+| [Usage](docs/usage.md) | CLI commands, shells, tools, network, tunnel, proxy, snapshots, event logs |
 | [Active Directory](docs/active-directory.md) | Single-DC lab — users, groups, OUs, GPO, DFS, computers |
 | [MCP Tools](docs/mcp-tools.md) | 160-tool AI agent surface — full reference |
 | [Guest OS Targets](docs/guest-os.md) | Server 2022/2025, Win11, Win10 notes; display stack |
@@ -110,15 +110,16 @@ See [Guest OS Targets](docs/guest-os.md) for per-OS notes and display options.
 
 ## Commands
 
-`winbox --help` groups commands into seven sections:
+`winbox --help` groups commands into nine sections:
 
 ```
-VM Lifecycle       setup  provision  up  down  suspend  destroy  status  snapshot  restore  vnc
+VM Lifecycle       setup  provision  up  down  suspend  destroy  status  snapshot  restore  vnc  resources
 Execute            eventlogs  exec  shell  ssh  jobs  msi
 Files              tools  upload  iso
-Active Directory    ad (promote, demote, status, user, group, ou, gpo, dfs, computer)
-Network            net  dns  hosts  domain  share  user
-Target             applocker  autologin  av  hvci  (bidirectional — flip on to test bypass tools)
+Active Directory   ad (promote, demote, status, user, group, ou, gpo, dfs, computer)
+Network            net  dns  hosts  domain  share  user  proxy
+Tunnel             tunnel (up, down, status, route, listener)
+Target             applocker  autologin  av  hvci  perf  (bidirectional — flip on to test bypass tools)
 Malware Analysis   capture  detonate  sinkhole     (detonation lab — capture C2, sinkhole DNS, preflight)
 Integrations       binfmt  kdbg  mcp  office
 ```

@@ -79,10 +79,17 @@ winbox setup --os win10 --display spice -y   # SPICE + QXL + spice-guest-tools
 
 This builds the VM with SPICE graphics + the QXL video model and installs
 **spice-guest-tools** (QXL WDDM display driver + spice-vdagent) during
-provisioning. You get a resizable resolution picker, window-size auto-resize,
-and host↔guest clipboard in `virt-manager` / `remote-viewer`. The choice is
-build-time (the video hardware is fixed at VM creation) and is recorded as
-`VM_DISPLAY=` in `~/.winbox/config`; the default is `vnc`.
+provisioning. Setup also updates the QXL DOD driver from the virtio-win ISO
+when a newer version is available, which fixes SPICE auto-resize on Windows
+10/11. You get a resizable resolution picker, window-size auto-resize, and
+host↔guest clipboard in `remote-viewer`. The choice is build-time (the video
+hardware is fixed at VM creation) and is recorded as `VM_DISPLAY=` in
+`~/.winbox/config`; the default is `vnc`.
+
+`winbox vnc` opens the VM display using `remote-viewer` (SPICE protocol). It
+kills any existing `remote-viewer` or `virt-manager` instance first, since
+SPICE allows only one client. Install `virt-viewer` if not present:
+`apt install virt-viewer`.
 
 spice-guest-tools is installed **best-effort** — it is not load-bearing for any
 winbox function, so a failed install logs and continues rather than aborting

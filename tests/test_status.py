@@ -139,25 +139,25 @@ class TestStatusOtherStates:
 
 class TestVnc:
     @patch("winbox.cli.vm.subprocess.Popen")
-    @patch("winbox.cli.vm.shutil.which", return_value="/usr/bin/virt-manager")
-    def test_launches_virt_manager(self, mock_which, mock_popen, runner, mock_env):
+    @patch("winbox.cli.vm.subprocess.run")
+    @patch("winbox.vm.virsh.virsh_run")
+    @patch("winbox.cli.vm.shutil.which", return_value="/usr/bin/remote-viewer")
+    def test_launches_remote_viewer(self, mock_which, mock_virsh, mock_run, mock_popen, runner, mock_env):
+        mock_virsh.return_value = type("R", (), {"stdout": "spice://127.0.0.1:5900\n"})()
         result = runner.invoke(cli, ["vnc"])
         assert result.exit_code == 0
-        assert "virt-manager launched" in result.output
+        assert "remote-viewer launched" in result.output
         mock_popen.assert_called_once()
         args = mock_popen.call_args[0][0]
-        assert args[0] == "virt-manager"
-        assert "--connect" in args
-        assert "qemu:///system" in args
-        assert "--show-domain-console" in args
-        assert "winbox" in args
+        assert args[0] == "remote-viewer"
+        assert "spice://127.0.0.1:5900" in args
 
     @patch("winbox.cli.vm.shutil.which", return_value=None)
     def test_not_installed(self, mock_which, runner, mock_env):
         result = runner.invoke(cli, ["vnc"])
         assert result.exit_code != 0
-        assert "virt-manager not found" in result.output
-        assert "apt install virt-manager" in result.output
+        assert "remote-viewer not found" in result.output
+        assert "apt install virt-viewer" in result.output
 
 
 class TestStatusShowsTheGuestOs:

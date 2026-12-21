@@ -226,6 +226,66 @@ winbox av status             # show Defender/AMSI protection status
 winbox av enable             # re-enable Defender + AMSI (adds QEMU GA/VirtIO-FS exclusions)
 ```
 
+## Tunnel
+
+Route host traffic through the Windows VM's network stack. Two modes:
+**kvm** (default) uses Windows IP forwarding + host kernel routes;
+**ligolo** uses a ligolo-ng userland tunnel with a TUN interface.
+
+```bash
+winbox tunnel up                              # bring up KVM routing (default)
+winbox tunnel up --mode ligolo                # or ligolo-ng mode
+winbox tunnel status                          # show proxy state, agents, routes
+winbox tunnel route add 10.10.10.0/24         # add a subnet route
+winbox tunnel route add --file subnets.txt    # from a file (one CIDR per line)
+winbox tunnel route list                      # list active routes
+winbox tunnel route remove 10.10.10.0/24      # remove a route
+winbox tunnel down                            # tear down tunnel and clean up
+```
+
+Ligolo mode also supports reverse listeners:
+
+```bash
+winbox tunnel listener add --from 4444 --to 4444    # forward agent:4444 → host:4444
+winbox tunnel listener list                          # list active listeners
+winbox tunnel listener remove --from 4444            # remove listener
+```
+
+## SOCKS5 Proxy (chisel)
+
+Route traffic through the VM via a chisel SOCKS5 proxy:
+
+```bash
+winbox proxy up                    # start chisel server + VM client (SOCKS5 on :1080)
+winbox proxy up --socks-port 9050  # custom SOCKS5 port
+winbox proxy status                # show server PID, ports, client status
+winbox proxy down                  # stop proxy server and VM client
+```
+
+Use with `proxychains` or browser SOCKS5 settings to route through the VM's
+network.
+
+## Performance Tuning
+
+Disable Windows visual effects and background services for faster VM response:
+
+```bash
+winbox perf disable                # disable animations, transparency, search indexer
+winbox perf status                 # show current visual effect and service settings
+winbox perf enable                 # re-enable Windows visual effects to defaults
+```
+
+## VM Resources
+
+View or change CPU and RAM allocation:
+
+```bash
+winbox resources status            # show current CPU count, RAM, topology
+winbox resources set --cpus 4      # change vCPU count (VM must be shut off)
+winbox resources set --ram 8192    # change RAM to 8 GB (VM must be shut off)
+winbox resources set --cpus 4 --ram 8192
+```
+
 ## Transparent .exe Execution (binfmt_misc)
 
 Register a binfmt_misc handler so `.exe` files run through winbox automatically:
